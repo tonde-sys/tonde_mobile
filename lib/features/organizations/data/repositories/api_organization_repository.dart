@@ -102,7 +102,20 @@ Agency? _agencyFrom(Object? document) {
     name: name,
     address: _asString(document['address']),
     waitingCount: _asInt(document['waiting_count']),
+    // Absent du contrat = agence ouverte : mieux vaut laisser tenter un
+    // ticket, que le serveur arbitrera, que bloquer l'écran sur une supposition.
+    isOpen: document['is_open'] is bool ? document['is_open'] as bool : true,
+    opensAt: _asHour(document['opens_at']),
+    closesAt: _asHour(document['closes_at']),
   );
+}
+
+/// Heure `HH:mm` du contrat public, ou null si le champ est absent/illisible.
+String? _asHour(Object? value) {
+  if (value is! String) {
+    return null;
+  }
+  return RegExp(r'^\d{2}:\d{2}$').hasMatch(value) ? value : null;
 }
 
 AgencyService? _serviceFrom(Object? document) {

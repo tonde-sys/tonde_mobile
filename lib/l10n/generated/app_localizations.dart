@@ -196,6 +196,30 @@ abstract class AppLocalizations {
   /// **'Aucune agence disponible pour le moment.'**
   String get agenciesEmpty;
 
+  /// Pastille d'ouverture : l'agence accepte des tickets maintenant, heure de fermeture inconnue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverte'**
+  String get agencyOpen;
+
+  /// Pastille d'ouverture : l'agence accepte des tickets jusqu'à l'heure indiquée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverte · ferme à {time}'**
+  String agencyOpenUntil(String time);
+
+  /// Pastille d'ouverture : fermeture exceptionnelle, aucune heure de réouverture à annoncer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermée'**
+  String get agencyClosed;
+
+  /// Pastille d'ouverture : l'agence est fermée et rouvrira à l'heure indiquée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermée · ouvre à {time}'**
+  String agencyClosedUntil(String time);
+
   /// Libellé d'accessibilité du compteur de personnes en attente d'une agence.
   ///
   /// In fr, this message translates to:

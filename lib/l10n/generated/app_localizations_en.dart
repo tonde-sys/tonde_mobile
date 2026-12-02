@@ -59,6 +59,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agenciesEmpty => 'No agencies available yet.';
 
   @override
+  String get agencyOpen => 'Open';
+
+  @override
+  String agencyOpenUntil(String time) {
+    return 'Open · closes at $time';
+  }
+
+  @override
+  String get agencyClosed => 'Closed';
+
+  @override
+  String agencyClosedUntil(String time) {
+    return 'Closed · opens at $time';
+  }
+
+  @override
   String queueCountSemantics(Object count) {
     return '$count people in the queue';
   }

@@ -64,6 +64,32 @@
   "@agenciesEmpty": {
     "description": "Message affiché quand une organisation n'a aucune agence."
   },
+  "agencyOpen": "Ouverte",
+  "@agencyOpen": {
+    "description": "Pastille d'ouverture : l'agence accepte des tickets maintenant, heure de fermeture inconnue."
+  },
+  "agencyOpenUntil": "Ouverte · ferme à {time}",
+  "@agencyOpenUntil": {
+    "description": "Pastille d'ouverture : l'agence accepte des tickets jusqu'à l'heure indiquée.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agencyClosed": "Fermée",
+  "@agencyClosed": {
+    "description": "Pastille d'ouverture : fermeture exceptionnelle, aucune heure de réouverture à annoncer."
+  },
+  "agencyClosedUntil": "Fermée · ouvre à {time}",
+  "@agencyClosedUntil": {
+    "description": "Pastille d'ouverture : l'agence est fermée et rouvrira à l'heure indiquée.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "queueCountSemantics": "{count} personnes dans la file",
   "@queueCountSemantics": {
     "description": "Libellé d'accessibilité du compteur de personnes en attente d'une agence."

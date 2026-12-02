@@ -47,6 +47,11 @@ Map<String, Object?> agencyToJson(Agency agency) {
     'name': agency.name,
     'address': agency.address,
     'waitingCount': agency.waitingCount,
+    // Horaires et état d'ouverture : sans eux, une agence relue hors ligne
+    // afficherait « Ouverte » par défaut, quel que soit l'instant.
+    'isOpen': agency.isOpen,
+    'opensAt': agency.opensAt,
+    'closesAt': agency.closesAt,
   };
 }
 
@@ -60,11 +65,17 @@ Agency? agencyFromJson(Object? document) {
     return null;
   }
   final waitingCount = document['waitingCount'];
+  final isOpen = document['isOpen'];
   return Agency(
     id: id,
     name: name,
     address: document['address'] is String ? document['address'] as String : '',
     waitingCount: waitingCount is int ? waitingCount : 0,
+    isOpen: isOpen is bool ? isOpen : true,
+    opensAt: document['opensAt'] is String ? document['opensAt'] as String : null,
+    closesAt: document['closesAt'] is String
+        ? document['closesAt'] as String
+        : null,
   );
 }
 

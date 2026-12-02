@@ -5,6 +5,7 @@ import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
@@ -163,9 +164,17 @@ class _AgencyTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         onTap: onTap,
+        isThreeLine: true,
         leading: const Icon(Icons.location_on_outlined),
         title: Text(agency.name),
-        subtitle: Text(agency.address),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(agency.address),
+            const SizedBox(height: 6),
+            AgencyOpeningBadge(agency: agency),
+          ],
+        ),
         trailing: Semantics(
           label: l10n.queueCountSemantics(agency.waitingCount),
           child: ExcludeSemantics(

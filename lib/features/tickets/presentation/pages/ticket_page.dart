@@ -7,6 +7,7 @@ import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
@@ -231,6 +232,8 @@ class _TakeTicketView extends StatelessWidget {
                         agency.address,
                         style: theme.textTheme.bodySmall,
                       ),
+                      const SizedBox(height: 8),
+                      AgencyOpeningBadge(agency: agency),
                     ],
                   ),
                 ),

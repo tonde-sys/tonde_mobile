@@ -60,6 +60,22 @@ class AppLocalizationsRn extends AppLocalizations {
   String get agenciesEmpty => 'Nta shami riboneka kuri ubu.';
 
   @override
+  String get agencyOpen => 'Ryafunguye';
+
+  @override
+  String agencyOpenUntil(String time) {
+    return 'Ryafunguye kugeza $time';
+  }
+
+  @override
+  String get agencyClosed => 'Ryafunze';
+
+  @override
+  String agencyClosedUntil(String time) {
+    return 'Ryafunze · rifungura $time';
+  }
+
+  @override
   String queueCountSemantics(Object count) {
     return '$count bantu bari muri umurongo';
   }

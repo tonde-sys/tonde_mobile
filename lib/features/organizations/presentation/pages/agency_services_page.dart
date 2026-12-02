@@ -6,6 +6,7 @@ import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
@@ -185,6 +186,8 @@ class _AgencyHeader extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  AgencyOpeningBadge(agency: agency),
                 ],
               ),
             ),
