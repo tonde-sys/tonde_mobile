@@ -75,6 +75,14 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
         _watchStatus(synced);
         return synced;
       }
+      // La reprise a pu abandonner une action définitivement refusée par le
+      // serveur. On relit alors l'état réel : sans cela, l'écran continuerait
+      // d'afficher un ticket « en attente de synchronisation » qui n'existe pas.
+      if (await service.pendingCount() == 0) {
+        final refreshed = await service.activeTicket();
+        _watchStatus(refreshed);
+        return refreshed;
+      }
     }
     _watchStatus(ticket);
     return ticket;
@@ -225,8 +233,20 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
       return;
     }
     final synced = await service.syncPending();
-    if (synced != null && ref.mounted) {
+    if (!ref.mounted) {
+      return;
+    }
+    if (synced != null) {
       state = AsyncData(synced);
+      return;
+    }
+    // Action abandonnée parce que le serveur l'a refusée définitivement : le
+    // ticket local n'a plus de raison d'être affiché.
+    if (state.value?.pendingSync == true && await service.pendingCount() == 0) {
+      final refreshed = await service.activeTicket();
+      if (ref.mounted) {
+        state = AsyncData(refreshed);
+      }
     }
   }
 }

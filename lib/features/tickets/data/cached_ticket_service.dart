@@ -1,3 +1,5 @@
+import 'package:tonde/core/errors/app_exception.dart';
+import 'package:tonde/core/logging/app_logger.dart';
 import 'package:tonde/core/offline/local_cache.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_codec.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
@@ -6,6 +8,19 @@ import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/tickets/data/ticket_codec.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/ticket_service.dart';
+
+/// Vrai quand l'échec vient du transport : le serveur n'a pas répondu.
+///
+/// C'est la **seule** situation où une prise de ticket peut être mise en
+/// attente. Un refus métier (agence fermée, service désactivé, quota atteint)
+/// est une réponse du serveur : la rejouer plus tard donnerait exactement le
+/// même refus, et la transformer en « ticket hors ligne » fabriquait un ticket
+/// fantôme qui ne se synchronisait jamais. L'écran doit dire « agence fermée »,
+/// pas « enregistré hors ligne ».
+bool _isTransportFailure(Object error) =>
+    error is NetworkException ||
+    error is RequestTimeoutException ||
+    error is SecureConnectionException;
 
 /// Service de tickets qui survit à la perte du réseau.
 ///
@@ -90,8 +105,12 @@ final class CachedTicketService implements TicketService {
       } on TicketAlreadyActiveException {
         // Invariant métier, pas une panne réseau : il doit remonter tel quel.
         rethrow;
-      } on Object {
-        // Bascule en mode hors ligne.
+      } on Object catch (error) {
+        // Seul un échec de transport justifie le mode hors ligne. Tout le reste
+        // est une réponse du serveur : elle doit atteindre l'écran.
+        if (!_isTransportFailure(error)) {
+          rethrow;
+        }
       }
     }
 
@@ -168,8 +187,24 @@ final class CachedTicketService implements TicketService {
       await _writeActive(error.existingTicket);
       await _cache.write(pendingKey, null);
       return error.existingTicket;
-    } on Object {
-      // Toujours hors ligne en pratique : on garde l'action en attente.
+    } on Object catch (error) {
+      if (_isTransportFailure(error)) {
+        // Toujours hors ligne en pratique : on garde l'action pour la suite.
+        return null;
+      }
+      // Le serveur a refusé pour de bon — agence fermée entre-temps, service
+      // désactivé, quota atteint. Rejouer donnerait le même refus : on
+      // abandonne l'action et on retire le ticket local, sinon le client
+      // garde indéfiniment un ticket « non synchronisé » qui n'existe pas.
+      AppLogger.debug(
+        'syncPending abandonnée : ${error.runtimeType}'
+        '${error is ApiException ? ' code=${error.code} status=${error.statusCode}' : ''}',
+      );
+      await _cache.write(pendingKey, null);
+      final cached = await _readActive();
+      if (cached != null && cached.pendingSync) {
+        await _writeActive(null);
+      }
       return null;
     }
   }

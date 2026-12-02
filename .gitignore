@@ -64,3 +64,6 @@ firebase-service-account*.json
 
 # Agent skills (outillage local, pas du produit)
 .agents/
+
+# APK récupérés depuis les releases GitHub pour installation locale
+dist/

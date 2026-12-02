@@ -55,7 +55,11 @@ final class ApiFeedbackService implements FeedbackService {
       // `/health` ne touche ni la base ni Redis : c'est une sonde de réveil,
       // pas un diagnostic. C'est exactement ce qu'on veut ici — savoir si
       // l'application peut joindre son serveur, sans prétendre mesurer sa santé.
-      await _client.get('/health', authenticated: false);
+      //
+      // La route est servie à la racine (`/health`), pas sous `/api/v1` : le
+      // client normal préfixe, d'où le 404 qui faisait dire « serveur
+      // injoignable » alors que le serveur répondait.
+      await _client.getFromRoot('/health');
       return true;
     } on Object {
       return false;

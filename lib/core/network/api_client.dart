@@ -52,6 +52,25 @@ final class ApiClient {
     );
   }
 
+  /// `GET` hors du préfixe d'API, pour les routes servies à la racine.
+  ///
+  /// `/health` vit à la racine du backend, pas sous `/api/v1` : l'appeler via
+  /// le client normal renvoyait un 404 que la sonde de l'écran d'assistance
+  /// lisait comme « serveur injoignable », alors que le serveur répondait.
+  Future<Map<String, dynamic>> getFromRoot(
+    String path, {
+    bool authenticated = false,
+  }) {
+    final root = Uri.tryParse(_dio.options.baseUrl);
+    final url = root == null || !root.hasScheme
+        ? path
+        : root.replace(path: path).toString();
+    return _execute(
+      (headers) => _dio.get<dynamic>(url, options: Options(headers: headers)),
+      authenticated: authenticated,
+    );
+  }
+
   Future<Map<String, dynamic>> post(
     String path, {
     Object? body,
