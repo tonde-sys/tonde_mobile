@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/app/l10n/kirundi_localizations.dart';
+import 'package:tonde/app/lifecycle_refresh.dart';
 import 'package:tonde/app/router/app_router.dart';
 import 'package:tonde/app/theme/app_theme.dart';
 import 'package:tonde/core/layout/text_scale.dart';
@@ -56,6 +57,11 @@ class TondeApp extends ConsumerWidget {
 
     // Tient le widget d'écran d'accueil à jour, quel que soit l'onglet ouvert.
     ref.watch(homeWidgetDriverProvider);
+
+    // Relit l'état serveur au retour au premier plan : sans cela, l'écran
+    // affiche l'état d'avant la veille — un ticket appelé qui semble encore en
+    // attente, ou un ticket clos qui semble encore actif.
+    ref.watch(lifecycleRefreshProvider);
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

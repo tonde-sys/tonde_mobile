@@ -48,6 +48,7 @@ void main() {
         'updated',
         'empty_title',
         'empty_body',
+        'progress',
       });
       expect(state.toMap()['has_ticket'], isTrue);
       expect(state.toMap()['number'], 'A-014');

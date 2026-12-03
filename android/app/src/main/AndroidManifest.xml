@@ -5,6 +5,11 @@
     <!-- Notifications de file d'attente (Android 13+ demande l'accord explicite,
          demandé à la première prise de ticket, jamais pendant la présentation). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Vibration à l'appel du guichet. `HapticFeedback` de Flutter ne fait
+         vibrer que le moteur haptique de l'interface : en mode vibreur, ou
+         écran verrouillé, il ne se passe rien. Le canal natif utilise le vrai
+         vibreur, qui exige cette permission. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application
         android:label="TONDE"
         android:name="${applicationName}"
@@ -74,7 +79,7 @@
              repli doit être le plus discret des deux. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="tonde_queue_progress" />
+            android:value="tonde_queue_progress_v2" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

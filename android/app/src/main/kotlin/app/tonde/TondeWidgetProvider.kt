@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 
@@ -36,6 +37,7 @@ class TondeWidgetProvider : AppWidgetProvider() {
         const val KEY_STATUS = "status"
         const val KEY_POSITION = "position"
         const val KEY_ETA = "eta"
+        const val KEY_PROGRESS = "progress"
         const val KEY_UPDATED = "updated"
         const val KEY_EMPTY_TITLE = "empty_title"
         const val KEY_EMPTY_BODY = "empty_body"
@@ -54,6 +56,7 @@ class TondeWidgetProvider : AppWidgetProvider() {
             KEY_STATUS,
             KEY_POSITION,
             KEY_ETA,
+            KEY_PROGRESS,
             KEY_UPDATED,
             KEY_EMPTY_TITLE,
             KEY_EMPTY_BODY,
@@ -151,6 +154,27 @@ class TondeWidgetProvider : AppWidgetProvider() {
             val eta = prefs.getString(KEY_ETA, "").orEmpty()
             views.setTextViewText(R.id.widget_position, position)
             views.setTextViewText(R.id.widget_eta, eta)
+
+            // Barre d'avancement : -1 (ou absente) la masque. Le pourcentage
+            // est calculé côté Dart, à partir de la longueur réelle de la file.
+            // Le widget ne l'invente jamais : une barre qui progresse sans
+            // raison est plus anxiogène que pas de barre du tout.
+            val progress = prefs.getInt(KEY_PROGRESS, -1)
+            val showProgress = progress in 0..100
+            views.setViewVisibility(
+                R.id.widget_progress,
+                if (showProgress) View.VISIBLE else View.GONE
+            )
+            if (showProgress) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setProgressBar(R.id.widget_progress, 100, progress, false)
+                } else {
+                    // `setProgressBar` n'existe qu'à partir d'Android 12 : en
+                    // dessous, on appelle les setters du ProgressBar un par un.
+                    views.setInt(R.id.widget_progress, "setMax", 100)
+                    views.setInt(R.id.widget_progress, "setProgress", progress)
+                }
+            }
             // Les deux informations manquent parfois — file dégradée, estimation
             // pas encore fiable. On masque alors la ligne au lieu de laisser une
             // bande vide au milieu du widget.

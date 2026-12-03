@@ -46,6 +46,7 @@ QueueSnapshot _snapshot({
   QueueStatus status = QueueStatus.waiting,
   String? counterLabel,
   List<CounterPauseInfo> pausedCounters = const [],
+  int totalInQueue = 0,
 }) {
   return QueueSnapshot(
     ticketNumber: 'A-014',
@@ -55,6 +56,7 @@ QueueSnapshot _snapshot({
     updatedAt: _now,
     counterLabel: counterLabel,
     pausedCounters: pausedCounters,
+    totalInQueue: totalInQueue,
   );
 }
 
@@ -260,6 +262,66 @@ void main() {
       expect(state.status, 'Non synchronisé');
       expect(state.position, isEmpty);
       expect(state.eta, isEmpty);
+    });
+  });
+
+  group('progression', () {
+    test('la barre avance à mesure que la file se vide', () {
+      // 4e sur 12 : 9 tickets sont derrière, soit 75 %.
+      final state = homeWidgetStateFor(
+        l10n: _l10n(),
+        ticket: _ticket(position: 4),
+        snapshot: _snapshot(position: 4, totalInQueue: 12),
+        now: _now,
+      );
+
+      expect(state.progress, 75);
+    });
+
+    test('le prochain appelé est à 100 %', () {
+      final state = homeWidgetStateFor(
+        l10n: _l10n(),
+        ticket: _ticket(position: 1),
+        snapshot: _snapshot(position: 1, totalInQueue: 12),
+        now: _now,
+      );
+
+      expect(state.progress, 100);
+    });
+
+    test('appelé au guichet, la file est derrière', () {
+      final state = homeWidgetStateFor(
+        l10n: _l10n(),
+        ticket: _ticket(status: TicketStatus.called),
+        snapshot: _snapshot(status: QueueStatus.called),
+        now: _now,
+      );
+
+      expect(state.progress, 100);
+    });
+
+    test('sans longueur de file, la barre est masquée', () {
+      // Une position seule ne dit pas où l'on en est : mieux vaut pas de barre
+      // qu'une barre inventée.
+      final state = homeWidgetStateFor(
+        l10n: _l10n(),
+        ticket: _ticket(),
+        snapshot: _snapshot(),
+        now: _now,
+      );
+
+      expect(state.progress, -1);
+    });
+
+    test('file dégradée : aucune progression affichée', () {
+      final state = homeWidgetStateFor(
+        l10n: _l10n(),
+        ticket: _ticket(queueDegraded: true),
+        snapshot: _snapshot(totalInQueue: 12),
+        now: _now,
+      );
+
+      expect(state.progress, -1);
     });
   });
 

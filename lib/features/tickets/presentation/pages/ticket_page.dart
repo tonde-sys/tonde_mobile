@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
+import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
@@ -127,6 +130,15 @@ class _TicketPageState extends ConsumerState<TicketPage> {
                     agency: agency,
                     service: service,
                     onTakeTicket: () async {
+                      // Autorisation de notification demandée ICI, au moment où
+                      // le client accepte d'être prévenu — et non à l'instant de
+                      // l'appel, où le dialogue système arriverait par-dessus la
+                      // sonnerie qu'il est censé autoriser. Sur Android 13+,
+                      // sans cette autorisation, le push est silencieusement
+                      // jeté par le système.
+                      unawaited(
+                        ref.read(notificationServiceProvider).requestPermission(),
+                      );
                       await ref
                           .read(activeTicketProvider.notifier)
                           .takeTicket(

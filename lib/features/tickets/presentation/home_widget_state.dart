@@ -62,7 +62,41 @@ HomeWidgetState homeWidgetStateFor({
     position: _positionText(l10n, ticket, snapshot, status),
     eta: _etaText(l10n, ticket, snapshot, status),
     updated: updated,
+    progress: _progress(ticket, snapshot, status),
   );
+}
+
+/// Avancement dans la file, de 0 à 100, ou `-1` pour masquer la barre.
+///
+/// C'est une proportion, pas un temps : elle répond à « où j'en suis » d'un
+/// coup d'œil, là où « Position 4 » oblige à deviner la longueur de la file.
+///
+/// Elle n'est calculée que si la longueur de la file est connue. Une barre
+/// inventée à partir d'une position seule serait un mensonge de plus, et c'est
+/// exactement ce qu'un client en retard ne pardonne pas.
+int _progress(Ticket ticket, QueueSnapshot? snapshot, QueueStatus status) {
+  switch (status) {
+    case QueueStatus.called:
+    case QueueStatus.inService:
+      // Au guichet : la file est derrière, la barre est pleine.
+      return 100;
+    case QueueStatus.absent:
+    case QueueStatus.done:
+      return -1;
+    case QueueStatus.waiting:
+      break;
+  }
+  if (ticket.queueDegraded) {
+    return -1;
+  }
+  final total = snapshot?.totalInQueue ?? 0;
+  final position = snapshot?.position ?? ticket.position;
+  if (total <= 0 || position <= 0 || position > total) {
+    return -1;
+  }
+  // Position 1 = prochain appelé : la file est presque entièrement derrière.
+  final done = total - position + 1;
+  return ((done / total) * 100).round().clamp(0, 100);
 }
 
 /// Position dans la file, ou chaîne vide quand elle n'a pas de sens.

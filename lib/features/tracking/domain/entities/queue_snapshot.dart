@@ -78,6 +78,7 @@ final class QueueSnapshot {
     this.qrPayload,
     this.etaVersion,
     this.pausedCounters = const [],
+    this.totalInQueue = 0,
   });
 
   /// Lit un message du flux.
@@ -129,6 +130,11 @@ final class QueueSnapshot {
       pausedCounters: json.containsKey('paused_counters')
           ? _parsePausedCounters(json['paused_counters'])
           : (previous?.pausedCounters ?? const []),
+      // Longueur de la file, pour situer la position : « 4e sur 12 » se lit
+      // mieux que « 4e ». Absente de certains messages, d'où le repli sur la
+      // valeur déjà connue plutôt que sur zéro — un zéro ferait disparaître la
+      // progression à chaque mise à jour partielle.
+      totalInQueue: _asInt(json['total_in_queue']) ?? previous?.totalInQueue ?? 0,
     );
   }
 
@@ -159,6 +165,12 @@ final class QueueSnapshot {
   /// Libellé du guichet, par exemple « Guichet 3 ».
   final String? counterLabel;
 
+  /// Nombre de tickets encore en attente dans la file, ce ticket compris.
+  ///
+  /// Zéro quand le serveur ne le dit pas (file dégradée, message partiel) :
+  /// ce qui en dépend est alors masqué plutôt qu'inventé.
+  final int totalInQueue;
+
   /// Charge utile du QR code, signée par le backend.
   final String? qrPayload;
 
@@ -182,6 +194,7 @@ final class QueueSnapshot {
     String? qrPayload,
     int? etaVersion,
     List<CounterPauseInfo>? pausedCounters,
+    int? totalInQueue,
   }) {
     return QueueSnapshot(
       ticketNumber: ticketNumber,
@@ -196,6 +209,7 @@ final class QueueSnapshot {
       qrPayload: qrPayload ?? this.qrPayload,
       etaVersion: etaVersion ?? this.etaVersion,
       pausedCounters: pausedCounters ?? this.pausedCounters,
+      totalInQueue: totalInQueue ?? this.totalInQueue,
     );
   }
 

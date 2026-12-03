@@ -23,9 +23,9 @@
     android:background="@drawable/tonde_widget_background"
     android:orientation="vertical"
     android:paddingStart="14dp"
-    android:paddingTop="10dp"
+    android:paddingTop="8dp"
     android:paddingEnd="14dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="8dp">
 
     <!-- Ligne d'en-tête : la marque à gauche, l'heure de dernière mise à jour à
          droite. L'heure est ce qui permet au client de juger si le chiffre
@@ -67,7 +67,7 @@
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:textColor="@color/tonde_widget_text_primary"
-        android:textSize="28sp" />
+        android:textSize="26sp" />
 
     <TextView
         android:id="@+id/widget_agency"
@@ -88,6 +88,20 @@
         android:maxLines="1"
         android:textColor="@color/tonde_widget_accent"
         android:textSize="11sp" />
+
+    <!-- Avancement dans la file. Masquée quand la longueur de la file n'est
+         pas connue : une barre qui progresse sans fondement inquiète plus
+         qu'elle ne rassure. Le pourcentage vient de Dart, jamais du widget. -->
+    <ProgressBar
+        android:id="@+id/widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="5dp"
+        android:max="100"
+        android:progress="0"
+        android:progressTint="@color/tonde_widget_accent"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/widget_row_stats"

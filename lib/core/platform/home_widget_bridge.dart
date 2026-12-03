@@ -23,6 +23,7 @@ final class HomeWidgetState {
     this.updated = '',
     this.emptyTitle = '',
     this.emptyBody = '',
+    this.progress = -1,
   });
 
   /// État « aucun ticket » : le widget invite à en prendre un.
@@ -39,6 +40,14 @@ final class HomeWidgetState {
   final String emptyTitle;
   final String emptyBody;
 
+  /// Avancement dans la file, de 0 à 100. `-1` masque la barre.
+  ///
+  /// C'est une proportion, pas un temps : elle se lit d'un coup d'œil là où
+  /// « Position 4 » demande de connaître la longueur de la file. Elle est
+  /// calculée ici et non côté Kotlin, pour que le widget et l'écran de suivi
+  /// ne puissent pas afficher deux avancements différents.
+  final int progress;
+
   /// Clés du contrat avec `TondeWidgetProvider` (côté Kotlin).
   Map<String, Object?> toMap() => <String, Object?>{
     'has_ticket': hasTicket,
@@ -50,6 +59,7 @@ final class HomeWidgetState {
     'updated': updated,
     'empty_title': emptyTitle,
     'empty_body': emptyBody,
+    'progress': progress,
   };
 
   // Égalité par valeur : le pilotage compare l'état courant au précédent pour
@@ -68,7 +78,8 @@ final class HomeWidgetState {
         other.eta == eta &&
         other.updated == updated &&
         other.emptyTitle == emptyTitle &&
-        other.emptyBody == emptyBody;
+        other.emptyBody == emptyBody &&
+        other.progress == progress;
   }
 
   @override
@@ -82,6 +93,7 @@ final class HomeWidgetState {
     updated,
     emptyTitle,
     emptyBody,
+    progress,
   );
 
   @override

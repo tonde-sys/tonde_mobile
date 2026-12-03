@@ -67,3 +67,7 @@ firebase-service-account*.json
 
 # APK récupérés depuis les releases GitHub pour installation locale
 dist/
+
+# Sorties de build Gradle locales (regenerables)
+android/build/
+android/app/build/

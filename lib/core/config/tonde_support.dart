@@ -12,11 +12,11 @@
 /// étroit.
 abstract final class TondeSupport {
   /// Numéro international sans `+` ni espaces : format attendu par `tel:` et
-  /// par `wa.me`. `+257 71 16 57 41`.
-  static const String phone = '25771165741';
+  /// par `wa.me`. `+257 77 16 57 41`.
+  static const String phone = '25777165741';
 
   /// Même numéro que le téléphone : TONDE répond sur WhatsApp au même endroit.
-  static const String whatsapp = '25771165741';
+  static const String whatsapp = '25777165741';
 
   static const String email = 'vitalzagabe156@gmail.com';
 }

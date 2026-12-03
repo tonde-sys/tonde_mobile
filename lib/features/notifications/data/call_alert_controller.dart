@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Sonnerie d'appel au guichet.
@@ -87,6 +88,12 @@ final class AssetCallSound implements CallSound {
 abstract final class DeviceAudioMode {
   static const MethodChannel _channel = MethodChannel('app.tonde/audio_mode');
 
+  /// Motif d'appel, en millisecondes : attente, vibre, pause, vibre…
+  ///
+  /// Trois impulsions longues. Identique au motif du canal de notification, pour
+  /// que le client reconnaisse le même signal application ouverte ou fermée.
+  static const List<int> callPattern = <int>[0, 400, 220, 400, 220, 400];
+
   /// Vrai si le téléphone est en silencieux (pas en vibreur).
   ///
   /// En cas de doute — canal absent, plateforme non Android — on répond faux :
@@ -97,6 +104,23 @@ abstract final class DeviceAudioMode {
       return mode == 'silent';
     } on Object {
       return false;
+    }
+  }
+
+  /// Fait vibrer le téléphone avec le vrai vibreur.
+  ///
+  /// `HapticFeedback` ne suffit pas : il ne sollicite que le retour haptique de
+  /// l'interface, qui est coupé en mode vibreur et inaudible en poche. Or c'est
+  /// précisément le mode vibreur qu'un client utilise en salle d'attente.
+  ///
+  /// Ne lève jamais : une alerte qui échoue ne doit pas casser l'écran.
+  static Future<void> vibrate({List<int> pattern = callPattern}) async {
+    try {
+      await _channel.invokeMethod<void>('vibrate', <String, Object?>{
+        'pattern': pattern,
+      });
+    } on Object {
+      // Canal absent (aperçu, plateforme non Android) : sans conséquence.
     }
   }
 }
@@ -218,7 +242,16 @@ final class CallAlertController {
 
 /// Trois impulsions espacées : le motif se distingue d'une notification banale
 /// même à travers une poche.
+///
+/// Sur Android, c'est le vibreur système qui est sollicité, pas le retour
+/// haptique de l'interface : lui seul fonctionne en mode vibreur. iOS n'expose
+/// pas de vibreur programmable à Flutter, le retour haptique lourd y reste la
+/// meilleure approximation.
 Future<void> _defaultVibrate() async {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    await DeviceAudioMode.vibrate();
+    return;
+  }
   for (var pulse = 0; pulse < 3; pulse++) {
     await HapticFeedback.heavyImpact();
     if (pulse < 2) {

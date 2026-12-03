@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:tonde/features/notifications/domain/entities/tonde_notification.dart';
 import 'package:tonde/features/notifications/domain/notification_service.dart';
@@ -11,8 +13,29 @@ final class LocalNotificationService implements NotificationService {
   LocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
-  static const String progressChannelId = 'tonde_queue_progress';
-  static const String urgentChannelId = 'tonde_queue_urgent';
+  /// Canaux versionnés : Android fige les réglages d'un canal à sa création.
+  ///
+  /// Les canaux `tonde_queue_progress` / `tonde_queue_urgent` de la v1 ont été
+  /// créés sans sonnerie personnalisée ni motif de vibration ; les modifier sur
+  /// place est impossible, et un appareil déjà installé les garderait à vie.
+  /// Changer d'identifiant est le seul moyen d'appliquer les nouveaux réglages
+  /// sans désinstaller l'application. Le suffixe doit rester aligné avec
+  /// `fcm_gateway.CHANNEL_URGENT` côté backend.
+  static const String progressChannelId = 'tonde_queue_progress_v2';
+  static const String urgentChannelId = 'tonde_queue_urgent_v2';
+
+  /// Sonnerie d'appel, livrée en ressource native (`res/raw/ticket_called.mp3`).
+  ///
+  /// Un canal de notification ne sait pas lire un asset Flutter : il lui faut
+  /// un fichier du paquet Android. C'est ce qui permet à la sonnerie de retentir
+  /// écran verrouillé, application fermée — cas où aucun code Dart ne tourne.
+  static const String urgentSound = 'ticket_called';
+
+  /// Trois impulsions longues : reconnaissable en poche, distinct d'une
+  /// notification ordinaire. Doit rester identique au motif de `MainActivity`.
+  static final Int64List urgentVibrationPattern = Int64List.fromList(
+    <int>[0, 400, 220, 400, 220, 400],
+  );
 
   /// Petite icône de la barre d'état.
   ///
@@ -59,21 +82,34 @@ final class LocalNotificationService implements NotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           progressChannelId,
           'Suivi de la file',
           description:
               'Confirmation du ticket, progression et fin de votre passage.',
           importance: Importance.defaultImportance,
+          // Le suivi ne sonne pas : un rappel de position qui interrompt une
+          // conversation est une gêne, pas un service. Seul l'appel au guichet
+          // justifie de sortir le client de ce qu'il fait.
+          playSound: false,
+          enableVibration: false,
         ),
       );
       await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           urgentChannelId,
           'Appel au guichet',
           description:
               'Votre tour, appel au guichet et rappel de présentation.',
           importance: Importance.max,
+          playSound: true,
+          sound: const RawResourceAndroidNotificationSound(urgentSound),
+          enableVibration: true,
+          vibrationPattern: urgentVibrationPattern,
+          // `notification` et non `alarm` : la sonnerie reste soumise au mode
+          // silencieux, choix produit assumé. En mode vibreur, c'est la
+          // vibration du canal qui prévient — elle, fonctionne.
+          audioAttributesUsage: AudioAttributesUsage.notification,
         ),
       );
     } on Object {
@@ -139,6 +175,21 @@ final class LocalNotificationService implements NotificationService {
           priority: notification.urgent
               ? Priority.high
               : Priority.defaultPriority,
+          // L'appel doit être lisible sans déverrouiller : le numéro de ticket
+          // et le guichet ne sont pas des données sensibles, et un client qui
+          // doit déverrouiller pour lire son numéro rate son tour.
+          visibility: NotificationVisibility.public,
+          // Sonnerie et vibration portées par la notification elle-même : quand
+          // l'application est ouverte, `CallAlertController` les produit ; quand
+          // elle ne l'est pas, c'est le système qui s'en charge, et il ne lit
+          // que ces champs.
+          playSound: notification.urgent,
+          sound: notification.urgent
+              ? const RawResourceAndroidNotificationSound(urgentSound)
+              : null,
+          enableVibration: notification.urgent,
+          vibrationPattern: notification.urgent ? urgentVibrationPattern : null,
+          audioAttributesUsage: AudioAttributesUsage.notification,
           // Le numéro de ticket reste visible dans le tiroir : c'est le seul
           // repère utile quand plusieurs notifications se suivent.
           styleInformation: BigTextStyleInformation(notification.body),

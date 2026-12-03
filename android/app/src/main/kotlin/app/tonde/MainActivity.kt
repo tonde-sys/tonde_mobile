@@ -3,8 +3,12 @@ package app.tonde
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -33,6 +37,15 @@ class MainActivity : FlutterActivity() {
          * d'appel retentirait dans un téléphone mis en silencieux.
          */
         private const val AUDIO_CHANNEL = "app.tonde/audio_mode"
+
+        /**
+         * Motif d'appel : trois impulsions longues séparées de courtes pauses.
+         *
+         * Identique à celui du canal de notification, pour qu'un client qui
+         * reçoit l'alerte application ouverte puis verrouillée reconnaisse le
+         * même signal.
+         */
+        private val DEFAULT_VIBRATION = longArrayOf(0, 400, 220, 400, 220, 400)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -76,6 +89,15 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     // "silent" | "vibrate" | "normal"
                     "ringerMode" -> result.success(ringerMode())
+                    // Motif en millisecondes : [attente, vibre, pause, vibre…].
+                    // Sans argument, le motif d'appel par défaut est utilisé.
+                    "vibrate" -> {
+                        val pattern = (call.arguments as? Map<*, *>)
+                            ?.get("pattern") as? List<*>
+                        vibrate(pattern)
+                        result.success(null)
+                    }
+
                     else -> result.notImplemented()
                 }
             }
@@ -87,6 +109,52 @@ class MainActivity : FlutterActivity() {
             AudioManager.RINGER_MODE_SILENT -> "silent"
             AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
             else -> "normal"
+        }
+    }
+
+    /**
+     * Fait vibrer l'appareil au rythme du motif d'appel.
+     *
+     * `HapticFeedback` de Flutter ne déclenche que le retour haptique de
+     * l'interface : sur la plupart des téléphones il est inaudible en poche, et
+     * il ne fonctionne pas du tout en mode vibreur — précisément le cas d'usage
+     * d'un client qui attend son tour. On passe donc par le vibreur système.
+     *
+     * Le mode silencieux est respecté : un téléphone mis en silencieux l'a été
+     * volontairement. Le mode vibreur, lui, est une demande explicite de
+     * vibration — c'est celui qu'on sert.
+     */
+    @Suppress("DEPRECATION")
+    private fun vibrate(pattern: List<*>?) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (audio.ringerMode == AudioManager.RINGER_MODE_SILENT) {
+            return
+        }
+
+        val timings = (pattern?.mapNotNull { (it as? Number)?.toLong() })
+            ?.takeIf { it.size >= 2 }
+            ?.toLongArray()
+            ?: DEFAULT_VIBRATION
+
+        val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+            manager.defaultVibrator
+        } else {
+            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        if (!vibrator.hasVibrator()) {
+            return
+        }
+
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, -1), attributes)
+        } else {
+            vibrator.vibrate(timings, -1)
         }
     }
 
