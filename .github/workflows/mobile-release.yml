@@ -64,6 +64,11 @@ jobs:
             exit 1
           fi
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          # Version affichée et envoyée au serveur : elle vient du tag, jamais
+          # d'une constante recopiée à la main. Celle du code était restée à
+          # 1.0.1 pendant sept versions, et le diagnostic d'un push non reçu
+          # lisait une version fausse.
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - run: flutter pub get
 
@@ -132,6 +137,7 @@ jobs:
           if ! flutter build apk --release --verbose \
             --dart-define=TONDE_ENVIRONMENT=prod \
             --dart-define=TONDE_API_BASE_URL="$TONDE_API_BASE_URL" \
+            --dart-define=TONDE_APP_VERSION="$VERSION" \
             2>&1 | tee build-apk.log; then
             # Gradle met la cause dans « What went wrong », loin de la pile
             # d'appels qui termine le journal.

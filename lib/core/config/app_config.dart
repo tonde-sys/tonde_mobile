@@ -1,8 +1,19 @@
-/// Version affichée à l'utilisateur.
+/// Version affichée à l'utilisateur et envoyée au serveur.
 ///
-/// À garder alignée avec `version:` du `pubspec.yaml` : le numéro de build
-/// (`+1`) n'est pas montré.
-const String kAppVersion = '1.0.1';
+/// La CI fournit `TONDE_APP_VERSION` depuis le tag publié, ce qui rend le
+/// numéro infaillible en release. La valeur par défaut ne sert qu'aux builds
+/// locaux ; un test vérifie qu'elle reste alignée sur `pubspec.yaml`.
+///
+/// Elle était recopiée à la main et était restée à `1.0.1` pendant sept
+/// versions : l'écran « À propos », les retours clients et la table des
+/// appareils annonçaient tous une version fausse, ce qui rendait impossible le
+/// diagnostic d'un push non reçu.
+///
+/// Le numéro de build (`+N`) n'est pas montré.
+const String kAppVersion = String.fromEnvironment(
+  'TONDE_APP_VERSION',
+  defaultValue: '1.0.9',
+);
 
 /// Environnements d'exécution de l'application.
 enum AppEnvironment {
