@@ -43,9 +43,14 @@ List<Override> _overrides({LocalCache? cache, HomeWidgetBridge? homeWidget}) => 
 
 /// Passerelle de test qui accepte ou refuse l'épinglage du widget.
 class _FakeHomeWidgetBridge implements HomeWidgetBridge {
-  _FakeHomeWidgetBridge({this.pinSupported = false});
+  _FakeHomeWidgetBridge({this.pinSupported = false, this.placed = false});
 
   final bool pinSupported;
+
+  /// Vrai si le widget est déjà posé : l'application ne doit alors plus le
+  /// proposer.
+  final bool placed;
+
   int pinRequests = 0;
 
   @override
@@ -56,6 +61,9 @@ class _FakeHomeWidgetBridge implements HomeWidgetBridge {
 
   @override
   Future<bool> isPinSupported() async => pinSupported;
+
+  @override
+  Future<bool> isPlaced() async => placed;
 
   @override
   Future<bool> requestPin() async {
@@ -99,6 +107,31 @@ void main() {
   setUp(usePhoneSurfaceForEachTest);
 
   group('Onglet Plus', () {
+    testWidgets('un widget déjà posé ne se repropose pas', (tester) async {
+      // Le client a déjà ajouté le widget : l'entrée doit le dire, et un appui
+      // ne doit pas rouvrir la boîte de dialogue du lanceur.
+      final bridge = _FakeHomeWidgetBridge(pinSupported: true, placed: true);
+      await _openMoreTab(tester, homeWidget: bridge);
+
+      expect(
+        _inMore(find.text('Already on your home screen')),
+        findsOneWidget,
+      );
+      expect(
+        _inMore(find.text('Your ticket at a glance, without opening the app')),
+        findsNothing,
+      );
+
+      await tester.tap(_inMore(find.text('Home screen widget')));
+      await tester.pumpAndSettle();
+
+      expect(bridge.pinRequests, 0);
+      expect(
+        find.textContaining('already on your home screen'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('ne montre aucune donnée personnelle', (tester) async {
       await _openMoreTab(tester);
 

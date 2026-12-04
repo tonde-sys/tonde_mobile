@@ -1225,4 +1225,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetInviteLater => 'Later';
+
+  @override
+  String get moreHomeWidgetAdded => 'Already on your home screen';
+
+  @override
+  String get homeWidgetAlreadyPlaced =>
+      'The widget is already on your home screen. To remove it, touch and hold it.';
 }

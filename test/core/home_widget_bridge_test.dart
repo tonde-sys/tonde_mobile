@@ -104,12 +104,15 @@ void main() {
       expect(calls.single.arguments, isNull);
     });
 
-    test('isPinSupported et requestPin lisent le booléen natif', () async {
+    test('isPinSupported, isPlaced et requestPin lisent le booléen natif', () async {
       const bridge = MethodChannelHomeWidgetBridge();
 
       nextResult = true;
       expect(await bridge.isPinSupported(), isTrue);
       expect(calls.last.method, 'isPinSupported');
+
+      expect(await bridge.isPlaced(), isTrue);
+      expect(calls.last.method, 'isPlaced');
 
       nextResult = false;
       expect(await bridge.requestPin(), isFalse);
@@ -121,6 +124,7 @@ void main() {
       nextResult = null;
 
       expect(await bridge.isPinSupported(), isFalse);
+      expect(await bridge.isPlaced(), isFalse);
       expect(await bridge.requestPin(), isFalse);
     });
   });
@@ -133,6 +137,7 @@ void main() {
       await bridge.clear();
 
       expect(await bridge.isPinSupported(), isFalse);
+      expect(await bridge.isPlaced(), isFalse);
       expect(await bridge.requestPin(), isFalse);
       expect(calls, isEmpty);
     });

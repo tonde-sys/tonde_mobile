@@ -72,6 +72,12 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
 
+                    // Le widget est-il déjà posé sur un écran d'accueil ?
+                    // Sans cette question, l'application repropose sans fin de
+                    // l'ajouter à quelqu'un qui l'a déjà fait — et le client
+                    // croit que l'ajout n'a pas fonctionné.
+                    "isPlaced" -> result.success(isPlaced())
+
                     // Android 8.0 est la première version où le lanceur peut
                     // épingler un widget depuis l'application. En dessous, il
                     // faut passer par le sélecteur d'écran d'accueil, et
@@ -156,6 +162,21 @@ class MainActivity : FlutterActivity() {
         } else {
             vibrator.vibrate(timings, -1)
         }
+    }
+
+    /**
+     * Vrai si au moins une instance du widget est posée sur un écran d'accueil.
+     *
+     * `getAppWidgetIds` est la seule source fiable : un drapeau enregistré au
+     * moment de l'épinglage mentirait dès que le client retire le widget à la
+     * main, et un drapeau posé à l'acceptation mentirait aussi s'il annule la
+     * boîte de dialogue du lanceur. Ici on interroge l'état réel du lanceur.
+     */
+    private fun isPlaced(): Boolean {
+        val manager = AppWidgetManager.getInstance(this)
+        return manager.getAppWidgetIds(
+            ComponentName(this, TondeWidgetProvider::class.java)
+        ).isNotEmpty()
     }
 
     private fun isPinSupported(): Boolean {

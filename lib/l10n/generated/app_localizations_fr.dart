@@ -1236,4 +1236,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeWidgetInviteLater => 'Plus tard';
+
+  @override
+  String get moreHomeWidgetAdded => 'Déjà sur votre écran d\'accueil';
+
+  @override
+  String get homeWidgetAlreadyPlaced =>
+      'Le widget est déjà sur votre écran d\'accueil. Pour le retirer, maintenez-le appuyé.';
 }

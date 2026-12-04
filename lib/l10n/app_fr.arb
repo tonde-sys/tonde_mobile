@@ -1170,5 +1170,13 @@
   "homeWidgetInviteLater": "Plus tard",
   "@homeWidgetInviteLater": {
     "description": "Bouton qui écarte la proposition d'épingler le widget."
+  },
+  "moreHomeWidgetAdded": "Déjà sur votre écran d'accueil",
+  "@moreHomeWidgetAdded": {
+    "description": "Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil."
+  },
+  "homeWidgetAlreadyPlaced": "Le widget est déjà sur votre écran d'accueil. Pour le retirer, maintenez-le appuyé.",
+  "@homeWidgetAlreadyPlaced": {
+    "description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."
   }
 }

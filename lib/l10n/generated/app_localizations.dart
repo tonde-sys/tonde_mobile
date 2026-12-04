@@ -2241,6 +2241,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Plus tard'**
   String get homeWidgetInviteLater;
+
+  /// Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà sur votre écran d\'accueil'**
+  String get moreHomeWidgetAdded;
+
+  /// Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le widget est déjà sur votre écran d\'accueil. Pour le retirer, maintenez-le appuyé.'**
+  String get homeWidgetAlreadyPlaced;
 }
 
 class _AppLocalizationsDelegate

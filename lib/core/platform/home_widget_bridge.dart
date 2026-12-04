@@ -118,6 +118,14 @@ abstract interface class HomeWidgetBridge {
   /// (Android 8.0+ et lanceur compatible).
   Future<bool> isPinSupported();
 
+  /// Vrai si une instance du widget est **déjà** posée sur l'écran d'accueil.
+  ///
+  /// Distinct de [isPinSupported] : un lanceur peut savoir épingler alors que
+  /// le widget est déjà là. Sans cette question, l'application reproposait
+  /// l'ajout à un client qui l'avait déjà fait, et il concluait que le bouton
+  /// ne marchait pas.
+  Future<bool> isPlaced();
+
   /// Demande au lanceur d'épingler le widget. Vrai si la demande est partie.
   Future<bool> requestPin();
 }
@@ -145,6 +153,10 @@ final class MethodChannelHomeWidgetBridge implements HomeWidgetBridge {
       await _channel.invokeMethod<bool>('isPinSupported') ?? false;
 
   @override
+  Future<bool> isPlaced() async =>
+      await _channel.invokeMethod<bool>('isPlaced') ?? false;
+
+  @override
   Future<bool> requestPin() async =>
       await _channel.invokeMethod<bool>('requestPin') ?? false;
 }
@@ -161,6 +173,9 @@ final class NoopHomeWidgetBridge implements HomeWidgetBridge {
 
   @override
   Future<bool> isPinSupported() async => false;
+
+  @override
+  Future<bool> isPlaced() async => false;
 
   @override
   Future<bool> requestPin() async => false;

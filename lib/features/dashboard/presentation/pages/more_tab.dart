@@ -204,17 +204,29 @@ class _WidgetTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // État réel du lanceur, pas une préférence enregistrée : le client peut
+    // retirer le widget à la main, et l'entrée doit alors redevenir utile.
+    final placed = ref.watch(homeWidgetPlacedProvider).value ?? false;
 
     return _MenuTile(
       icon: Icons.widgets_outlined,
       title: l10n.moreHomeWidget,
-      value: l10n.moreHomeWidgetSubtitle,
+      value: placed ? l10n.moreHomeWidgetAdded : l10n.moreHomeWidgetSubtitle,
       onTap: () async {
         // Capturé avant l'attente : après, le contexte peut avoir été démonté.
         final messenger = ScaffoldMessenger.of(context);
+        if (placed) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.homeWidgetAlreadyPlaced)),
+          );
+          return;
+        }
         final requested = await ref
             .read(homeWidgetBridgeProvider)
             .requestPin();
+        // Le lanceur vient peut-être d'épingler : on relit l'état réel au lieu
+        // de le supposer, sinon l'entrée continuerait à proposer un ajout fait.
+        ref.invalidate(homeWidgetPlacedProvider);
         messenger.showSnackBar(
           SnackBar(
             content: Text(

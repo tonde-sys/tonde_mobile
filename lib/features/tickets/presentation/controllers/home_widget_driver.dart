@@ -67,6 +67,17 @@ final homeWidgetPinSupportedProvider = FutureProvider<bool>(
   retry: (_, _) => null,
 );
 
+/// Vrai si le widget est **déjà** posé sur l'écran d'accueil.
+///
+/// Interrogé à l'affichage et à chaque retour au premier plan : le client peut
+/// retirer le widget depuis son lanceur sans passer par l'application. Une
+/// réponse figée au démarrage proposerait alors un ajout déjà fait — c'est
+/// exactement ce qui donnait l'impression d'un widget « pas intelligent ».
+final homeWidgetPlacedProvider = FutureProvider<bool>(
+  (ref) => ref.watch(homeWidgetBridgeProvider).isPlaced(),
+  retry: (_, _) => null,
+);
+
 /// Maintient le widget d'écran d'accueil à jour.
 ///
 /// Observé une seule fois, au sommet de l'application : le widget doit suivre

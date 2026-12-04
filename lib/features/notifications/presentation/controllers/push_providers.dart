@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/app/router/app_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
@@ -32,10 +33,37 @@ final pushDriverProvider = Provider<void>((ref) {
   final taps = service.taps.listen((tap) => unawaited(_open(ref, tap)));
   ref.onDispose(taps.cancel);
 
+  // Le jeton n'est pas toujours obtenable au démarrage : sans Play Services
+  // joignable, ou sur un téléphone hors ligne à cet instant, `token()` répond
+  // null et l'appareil restait muet jusqu'au lancement suivant. On retente à
+  // chaque retour au premier plan — `register()` ne renvoie rien au serveur
+  // quand le jeton n'a pas changé.
+  final observer = _ResumeRegistrar(() {
+    if (ref.read(authControllerProvider).value != null) {
+      unawaited(registrar.register());
+    }
+  });
+  WidgetsBinding.instance.addObserver(observer);
+  ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
+
   // Application lancée par un appui : ce message n'est pas dans le flux, il
   // faut aller le chercher une fois.
   unawaited(_openInitial(ref, service));
 });
+
+/// Rejoue l'enregistrement du jeton au retour au premier plan.
+class _ResumeRegistrar with WidgetsBindingObserver {
+  _ResumeRegistrar(this._onResume);
+
+  final void Function() _onResume;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _onResume();
+    }
+  }
+}
 
 Future<void> _openInitial(Ref ref, PushService service) async {
   final tap = await service.initialTap();

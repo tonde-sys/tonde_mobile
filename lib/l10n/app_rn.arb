@@ -435,5 +435,13 @@
   "homeWidgetInviteLater": "Nyuma",
   "@homeWidgetInviteLater": {
     "description": "Bouton qui écarte la proposition d'épingler le widget."
+  },
+  "moreHomeWidgetAdded": "Isanzwe ku ecran y'itangiriro",
+  "@moreHomeWidgetAdded": {
+    "description": "Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil."
+  },
+  "homeWidgetAlreadyPlaced": "Widgeti isanzwe iri ku ecran y'itangiriro yawe. Kugira ngo uyikureho, yikomeze.",
+  "@homeWidgetAlreadyPlaced": {
+    "description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."
   }
 }

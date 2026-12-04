@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/tickets/presentation/controllers/home_widget_driver.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
 
@@ -47,5 +48,9 @@ class _ForegroundRefresher with WidgetsBindingObserver {
     _ref.invalidate(organizationsProvider);
     _ref.invalidate(agenciesProvider);
     _ref.invalidate(servicesProvider);
+    // Le widget a pu être posé ou retiré depuis le lanceur pendant que
+    // l'application dormait. Sans cette relecture, l'entrée « Plus » et la
+    // carte d'invitation resteraient sur leur réponse du démarrage.
+    _ref.invalidate(homeWidgetPlacedProvider);
   }
 }

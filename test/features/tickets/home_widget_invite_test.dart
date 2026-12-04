@@ -11,10 +11,18 @@ import 'package:tonde/features/tickets/presentation/widgets/home_widget_invite_c
 
 /// Passerelle de test : le lanceur accepte ou non l'épinglage.
 class _FakeBridge implements HomeWidgetBridge {
-  _FakeBridge({this.supported = true, this.pinAccepted = true});
+  _FakeBridge({
+    this.supported = true,
+    this.pinAccepted = true,
+    this.placed = false,
+  });
 
   final bool supported;
   final bool pinAccepted;
+
+  /// Vrai si une instance du widget est déjà sur l'écran d'accueil.
+  final bool placed;
+
   int pins = 0;
 
   @override
@@ -25,6 +33,9 @@ class _FakeBridge implements HomeWidgetBridge {
 
   @override
   Future<bool> isPinSupported() async => supported;
+
+  @override
+  Future<bool> isPlaced() async => placed;
 
   @override
   Future<bool> requestPin() async {
@@ -116,6 +127,17 @@ void main() {
     await _pump(tester, bridge: _FakeBridge(supported: false));
 
     expect(find.text('Ajouter le widget'), findsNothing);
+  });
+
+  testWidgets('un widget déjà posé n’est pas proposé une seconde fois', (
+    tester,
+  ) async {
+    // Le client a déjà ajouté le widget : le lui proposer encore laisse croire
+    // que la première fois n'a pas fonctionné.
+    await _pump(tester, bridge: _FakeBridge(placed: true));
+
+    expect(find.text('Ajouter le widget'), findsNothing);
+    expect(find.text('Plus tard'), findsNothing);
   });
 
   testWidgets('un refus déjà enregistré ne réapparaît pas', (tester) async {

@@ -53,6 +53,9 @@ class _RecordingBridge implements HomeWidgetBridge {
   Future<bool> isPinSupported() async => true;
 
   @override
+  Future<bool> isPlaced() async => false;
+
+  @override
   Future<bool> requestPin() async => true;
 }
 

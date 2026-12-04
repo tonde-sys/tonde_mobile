@@ -1227,4 +1227,11 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get homeWidgetInviteLater => 'Nyuma';
+
+  @override
+  String get moreHomeWidgetAdded => 'Isanzwe ku ecran y\'itangiriro';
+
+  @override
+  String get homeWidgetAlreadyPlaced =>
+      'Widgeti isanzwe iri ku ecran y\'itangiriro yawe. Kugira ngo uyikureho, yikomeze.';
 }

@@ -435,5 +435,13 @@
   "homeWidgetInviteLater": "Later",
   "@homeWidgetInviteLater": {
     "description": "Button that dismisses the widget pin invitation."
+  },
+  "moreHomeWidgetAdded": "Already on your home screen",
+  "@moreHomeWidgetAdded": {
+    "description": "Subtitle of the widget menu entry when the widget is already placed on the home screen."
+  },
+  "homeWidgetAlreadyPlaced": "The widget is already on your home screen. To remove it, touch and hold it.",
+  "@homeWidgetAlreadyPlaced": {
+    "description": "Message shown when tapping the widget entry while it is already placed."
   }
 }

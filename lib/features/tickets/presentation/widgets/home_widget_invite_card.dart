@@ -22,6 +22,14 @@ class HomeWidgetInviteCard extends ConsumerWidget {
     if (ref.watch(homeWidgetInviteProvider) != HomeWidgetInvite.undecided) {
       return const SizedBox.shrink();
     }
+    // Déjà posé sur l'écran d'accueil : proposer de l'ajouter une seconde fois
+    // donne l'impression que la première tentative a échoué. Tant que le
+    // lanceur n'a pas répondu, on ne propose rien non plus : une carte qui
+    // apparaît puis disparaît est plus déroutante qu'une carte absente.
+    final placed = ref.watch(homeWidgetPlacedProvider).value;
+    if (placed == null || placed) {
+      return const SizedBox.shrink();
+    }
     if (!(ref.watch(homeWidgetPinSupportedProvider).value ?? false)) {
       return const SizedBox.shrink();
     }
