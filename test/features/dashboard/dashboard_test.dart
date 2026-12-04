@@ -82,7 +82,11 @@ void main() {
     expect(_inHome(find.text('Waiting')), findsOneWidget);
     expect(_inHome(find.text('T-9999')), findsOneWidget);
     expect(_inHome(find.text('People ahead of you')), findsOneWidget);
-    expect(_inHome(find.text('6 min')), findsOneWidget);
+    // L'attente n'est plus un « 6 min » figé : la carte affiche maintenant un
+    // compte à rebours. Le snapshot de test date de novembre, donc l'estimation
+    // est dépassée et l'écran annonce « Bientôt votre tour » au lieu d'un
+    // décompte négatif.
+    expect(_inHome(find.text('Your turn soon')), findsOneWidget);
     expect(_inHome(find.text('See my position')), findsOneWidget);
 
     await tester.scrollUntilVisible(

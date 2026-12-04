@@ -7,6 +7,7 @@ import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
+import 'package:tonde/features/tracking/presentation/widgets/eta_countdown.dart';
 import 'package:tonde/features/tracking/presentation/widgets/queue_status_badge.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -162,13 +163,25 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                               child: _PassMetric(
                                 icon: Icons.schedule,
                                 label: l10n.trackingWaitTime,
-                                // Null = aucune prévision fiable (ETA
-                                // adaptatif) : on écrit « Estimation en
-                                // cours » plutôt qu'un 0 min qui ferait croire
-                                // à une place immédiate.
                                 value: minutes == null
                                     ? l10n.trackingEtaUnavailable
                                     : l10n.trackingMinutesValue(minutes),
+                                // Compte à rebours réel, pas un nombre de
+                                // minutes figé. Le widget gère lui-même les
+                                // cas « pas d'estimation » et « bientôt ».
+                                valueWidget: snapshot == null
+                                    ? null
+                                    : EtaCountdown(
+                                        minutes: minutes,
+                                        since: snapshot.etaStart,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
                               ),
                             ),
                           ],
@@ -341,12 +354,17 @@ class _PassMetric extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.valueWidget,
     this.emphasize = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
+
+  /// Remplace le texte figé quand la valeur vit toute seule (compte à rebours).
+  final Widget? valueWidget;
+
   final bool emphasize;
 
   @override
@@ -376,17 +394,18 @@ class _PassMetric extends StatelessWidget {
         const SizedBox(height: 4),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
-          child: Text(
-            value,
-            key: ValueKey(value),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: emphasize
-                  ? QueueStatusBadge.colorFor(QueueStatus.called)
-                  : null,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          child: valueWidget ??
+              Text(
+                value,
+                key: ValueKey(value),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: emphasize
+                      ? QueueStatusBadge.colorFor(QueueStatus.called)
+                      : null,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
         ),
       ],
     );

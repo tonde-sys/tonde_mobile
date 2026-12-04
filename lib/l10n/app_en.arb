@@ -119,6 +119,7 @@
   "trackingWaitTime": "Estimated wait",
   "trackingMinutesValue": "{minutes} min",
   "trackingEtaUnavailable": "Estimating…",
+  "trackingEtaSoon": "Your turn soon",
   "trackingCounterPaused": "{counter} is paused.",
   "trackingCounterPausedUntil": "{counter} is paused until {time}.",
   "trackingInQueue": "in the queue",

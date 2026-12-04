@@ -77,6 +77,7 @@ final class QueueSnapshot {
     this.counterLabel,
     this.qrPayload,
     this.etaVersion,
+    this.etaCalculatedAt,
     this.pausedCounters = const [],
     this.totalInQueue = 0,
   });
@@ -101,6 +102,14 @@ final class QueueSnapshot {
     final qr = json['qr_payload'] ?? json['qr'];
     final hasStatus = json['status'] != null;
     final etaVersion = _asInt(json['eta_version']);
+    // Le serveur date son estimation. C'est cette heure-là — et non l'heure de
+    // réception sur le téléphone — qui sert de point de départ au compte à
+    // rebours : un message reçu avec plusieurs secondes de retard ne doit pas
+    // annoncer une attente plus longue qu'elle ne l'est.
+    final rawCalculatedAt = json['eta_calculated_at']?.toString();
+    final etaCalculatedAt = (rawCalculatedAt == null || rawCalculatedAt.isEmpty)
+        ? null
+        : DateTime.tryParse(rawCalculatedAt);
     final incomingEta = _asInt(
       json['estimated_wait_minutes'] ??
           json['estimated_minutes'] ??
@@ -127,6 +136,7 @@ final class QueueSnapshot {
       counterLabel: counter?.toString() ?? previous?.counterLabel,
       qrPayload: qr?.toString() ?? previous?.qrPayload,
       etaVersion: etaVersion ?? previous?.etaVersion,
+      etaCalculatedAt: etaCalculatedAt,
       pausedCounters: json.containsKey('paused_counters')
           ? _parsePausedCounters(json['paused_counters'])
           : (previous?.pausedCounters ?? const []),
@@ -151,6 +161,15 @@ final class QueueSnapshot {
 
   /// Version du contrat ETA du serveur. Null sur un serveur historique.
   final int? etaVersion;
+
+  /// Instant auquel le serveur a calculé [estimatedMinutes].
+  ///
+  /// Sert de point de départ au compte à rebours. Les serveurs historiques ne
+  /// l'envoient pas : le mobile retombe alors sur l'heure de réception.
+  final DateTime? etaCalculatedAt;
+
+  /// Début de la fenêtre d'attente estimée, pour le compte à rebours.
+  DateTime get etaStart => etaCalculatedAt ?? updatedAt;
 
   /// Guichets en pause de l'agence, avec leur heure de reprise si elle est connue.
   final List<CounterPauseInfo> pausedCounters;
@@ -193,6 +212,7 @@ final class QueueSnapshot {
     String? counterLabel,
     String? qrPayload,
     int? etaVersion,
+    DateTime? etaCalculatedAt,
     List<CounterPauseInfo>? pausedCounters,
     int? totalInQueue,
   }) {
@@ -208,6 +228,7 @@ final class QueueSnapshot {
       counterLabel: counterLabel ?? this.counterLabel,
       qrPayload: qrPayload ?? this.qrPayload,
       etaVersion: etaVersion ?? this.etaVersion,
+      etaCalculatedAt: etaCalculatedAt ?? this.etaCalculatedAt,
       pausedCounters: pausedCounters ?? this.pausedCounters,
       totalInQueue: totalInQueue ?? this.totalInQueue,
     );

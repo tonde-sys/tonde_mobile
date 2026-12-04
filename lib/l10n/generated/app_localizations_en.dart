@@ -408,6 +408,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackingEtaUnavailable => 'Estimating…';
 
   @override
+  String get trackingEtaSoon => 'Your turn soon';
+
+  @override
   String trackingCounterPaused(Object counter) {
     return '$counter is paused.';
   }

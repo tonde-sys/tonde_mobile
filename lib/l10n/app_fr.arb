@@ -526,6 +526,7 @@
     }
   },
   "trackingEtaUnavailable": "Estimation en cours",
+  "trackingEtaSoon": "Bientôt votre tour",
   "trackingCounterPaused": "{counter} est en pause.",
   "trackingCounterPausedUntil": "{counter} est en pause jusqu'à {time}.",
   "trackingInQueue": "dans la file",

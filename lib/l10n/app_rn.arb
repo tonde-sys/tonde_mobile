@@ -119,6 +119,7 @@
   "trackingWaitTime": "Igihe giteganyijwe",
   "trackingMinutesValue": "iminota {minutes}",
   "trackingEtaUnavailable": "Igihe kirategurwa",
+  "trackingEtaSoon": "Umwanya wawe uri hafi",
   "trackingCounterPaused": "{counter} iri mu kuruhuka.",
   "trackingCounterPausedUntil": "{counter} iri mu kuruhuka kugeza saa {time}.",
   "trackingInQueue": "mu murongo",

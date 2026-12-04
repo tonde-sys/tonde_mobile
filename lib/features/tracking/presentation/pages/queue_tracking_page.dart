@@ -11,6 +11,7 @@ import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
 import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
+import 'package:tonde/features/tracking/presentation/widgets/eta_countdown.dart';
 import 'package:tonde/features/tracking/presentation/widgets/queue_status_badge.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -366,6 +367,51 @@ class _TicketPaper extends StatelessWidget {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  // Compte à rebours visible d'un coup d'œil, au même endroit
+                  // que le numéro. Un simple « 4 min » dans les détails en
+                  // bas de page se lisait comme une donnée secondaire, et
+                  // restait figé jusqu'au prochain message du flux.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.hourglass_top_rounded,
+                          size: 17,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.trackingWaitTime,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        EtaCountdown(
+                          minutes: snapshot.estimatedMinutes,
+                          since: snapshot.etaStart,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -405,6 +451,16 @@ class _TicketPaper extends StatelessWidget {
                   value: snapshot.estimatedMinutes == null
                       ? l10n.trackingEtaUnavailable
                       : l10n.trackingMinutesValue(snapshot.estimatedMinutes!),
+                  // Même décompte que dans l'en-tête : deux chiffres
+                  // différents pour la même attente feraient douter le client.
+                  valueWidget: EtaCountdown(
+                    minutes: snapshot.estimatedMinutes,
+                    since: snapshot.etaStart,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 _DetailRow(
                   label: l10n.detailsCounter,
@@ -530,12 +586,17 @@ class _DetailRow extends StatelessWidget {
   const _DetailRow({
     required this.label,
     required this.value,
+    this.valueWidget,
     this.highlight = false,
     this.mono = false,
   });
 
   final String label;
   final String value;
+
+  /// Valeur vivante (compte à rebours) quand le texte figé ne suffit pas.
+  final Widget? valueWidget;
+
   final bool highlight;
   final bool mono;
 
@@ -559,18 +620,19 @@ class _DetailRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: highlight ? FontWeight.w700 : FontWeight.w600,
-                fontFamily: mono ? 'monospace' : null,
-                color: highlight ? scheme.primary : null,
-                fontFeatures: mono
-                    ? const [FontFeature.tabularFigures()]
-                    : null,
-              ),
-            ),
+            child: valueWidget ??
+                Text(
+                  value,
+                  textAlign: TextAlign.right,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: highlight ? FontWeight.w700 : FontWeight.w600,
+                    fontFamily: mono ? 'monospace' : null,
+                    color: highlight ? scheme.primary : null,
+                    fontFeatures: mono
+                        ? const [FontFeature.tabularFigures()]
+                        : null,
+                  ),
+                ),
           ),
         ],
       ),

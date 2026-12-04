@@ -410,6 +410,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get trackingEtaUnavailable => 'Igihe kirategurwa';
 
   @override
+  String get trackingEtaSoon => 'Umwanya wawe uri hafi';
+
+  @override
   String trackingCounterPaused(Object counter) {
     return '$counter iri mu kuruhuka.';
   }

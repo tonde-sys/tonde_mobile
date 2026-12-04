@@ -177,6 +177,22 @@ void main() {
       expect(next.estimatedMinutes, isNull);
     });
 
+    test('date le calcul ETA pour servir de point de départ au compte à rebours', () {
+      final snapshot = QueueSnapshot.fromJson(
+        {
+          'estimated_wait_minutes': 4,
+          'eta_calculated_at': '2026-12-04T12:00:00Z',
+        },
+        // Le message met 30 secondes à arriver : le compte à rebours doit
+        // partir du calcul du serveur, pas de la réception sur le téléphone.
+        now: DateTime.utc(2026, 12, 4, 12, 0, 30),
+      );
+
+      expect(snapshot.etaCalculatedAt, DateTime.utc(2026, 12, 4, 12, 0));
+      expect(snapshot.etaStart, DateTime.utc(2026, 12, 4, 12, 0));
+      expect(snapshot.updatedAt, DateTime.utc(2026, 12, 4, 12, 0, 30));
+    });
+
     test('lit les guichets en pause avec leur heure de reprise', () {
       final snapshot = QueueSnapshot.fromJson({
         'paused_counters': [

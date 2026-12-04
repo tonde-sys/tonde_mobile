@@ -826,6 +826,12 @@ abstract class AppLocalizations {
   /// **'Estimation en cours'**
   String get trackingEtaUnavailable;
 
+  /// No description provided for @trackingEtaSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt votre tour'**
+  String get trackingEtaSoon;
+
   /// No description provided for @trackingCounterPaused.
   ///
   /// In fr, this message translates to:
