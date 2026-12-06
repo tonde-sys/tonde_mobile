@@ -148,8 +148,8 @@ class BackgroundRefreshController with WidgetsBindingObserver {
     }
   }
 
-  /// Sonde courante, sans doublon si un changement réseau et le timer sont
-  /// tombés en même temps.
+  /// Sonde courante, sans doublon si un changement réseau et le retour au
+  /// premier plan tombent en même temps.
   Future<void> check() {
     final inFlight = _inFlight;
     if (inFlight != null) {
