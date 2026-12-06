@@ -444,5 +444,38 @@
   "homeWidgetAlreadyPlaced": "Widgeti isanzwe iri ku ecran y'itangiriro yawe. Kugira ngo uyikureho, yikomeze.",
   "@homeWidgetAlreadyPlaced": {
     "description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."
+  },
+  "passTitle": "Itike yawe",
+  "@passTitle": {
+    "description": "Titre du pass ticket plein écran."
+  },
+  "passLive": "Mu gihe nyacyo",
+  "@passLive": {
+    "description": "Badge indiquant que la position est poussée en temps réel par le serveur."
+  },
+  "passTakenAt": "Yafashwe i Saa {time}",
+  "@passTakenAt": {
+    "description": "Heure de prise du ticket, {time} est une heure au format HH:mm.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passProgressTitle": "Aho mugeze",
+  "@passProgressTitle": {
+    "description": "Titre de la section de progression de la file sur le pass ticket."
+  },
+  "passAwaitingCall": "Utegereje gutumirwa",
+  "@passAwaitingCall": {
+    "description": "Légende sous le nom du guichet tant que le ticket n'a pas été appelé."
+  },
+  "passViewDetails": "Raba amakuru",
+  "@passViewDetails": {
+    "description": "Bouton qui ouvre l'écran de suivi détaillé du ticket."
+  },
+  "passOffline": "Ntakwirakwizwa",
+  "@passOffline": {
+    "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
   }
 }

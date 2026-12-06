@@ -118,9 +118,10 @@ void main() {
 
     await _pumpTab(tester, service);
 
-    expect(find.text('Ticket actif'), findsOneWidget);
-    expect(find.text('Position dans la file : 21'), findsOneWidget);
-    expect(find.text('Voir ma position'), findsOneWidget);
+    expect(find.text('Votre ticket'), findsOneWidget);
+    expect(find.text('20'), findsWidgets);
+    expect(find.text('personnes avant vous'), findsOneWidget);
+    expect(find.text('Voir les détails'), findsOneWidget);
   });
 
   testWidgets('la position affichée est celle du flux, pas celle du ticket', (
@@ -138,8 +139,9 @@ void main() {
     // Le ticket a été émis au rang 21 ; la file a avancé depuis.
     await _pumpTab(tester, service, tracking: _StaticTracking(position: 5));
 
-    expect(find.text('Position dans la file : 5'), findsOneWidget);
-    expect(find.text('Position dans la file : 21'), findsNothing);
+    expect(find.text('4'), findsWidgets);
+    expect(find.text('personnes avant vous'), findsOneWidget);
+    expect(find.text('20'), findsNothing);
   });
 
   testWidgets('un ticket servi annonce la fin et propose un nouveau ticket', (
@@ -151,10 +153,10 @@ void main() {
 
     // La place est rendue : plus de position à suivre, et la reprise est
     // accessible sans repasser par le tableau de bord.
-    expect(find.text('Terminé'), findsOneWidget);
-    expect(find.text('Ticket actif'), findsNothing);
-    expect(find.textContaining('Position dans la file'), findsNothing);
+    expect(find.text('TERMINÉ'), findsOneWidget);
+    expect(find.text('Votre ticket'), findsOneWidget);
+    expect(find.textContaining('personnes avant vous'), findsNothing);
     expect(find.text('Prendre un ticket'), findsOneWidget);
-    expect(find.text('Voir ma position'), findsNothing);
+    expect(find.text('Voir les détails'), findsOneWidget);
   });
 }

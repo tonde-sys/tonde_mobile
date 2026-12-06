@@ -135,7 +135,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_inTickets(find.text('T-9999')), findsOneWidget);
-    expect(_inTickets(find.text('Position in the queue: 3')), findsOneWidget);
+    expect(_inTickets(find.text('2')), findsWidgets);
+    expect(
+      _inTickets(find.text('people ahead of you')),
+      findsOneWidget,
+    );
 
     await tester.tap(_navDestination('Notifications'));
     await tester.pumpAndSettle();

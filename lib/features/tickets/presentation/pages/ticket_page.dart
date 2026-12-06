@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
-import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
@@ -14,7 +13,7 @@ import 'package:tonde/features/organizations/presentation/widgets/agency_opening
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
-import 'package:tonde/features/tickets/presentation/widgets/home_widget_invite_card.dart';
+import 'package:tonde/features/tickets/presentation/widgets/ticket_pass.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Confirmation de la prise de ticket pour un service précis.
@@ -57,9 +56,16 @@ class _TicketPageState extends ConsumerState<TicketPage> {
       servicesProvider((organizationId: organizationId, agencyId: agencyId)),
     );
     final ticketAsync = ref.watch(activeTicketProvider);
+    // Le pass occupe tout l'écran, y compris la barre de statut : pas de barre
+    // d'application vide au-dessus de l'en-tête bleu.
+    final visibleTicket = ticketAsync.value;
+    final passVisible =
+        visibleTicket != null &&
+        visibleTicket.agencyId == widget.agencyId &&
+        (!visibleTicket.isClosed || visibleTicket.number == _justTaken);
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: passVisible ? null : AppBar(),
       body: organizationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => AsyncErrorView(
@@ -115,7 +121,7 @@ class _TicketPageState extends ConsumerState<TicketPage> {
                       ticket.agencyId == agency.id &&
                       (!ticket.isClosed || ticket.number == _justTaken);
                   if (showConfirmation) {
-                    return _SuccessView(ticket: ticket);
+                    return TicketPass(ticket: ticket);
                   }
                   if (blocking) {
                     return _ConflictView(
@@ -356,175 +362,6 @@ class _ServiceGone extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SuccessView extends ConsumerStatefulWidget {
-  const _SuccessView({required this.ticket});
-
-  final Ticket ticket;
-
-  @override
-  ConsumerState<_SuccessView> createState() => _SuccessViewState();
-}
-
-class _SuccessViewState extends ConsumerState<_SuccessView> {
-  bool _cancelling = false;
-
-  Ticket get _ticket => widget.ticket;
-
-  /// Annulation depuis l'écran de confirmation : la place repart dans la file
-  /// et l'accueil redevient vide, prêt pour un nouveau ticket.
-  Future<void> _cancel() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.detailsCancelTitle(_ticket.number)),
-        content: Text(l10n.detailsCancelBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.detailsCancelKeep),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
-            child: Text(l10n.detailsCancelConfirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) {
-      return;
-    }
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _cancelling = true);
-    await ref.read(activeTicketProvider.notifier).cancelTicket();
-    if (!mounted) {
-      return;
-    }
-    setState(() => _cancelling = false);
-    context.go(AppRoutes.home);
-    messenger.showSnackBar(SnackBar(content: Text(l10n.detailsCancelled)));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final ticket = _ticket;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pending = ticket.pendingSync;
-    final accent = pending
-        ? (isDark ? const Color(0xFFFFD98A) : const Color(0xFF7A4E00))
-        : colorScheme.primary;
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const SizedBox(height: 16),
-        Icon(
-          pending ? Icons.cloud_upload_outlined : Icons.check_circle_outline,
-          size: 64,
-          color: accent,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          ticket.isClosed
-              ? l10n.ticketServed
-              : (pending ? l10n.ticketPendingTitle : l10n.ticketActiveTitle),
-          style: textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 24),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Text(
-                  ticket.number,
-                  style: textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(l10n.ticketNumberLabel, style: textTheme.bodyMedium),
-                if (ticket.serviceName != null &&
-                    ticket.serviceName!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    ticket.serviceName!,
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                if (pending) ...[
-                  const SizedBox(height: 12),
-                  const PendingSyncChip(),
-                ],
-                // Position 0 = le client n'est pas (ou plus) dans la file :
-                // ticket déjà appelé, servi, ou file momentanément indisponible.
-                // Afficher « Position 0 » serait un rang, et faux.
-                if (!ticket.isClosed && ticket.position > 0) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.ticketPositionLabel(ticket.position),
-                    style: textTheme.titleMedium,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          ticket.isClosed
-              ? l10n.ticketServedNote
-              : (pending
-                    ? l10n.ticketPendingNote
-                    : l10n.ticketSuccessNote(ticket.agencyName)),
-          textAlign: TextAlign.center,
-        ),
-        // Proposition d'épingler le widget : seulement pendant une visite en
-        // cours (un ticket clos n'a plus rien à suivre) et jamais pour un
-        // ticket hors ligne, dont le widget ne saurait rien afficher.
-        if (!ticket.isClosed && !pending) ...[
-          const SizedBox(height: 24),
-          const HomeWidgetInviteCard(),
-        ],
-        const SizedBox(height: 32),
-        FilledButton(
-          onPressed: () => context.go(AppRoutes.home),
-          child: Text(l10n.backToDashboard),
-        ),
-        const SizedBox(height: 4),
-        TextButton(
-          onPressed: _cancelling ? null : _cancel,
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          child: _cancelling
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                )
-              : Text(l10n.detailsCancel),
-        ),
-      ],
     );
   }
 }

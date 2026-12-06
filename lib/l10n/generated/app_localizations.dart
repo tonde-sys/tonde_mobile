@@ -2259,6 +2259,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le widget est déjà sur votre écran d\'accueil. Pour le retirer, maintenez-le appuyé.'**
   String get homeWidgetAlreadyPlaced;
+
+  /// Titre du pass ticket plein écran.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre ticket'**
+  String get passTitle;
+
+  /// Badge indiquant que la position est poussée en temps réel par le serveur.
+  ///
+  /// In fr, this message translates to:
+  /// **'En direct'**
+  String get passLive;
+
+  /// Heure de prise du ticket, {time} est une heure au format HH:mm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pris à {time}'**
+  String passTakenAt(String time);
+
+  /// Titre de la section de progression de la file sur le pass ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre progression'**
+  String get passProgressTitle;
+
+  /// Légende sous le nom du guichet tant que le ticket n'a pas été appelé.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente d\'appel'**
+  String get passAwaitingCall;
+
+  /// Bouton qui ouvre l'écran de suivi détaillé du ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les détails'**
+  String get passViewDetails;
+
+  /// Badge du pass quand aucune mise à jour de la file n'est disponible.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne'**
+  String get passOffline;
 }
 
 class _AppLocalizationsDelegate

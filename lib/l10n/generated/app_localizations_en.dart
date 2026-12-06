@@ -1235,4 +1235,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeWidgetAlreadyPlaced =>
       'The widget is already on your home screen. To remove it, touch and hold it.';
+
+  @override
+  String get passTitle => 'Your ticket';
+
+  @override
+  String get passLive => 'Live';
+
+  @override
+  String passTakenAt(String time) {
+    return 'Taken at $time';
+  }
+
+  @override
+  String get passProgressTitle => 'Your progress';
+
+  @override
+  String get passAwaitingCall => 'Waiting to be called';
+
+  @override
+  String get passViewDetails => 'View details';
+
+  @override
+  String get passOffline => 'Offline';
 }

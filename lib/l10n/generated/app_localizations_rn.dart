@@ -1237,4 +1237,27 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get homeWidgetAlreadyPlaced =>
       'Widgeti isanzwe iri ku ecran y\'itangiriro yawe. Kugira ngo uyikureho, yikomeze.';
+
+  @override
+  String get passTitle => 'Itike yawe';
+
+  @override
+  String get passLive => 'Mu gihe nyacyo';
+
+  @override
+  String passTakenAt(String time) {
+    return 'Yafashwe i Saa $time';
+  }
+
+  @override
+  String get passProgressTitle => 'Aho mugeze';
+
+  @override
+  String get passAwaitingCall => 'Utegereje gutumirwa';
+
+  @override
+  String get passViewDetails => 'Raba amakuru';
+
+  @override
+  String get passOffline => 'Ntakwirakwizwa';
 }

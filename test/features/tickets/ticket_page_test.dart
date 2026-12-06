@@ -157,13 +157,11 @@ void main() {
     await tester.tap(find.text('Take a ticket'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Active ticket'), findsOneWidget);
+    expect(find.text('Your ticket'), findsOneWidget);
     expect(find.text('T-1042'), findsOneWidget);
     expect(find.text('Ouverture de compte'), findsOneWidget);
-    expect(
-      find.text('Position in the queue: ${ahead + 1}'),
-      findsOneWidget,
-    );
+    expect(find.text('$ahead'), findsWidgets);
+    expect(find.text('people ahead of you'), findsOneWidget);
   });
 
   testWidgets('un second ticket est refusé et le conflit est affiché', (
@@ -180,7 +178,10 @@ void main() {
 
     // Retour au tableau de bord, puis reprise du parcours depuis la liste
     // des organisations.
-    await tester.tap(find.text('Back to dashboard'));
+    // Le pass n'a plus de bouton « retour » : on repasse par le routeur, comme
+    // le ferait un utilisateur avec le geste de retour système.
+    final scope = tester.element(find.byType(TondeApp));
+    ProviderScope.containerOf(scope).read(appRouterProvider).go('/');
     await tester.pumpAndSettle();
 
     final viewAll = find.text('View all');

@@ -444,5 +444,38 @@
   "homeWidgetAlreadyPlaced": "The widget is already on your home screen. To remove it, touch and hold it.",
   "@homeWidgetAlreadyPlaced": {
     "description": "Message shown when tapping the widget entry while it is already placed."
+  },
+  "passTitle": "Your ticket",
+  "@passTitle": {
+    "description": "Title of the full-screen ticket pass."
+  },
+  "passLive": "Live",
+  "@passLive": {
+    "description": "Badge shown when the queue position is pushed live by the server."
+  },
+  "passTakenAt": "Taken at {time}",
+  "@passTakenAt": {
+    "description": "Time the ticket was issued, {time} is formatted as HH:mm.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passProgressTitle": "Your progress",
+  "@passProgressTitle": {
+    "description": "Title of the queue progress section on the ticket pass."
+  },
+  "passAwaitingCall": "Waiting to be called",
+  "@passAwaitingCall": {
+    "description": "Caption under the counter name until the ticket has been called."
+  },
+  "passViewDetails": "View details",
+  "@passViewDetails": {
+    "description": "Button that opens the detailed ticket tracking screen."
+  },
+  "passOffline": "Offline",
+  "@passOffline": {
+    "description": "Badge shown when no queue update is available."
   }
 }

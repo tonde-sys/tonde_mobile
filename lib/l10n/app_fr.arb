@@ -1179,5 +1179,38 @@
   "homeWidgetAlreadyPlaced": "Le widget est déjà sur votre écran d'accueil. Pour le retirer, maintenez-le appuyé.",
   "@homeWidgetAlreadyPlaced": {
     "description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."
+  },
+  "passTitle": "Votre ticket",
+  "@passTitle": {
+    "description": "Titre du pass ticket plein écran."
+  },
+  "passLive": "En direct",
+  "@passLive": {
+    "description": "Badge indiquant que la position est poussée en temps réel par le serveur."
+  },
+  "passTakenAt": "Pris à {time}",
+  "@passTakenAt": {
+    "description": "Heure de prise du ticket, {time} est une heure au format HH:mm.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passProgressTitle": "Votre progression",
+  "@passProgressTitle": {
+    "description": "Titre de la section de progression de la file sur le pass ticket."
+  },
+  "passAwaitingCall": "En attente d'appel",
+  "@passAwaitingCall": {
+    "description": "Légende sous le nom du guichet tant que le ticket n'a pas été appelé."
+  },
+  "passViewDetails": "Voir les détails",
+  "@passViewDetails": {
+    "description": "Bouton qui ouvre l'écran de suivi détaillé du ticket."
+  },
+  "passOffline": "Hors ligne",
+  "@passOffline": {
+    "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
   }
 }
