@@ -84,6 +84,10 @@ void main() {
     );
     expect(container.read(backendReachableProvider), isTrue);
     expect(container.read(lastBackgroundRefreshProvider), isNotNull);
+    // L'invalidation est asynchrone sous charge (les autres tests du suite
+    // tournent dans le même isolat) : on relit explicitement pour mesurer le
+    // nombre d'appels serveur, sans dépendre d'un délai de 10 ms.
+    container.read(activeTicketProvider);
     expect(tickets.activeCalls, greaterThan(1));
   });
 
