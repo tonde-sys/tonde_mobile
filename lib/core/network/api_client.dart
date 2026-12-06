@@ -61,14 +61,49 @@ final class ApiClient {
     String path, {
     bool authenticated = false,
   }) {
-    final root = Uri.tryParse(_dio.options.baseUrl);
-    final url = root == null || !root.hasScheme
-        ? path
-        : root.replace(path: path).toString();
     return _execute(
-      (headers) => _dio.get<dynamic>(url, options: Options(headers: headers)),
+      (headers) => _dio.get<dynamic>(
+        _rootUrl(path),
+        options: Options(headers: headers),
+      ),
       authenticated: authenticated,
     );
+  }
+
+  /// Sonde courte du serveur, sans session et sans renouvellement de jeton.
+  ///
+  /// `connectivity_plus` dit seulement « un réseau est branché » : il ne sait
+  /// pas si le routeur a internet ni si le backend répond. Cette sonde est la
+  /// seule preuve utilisée pour déclencher le rafraîchissement au retour de
+  /// connexion. Elle est volontairement limitée dans le temps pour ne jamais
+  /// bloquer l'écran pendant la classique fenêtre « WiFi connecté mais sans
+  /// internet » des réseaux mobiles.
+  Future<bool> isBackendReachable({
+    String path = '/health',
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    try {
+      await _dio.get<dynamic>(
+        _rootUrl(path),
+        options: Options(
+          connectTimeout: timeout,
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+          headers: const {'Accept': 'application/json'},
+        ),
+      );
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  String _rootUrl(String path) {
+    final root = Uri.tryParse(_dio.options.baseUrl);
+    if (root == null || !root.hasScheme) {
+      return path;
+    }
+    return root.replace(path: path).toString();
   }
 
   Future<Map<String, dynamic>> post(

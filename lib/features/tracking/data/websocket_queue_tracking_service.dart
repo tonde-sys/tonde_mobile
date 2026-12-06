@@ -161,12 +161,14 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
       } on Object {
         // Un échec de polling ne doit pas vider l'écran : on réémet la dernière
         // position connue en signalant qu'elle vient du mode secours.
+        //
+        // Surtout, on ne rajeunit PAS `updatedAt` : ce serait mentir à l'écran
+        // « mis à jour à HH:mm » et faire croire à une donnée fraîche alors que
+        // le serveur n'a pas répondu. Le rafraîchissement au retour de connexion
+        // remplacera cette valeur par un vrai snapshot.
         final previous = last;
         if (previous != null) {
-          emit(
-            previous.copyWith(updatedAt: DateTime.now()),
-            QueueFeedSource.polling,
-          );
+          emit(previous, QueueFeedSource.polling);
         }
       }
     }

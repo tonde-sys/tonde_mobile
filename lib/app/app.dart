@@ -58,9 +58,10 @@ class TondeApp extends ConsumerWidget {
     // Tient le widget d'écran d'accueil à jour, quel que soit l'onglet ouvert.
     ref.watch(homeWidgetDriverProvider);
 
-    // Relit l'état serveur au retour au premier plan : sans cela, l'écran
-    // affiche l'état d'avant la veille — un ticket appelé qui semble encore en
-    // attente, ou un ticket clos qui semble encore actif.
+    // Relit l'état serveur au retour du réseau ou du premier plan, après avoir
+    // vérifié que le backend répond : sans cela, l'écran affiche l'état d'avant
+    // la coupure — un ticket appelé qui semble encore en attente, ou un ticket
+    // clos qui semble encore actif.
     ref.watch(lifecycleRefreshProvider);
 
     return MaterialApp.router(
