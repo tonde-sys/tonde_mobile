@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
@@ -682,13 +684,13 @@ class _CalledBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    const alert = Color(0xFFE24B4A);
+    const alert = TondeColors.danger;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: alert.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(TondeRadius.lg),
         border: Border.all(color: alert.withValues(alpha: 0.4)),
       ),
       child: Row(
@@ -839,13 +841,13 @@ class _SourcePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isLive = source == QueueFeedSource.live;
-    final color = isLive ? const Color(0xFF1D9E75) : const Color(0xFFBA7517);
+    final color = isLive ? TondeColors.success : TondeColors.warning;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(TondeRadius.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -924,8 +926,7 @@ class _PendingSyncView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accent = isDark ? const Color(0xFFFFD98A) : const Color(0xFF7A4E00);
+    final accent = TondeColors.pendingForeground(theme.brightness);
 
     return Center(
       child: Padding(

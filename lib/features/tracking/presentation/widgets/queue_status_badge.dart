@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -22,12 +24,12 @@ class QueueStatusBadge extends StatefulWidget {
 
   static Color colorFor(QueueStatus status) {
     return switch (status) {
-      QueueStatus.waiting => const Color(0xFFBA7517),
-      QueueStatus.called => const Color(0xFFE24B4A),
-      QueueStatus.inService => const Color(0xFF1D9E75),
-      QueueStatus.absent => const Color(0xFFD4537E),
+      QueueStatus.waiting => TondeColors.warning,
+      QueueStatus.called => TondeColors.danger,
+      QueueStatus.inService => TondeColors.success,
+      QueueStatus.absent => TondeColors.absent,
       // Neutre : le service est rendu, il n'y a plus rien à signaler.
-      QueueStatus.done => const Color(0xFF6B7280),
+      QueueStatus.done => TondeColors.neutral,
     };
   }
 
@@ -97,7 +99,7 @@ class _QueueStatusBadgeState extends State<QueueStatusBadge>
         ),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(TondeRadius.pill),
           border: Border.all(color: color.withValues(alpha: 0.45)),
         ),
         child: Row(

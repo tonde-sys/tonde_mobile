@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/organizations/domain/agency_opening.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -61,7 +63,6 @@ class _AgencyOpeningBadgeState extends State<AgencyOpeningBadge> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final opening = agencyOpeningAt(widget.agency, widget.now ?? _now);
 
     final label = switch (opening.state) {
@@ -73,23 +74,23 @@ class _AgencyOpeningBadgeState extends State<AgencyOpeningBadge> {
       AgencyOpeningState.closed => l10n.agencyClosed,
     };
 
-    // Couleurs explicites : le schéma Material n'a pas de vert ni de rouge
-    // « d'état », et les dérivés du seed viraient au bleu sur fond sombre.
-    // Le liseré rend la pastille lisible même quand le fond de carte est très
-    // proche de la teinte de remplissage.
+    // Jetons d'état ouvert/fermé : le schéma Material n'a pas de vert ni de
+    // rouge « d'état », et les dérivés du seed viraient au bleu sur fond
+    // sombre. Le liseré rend la pastille lisible même quand le fond de carte
+    // est très proche de la teinte de remplissage.
     final isOpen = opening.state == AgencyOpeningState.open;
     final background = isOpen
-        ? (isDark ? const Color(0xFF17402A) : const Color(0xFFE7F7EE))
-        : (isDark ? const Color(0xFF40201F) : const Color(0xFFFDECEC));
+        ? TondeColors.openBackground(theme.brightness)
+        : TondeColors.closedBackground(theme.brightness);
     final foreground = isOpen
-        ? (isDark ? const Color(0xFF7CE3A6) : const Color(0xFF11643A))
-        : (isDark ? const Color(0xFFFFB4B4) : const Color(0xFF8A2020));
+        ? TondeColors.openForeground(theme.brightness)
+        : TondeColors.closedForeground(theme.brightness);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(TondeRadius.lg),
         border: Border.all(color: foreground.withValues(alpha: 0.28)),
       ),
       child: Row(

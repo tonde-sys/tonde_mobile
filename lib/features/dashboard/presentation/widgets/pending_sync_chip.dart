@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Pastille signalant qu'un ticket a été pris hors ligne et attend sa
@@ -13,19 +15,14 @@ class PendingSyncChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final background = isDark
-        ? const Color(0xFF3A2E12)
-        : const Color(0xFFFFF3D6);
-    final foreground = isDark
-        ? const Color(0xFFFFD98A)
-        : const Color(0xFF7A4E00);
+    final background = TondeColors.pendingBackground(theme.brightness);
+    final foreground = TondeColors.pendingForeground(theme.brightness);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(TondeRadius.lg),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

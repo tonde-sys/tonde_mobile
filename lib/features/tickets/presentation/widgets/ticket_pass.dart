@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
@@ -107,22 +109,17 @@ class _TicketPassState extends ConsumerState<TicketPass> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final ticket = _ticket;
 
-    // Fond clair deliberately distinct du blanc de la carte : les encoches de
-    // perforation sont peintes de cette couleur et donnent l'illusion d'un vrai
-    // coupon détachable, sans dépendance supplémentaire.
-    final pageBackground = isDark
-        ? const Color(0xFF0F172A)
-        : const Color(0xFFEFF4FF);
-    final cardColor = isDark ? const Color(0xFF172033) : Colors.white;
-    final ink = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF192B55);
-    final outline = isDark
-        ? const Color(0xFF334155)
-        : const Color(0xFFDCE5F5);
+    // Fond clair volontairement distinct du blanc de la carte : les encoches
+    // de perforation sont peintes de cette couleur et donnent l'illusion d'un
+    // vrai coupon détachable, sans dépendance supplémentaire.
+    final pageBackground = TondeColors.passBackground(theme.brightness);
+    final cardColor = TondeColors.passCard(theme.brightness);
+    final ink = TondeColors.passInk(theme.brightness);
+    final outline = TondeColors.passOutline(theme.brightness);
     final blue = scheme.primary;
-    final deepBlue = Color.lerp(blue, const Color(0xFF0B1E5B), 0.38)!;
+    final deepBlue = TondeColors.passDeepBlue(blue);
 
     final updateAsync = ref.watch(
       queueTrackingProvider(QueueTrackingKey(ticket)),
@@ -273,7 +270,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(TondeRadius.lg),
                       ),
                     ),
                   ),
@@ -286,7 +283,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(TondeRadius.lg),
                     ),
                   ),
                 ),
@@ -299,7 +296,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(TondeRadius.lg),
                       ),
                     ),
                   )
@@ -319,7 +316,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                       foregroundColor: scheme.primary,
                       side: BorderSide(color: scheme.primary, width: 1.4),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(TondeRadius.lg),
                       ),
                     ),
                   ),
@@ -383,7 +380,7 @@ class _BrandHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(TondeRadius.pill),
             border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
           ),
           child: Row(
@@ -394,8 +391,8 @@ class _BrandHeader extends StatelessWidget {
                 height: 8,
                 decoration: BoxDecoration(
                   color: pending
-                      ? const Color(0xFFFFD98A)
-                      : const Color(0xFF4ADE80),
+                      ? TondeColors.passDotPending
+                      : TondeColors.passDotLive,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -484,7 +481,7 @@ class _PassCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
               decoration: BoxDecoration(
                 color: statusColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(TondeRadius.pill),
               ),
               child: Text(
                 queueStatusLabelOf(l10n, status).toUpperCase(),
@@ -506,7 +503,7 @@ class _PassCard extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: blue.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(TondeRadius.md),
                   ),
                   child: Icon(
                     Icons.account_balance_outlined,
@@ -606,7 +603,7 @@ class _PassCard extends StatelessWidget {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(TondeRadius.md),
                     ),
                     child: QrImageView(
                       data: payload!,
@@ -693,7 +690,7 @@ class _ProgressCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ClipRRect(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
@@ -762,7 +759,7 @@ class _ProgressCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: blue.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(TondeRadius.pill),
                         ),
                         child: Text(
                           counter == null

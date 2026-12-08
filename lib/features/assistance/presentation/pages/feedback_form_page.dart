@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
 import 'package:tonde/features/assistance/presentation/feedback_error_message.dart';
@@ -169,7 +170,7 @@ class _FeedbackFormPageState extends ConsumerState<FeedbackFormPage> {
                           ? Icons.star_rounded
                           : Icons.star_outline_rounded,
                       color: _rating != null && star <= _rating!
-                          ? const Color(0xFFF5B301)
+                          ? TondeColors.star
                           : colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -251,7 +252,7 @@ class _ThankYou extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    const green = Color(0xFF1D9E75);
+    const green = TondeColors.success;
 
     return Center(
       child: SingleChildScrollView(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/connectivity/connectivity_provider.dart';
 import 'package:tonde/features/tickets/presentation/controllers/pending_sync_controller.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
@@ -25,7 +26,6 @@ class OfflineBanner extends ConsumerWidget {
     }
 
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final Color background;
     final Color foreground;
     final IconData icon;
@@ -39,8 +39,8 @@ class OfflineBanner extends ConsumerWidget {
     } else {
       // Ambre : lisible sur fond clair comme sombre, sans crier (ce n'est pas
       // une erreur, c'est un mode de fonctionnement).
-      background = isDark ? const Color(0xFF3A2E12) : const Color(0xFFFFF3D6);
-      foreground = isDark ? const Color(0xFFFFD98A) : const Color(0xFF7A4E00);
+      background = TondeColors.pendingBackground(theme.brightness);
+      foreground = TondeColors.pendingForeground(theme.brightness);
       icon = Icons.cloud_off_outlined;
       message = pending == 0
           ? '${l10n.offlineMode} — ${l10n.offlineLocalData}'

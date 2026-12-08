@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/errors/error_view.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
@@ -93,7 +94,7 @@ class _FeedbackCard extends StatelessWidget {
                           : Icons.star_outline_rounded,
                       size: 16,
                       color: star <= entry.rating!
-                          ? const Color(0xFFF5B301)
+                          ? TondeColors.star
                           : colorScheme.onSurfaceVariant,
                     ),
                 ],
@@ -130,12 +131,12 @@ class _StatusChip extends StatelessWidget {
     final (label, color) = switch (status) {
       FeedbackStatus.received => (
         l10n.feedbackStatusReceived,
-        const Color(0xFF6B7280),
+        TondeColors.neutral,
       ),
-      FeedbackStatus.read => (l10n.feedbackStatusRead, const Color(0xFF1D9E75)),
+      FeedbackStatus.read => (l10n.feedbackStatusRead, TondeColors.success),
       FeedbackStatus.resolved => (
         l10n.feedbackStatusResolved,
-        const Color(0xFF1D9E75),
+        TondeColors.success,
       ),
     };
 
