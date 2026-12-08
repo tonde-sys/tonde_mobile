@@ -171,3 +171,19 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
 - Écarts assumés : au premier lancement après connexion (cache vide), l'accueil affiche « aucun ticket » le temps de la réponse serveur ; si un ticket existe côté serveur, il apparaît dès la réponse. Les services sans cache (démo, tests) gardent le chemin direct.
 - Tests : `test/features/tickets/local_first_test.dart`, `ticket_pass_test.dart` (variantes), `offline_test.dart` (reprise au démarrage en deux temps), `queue_tracking_test.dart` (écran de détail).
 - Date : 2026-12-06. Approbateur : demande du porteur produit.
+
+### Lots UX-D1 à D6 : mouvement, accueil, clôture, scan papier, finitions
+
+- Contexte : programme d'amélioration UX de `docs/UX-DESIGN.md`, mené en autonomie à la demande du porteur produit (2026-12-08 : « occupe-toi de tout »). Priorités inchangées : latence perçue sous 100 ms, fonctionnement sans réseau, honnêteté des informations affichées.
+- Décisions :
+  - **Mouvement (D1)** : `TondeMotion` borne toutes les durées à 220 ms ; transition de page maison (fondu + 3 %, 200/160 ms) à la place des ~450 ms Android ; entrée en cascade `FadeSlideIn` (M8), valeurs qui glissent `TondeValueSwitcher` (M3), appui `PressScale` (M2). Tout est désactivé quand le système demande de réduire les animations. Squelettes à la place des roues de chargement.
+  - **Pass (D2)** : trois variantes d'un même `TicketPass` (`issued`, `tab`, `details`). « Passage prévu vers HH:mm » arrondi aux 5 minutes supérieures, seulement depuis le flux en direct ; QR plein écran sur fond blanc avec Hero. Retour Android : un `BackButtonDispatcher` enfant prioritaire pendant l'écran d'appel.
+  - **Accueil (D4)** : `LastVisit` (`ticket.last_visit`) écrit à chaque ticket, sans expiration, survit à l'annulation ; carte « Comme la dernière fois » vers la confirmation du service (2 touchers au lieu de 5).
+  - **Clôture (D5)** : coche animée et « Donner mon avis » après un passage servi. Le bilan d'attente n'est **pas** affiché : sans `called_at` / `served_at` dans `TicketResponse`, il serait inventé.
+  - **Scan papier (D6, D-a niveau 1)** : dépendance `mobile_scanner` ^7.5.0 (CameraX/ML Kit, AVFoundation) ; lecture via `GET /tickets/qr/{qr_token}`, route publique appelée sans jeton. Le jeton est extrait du QR (UUID nu, ou adresse `…/qr/<jeton>` / `?token=`) ; tout autre contenu est refusé localement. Pas de relance automatique Riverpod (un ticket introuvable le reste). Le ticket scanné n'est **pas** stocké comme ticket actif : il n'appartient pas au compte. Mode démo : `MockTicketLookupService`, stable par jeton.
+  - **Finitions (D6)** : dialogue d'annulation unique avec la place perdue ; en-tête de marque et bandeau d'erreur accessible sur connexion/inscription.
+- Écarts assumés : `pubspec.lock` reçoit l'entrée `mobile_scanner` sans empreinte (le bac à sable n'atteint pas pub.dev) ; `flutter pub get` la complète. iOS : `NSCameraUsageDescription` ajoutée ; Android : la permission caméra vient du manifeste du plugin.
+- Pistes backend : `called_at` / `served_at` (bilan d'attente), `present_before` dans `get_ws_snapshot` (compte à rebours après redémarrage), route de rattachement d'un ticket papier au compte (scan niveau 2).
+- Tests : `last_visit_test.dart`, `hero_action_test.dart`, `ticket_pass_test.dart`, `eta_countdown_test.dart`, `scan_test.dart`, `dashboard_test.dart` (dialogue unique).
+- Date : 2026-12-08. Approbateur : porteur produit (délégation explicite).
+

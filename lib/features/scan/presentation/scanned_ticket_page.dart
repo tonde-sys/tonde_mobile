@@ -40,7 +40,8 @@ class ScannedTicketPage extends ConsumerWidget {
                   key: const ValueKey('data'),
                   onRefresh: () async {
                     try {
-                      await ref.refresh(scannedTicketProvider(token).future);
+                      ref.invalidate(scannedTicketProvider(token));
+                      await ref.read(scannedTicketProvider(token).future);
                     } on Object {
                       // L'état précédent reste affiché : un échec
                       // d'actualisation n'efface pas ce qu'on savait.

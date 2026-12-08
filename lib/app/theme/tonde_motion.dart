@@ -135,3 +135,89 @@ class FadeSlideIn extends StatelessWidget {
     );
   }
 }
+
+/// Valeur qui change sur place (position, attente, statut) : l'ancienne
+/// glisse vers le haut en s'effaçant, la nouvelle monte d'en dessous (M3).
+///
+/// L'œil voit **que** le chiffre a bougé, sans avoir à comparer de mémoire.
+/// La clé de [child] doit refléter la valeur affichée. Sans animation si le
+/// système demande de les réduire.
+class TondeValueSwitcher extends StatelessWidget {
+  const TondeValueSwitcher({
+    super.key,
+    required this.child,
+    this.alignment = Alignment.centerLeft,
+  });
+
+  final Widget child;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = TondeMotion.reduced(context);
+    return AnimatedSwitcher(
+      duration: reduced ? Duration.zero : TondeMotion.medium,
+      switchInCurve: TondeMotion.enter,
+      switchOutCurve: TondeMotion.exit,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: alignment,
+        children: [...previous, ?current],
+      ),
+      transitionBuilder: (child, animation) {
+        // Entrée et sortie partagent la même animation (inversée en
+        // sortie) : la nouvelle valeur vient du bas, l'ancienne part en haut.
+        final incoming = child.key == this.child.key;
+        final offset = Tween<Offset>(
+          begin: Offset(0, incoming ? 0.45 : -0.45),
+          end: Offset.zero,
+        ).animate(animation);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(position: offset, child: child),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// Retour d'appui : la surface s'enfonce légèrement (0,97) sous le doigt.
+///
+/// L'encre Material dit « touché » ; l'échelle dit « c'est un objet que je
+/// presse ». 120 ms, rien au-delà. Inerte si les animations sont réduites.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down) {
+      setState(() => _down = down);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (TondeMotion.reduced(context)) {
+      return widget.child;
+    }
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: TondeMotion.fast,
+        curve: TondeMotion.enter,
+        child: widget.child,
+      ),
+    );
+  }
+}

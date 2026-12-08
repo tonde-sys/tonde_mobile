@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
@@ -128,8 +129,7 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                           ),
                         ),
                         const SizedBox(height: 4),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 350),
+                        TondeValueSwitcher(
                           child: Text(
                             widget.ticket.number,
                             key: ValueKey(widget.ticket.number),
@@ -395,8 +395,7 @@ class _PassMetric extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
+        TondeValueSwitcher(
           child: valueWidget ??
               Text(
                 value,

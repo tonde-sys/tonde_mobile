@@ -469,7 +469,27 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   affiché** : le mobile ne connaît ni l'heure d'appel ni l'heure de service
   (seulement l'heure à laquelle il a constaté la clôture) — l'afficher serait
   inventer. Il faut `called_at` / `served_at` dans `TicketResponse`.
-- **D6** : non démarré.
+- **D1 — terminé (2026-12-08).** `TondeValueSwitcher` (M3) : sur le pass, le
+  nombre de personnes avant vous, l'attente et le numéro changent en glissant
+  (l'ancienne valeur part en haut, la nouvelle monte), 180 ms, rien si les
+  animations sont réduites. `PressScale` (M2) : le raccourci « Comme la
+  dernière fois » s'enfonce à 0,97 sous le doigt.
+- **D6 — livré (2026-12-08).**
+  - **Scan d'un ticket papier, niveau 1 (D-a).** « J'ai un ticket papier » sur
+    l'accueil ouvre la caméra (`mobile_scanner`) : cadre de visée, ligne de
+    balayage, lampe ; caméra refusée ou absente expliquée ; un QR étranger est
+    signalé sans appeler le serveur. Le ticket reconnu s'affiche via la route
+    publique `GET /tickets/qr/{qr_token}` : numéro, statut, personnes avant,
+    attente, guichet. **Lecture seule, et dit comme tel** : le backend n'offre
+    aucun rattachement au compte, donc ni alerte ni annulation. Aucune route
+    de réclamation inventée. Le texte de l'onboarding 3 ne promet plus de
+    « synchroniser » le ticket.
+  - **Annulation** : un seul dialogue (`confirmCancelTicket`) pour l'accueil, le
+    pass et l'assistance, qui montre la place perdue (« 4 personnes avant
+    vous ») au-dessus du texte définitif.
+  - **Connexion / inscription** : en-tête aux couleurs TONDE (dégradé de
+    l'accueil, logo, slogan) ; erreur dans un bandeau avec icône, annoncé au
+    lecteur d'écran.
 
 ### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
 
