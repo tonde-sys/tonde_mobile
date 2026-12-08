@@ -80,6 +80,8 @@ final class QueueSnapshot {
     this.etaCalculatedAt,
     this.pausedCounters = const [],
     this.totalInQueue = 0,
+    this.presentBefore,
+    this.absentWarning = false,
   });
 
   /// Lit un message du flux.
@@ -115,6 +117,14 @@ final class QueueSnapshot {
           json['estimated_minutes'] ??
           json['eta_minutes'],
     );
+    final status = hasStatus
+        ? QueueStatus.fromWire(json['status'])
+        : (previous?.status ?? QueueStatus.waiting);
+    // L'échéance de présentation n'existe que pendant l'appel : elle ne vient
+    // que des événements `your_turn` / `absent_warning`, jamais d'un
+    // `queue_update`. On la garde donc d'un message à l'autre tant que le
+    // ticket reste appelé, et on l'oublie dès qu'il quitte cet état.
+    final stillCalled = status == QueueStatus.called;
     return QueueSnapshot(
       ticketNumber: (json['ticket_number'] ?? json['number'] ?? '').toString(),
       // La position 0 est une information, pas une absence : le backend la
@@ -128,9 +138,7 @@ final class QueueSnapshot {
       // client afficherait indéfiniment une estimation périmée.
       estimatedMinutes: incomingEta ??
           (etaVersion == null ? previous?.estimatedMinutes : null),
-      status: hasStatus
-          ? QueueStatus.fromWire(json['status'])
-          : (previous?.status ?? QueueStatus.waiting),
+      status: status,
       updatedAt: now ?? DateTime.now(),
       calledNumber: called?.toString() ?? previous?.calledNumber,
       counterLabel: counter?.toString() ?? previous?.counterLabel,
@@ -145,6 +153,8 @@ final class QueueSnapshot {
       // valeur déjà connue plutôt que sur zéro — un zéro ferait disparaître la
       // progression à chaque mise à jour partielle.
       totalInQueue: _asInt(json['total_in_queue']) ?? previous?.totalInQueue ?? 0,
+      presentBefore: stillCalled ? previous?.presentBefore : null,
+      absentWarning: stillCalled && (previous?.absentWarning ?? false),
     );
   }
 
@@ -193,6 +203,17 @@ final class QueueSnapshot {
   /// Charge utile du QR code, signée par le backend.
   final String? qrPayload;
 
+  /// Heure limite pour se présenter au guichet, une fois appelé.
+  ///
+  /// Calculée à la réception de `your_turn` (`timeout_seconds`) puis affinée
+  /// par `absent_warning` (`seconds_left`). Null hors de l'état « appelé », et
+  /// aussi après un redémarrage de l'application : le snapshot de connexion ne
+  /// transporte pas l'échéance, et le mobile n'en invente pas.
+  final DateTime? presentBefore;
+
+  /// Vrai quand le serveur a prévenu que le passage en « absent » est proche.
+  final bool absentWarning;
+
   /// Nombre de personnes devant le client.
   int get peopleAhead => position > 1 ? position - 1 : 0;
 
@@ -215,6 +236,9 @@ final class QueueSnapshot {
     DateTime? etaCalculatedAt,
     List<CounterPauseInfo>? pausedCounters,
     int? totalInQueue,
+    DateTime? presentBefore,
+    bool clearPresentBefore = false,
+    bool? absentWarning,
   }) {
     return QueueSnapshot(
       ticketNumber: ticketNumber,
@@ -231,6 +255,10 @@ final class QueueSnapshot {
       etaCalculatedAt: etaCalculatedAt ?? this.etaCalculatedAt,
       pausedCounters: pausedCounters ?? this.pausedCounters,
       totalInQueue: totalInQueue ?? this.totalInQueue,
+      presentBefore: clearPresentBefore
+          ? null
+          : (presentBefore ?? this.presentBefore),
+      absentWarning: absentWarning ?? this.absentWarning,
     );
   }
 

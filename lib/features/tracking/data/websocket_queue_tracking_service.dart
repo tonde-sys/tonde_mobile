@@ -131,7 +131,16 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
     }
 
     /// Applique un changement de statut sans toucher au reste.
-    void emitStatus(QueueStatus status, {String? counter, String? called}) {
+    ///
+    /// L'échéance de présentation et l'avertissement d'absence n'ont de sens
+    /// que pendant l'appel : tout autre statut les efface.
+    void emitStatus(
+      QueueStatus status, {
+      String? counter,
+      String? called,
+      DateTime? presentBefore,
+      bool? absentWarning,
+    }) {
       final previous = last;
       final base =
           previous ??
@@ -149,6 +158,11 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
           counterLabel: counter ?? base.counterLabel,
           calledNumber: called ?? base.calledNumber,
           updatedAt: DateTime.now(),
+          presentBefore: presentBefore,
+          clearPresentBefore: status != QueueStatus.called,
+          absentWarning: status == QueueStatus.called
+              ? (absentWarning ?? base.absentWarning)
+              : false,
         ),
         QueueFeedSource.live,
       );
@@ -210,9 +224,33 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
         case 'queue_update':
           emitFrom(decoded, QueueFeedSource.live);
         case 'your_turn':
+          // `timeout_seconds` dit combien de temps le client a pour se
+          // présenter avant d'être déclaré absent. Un rappel du guichet renvoie
+          // un `your_turn` complet : l'échéance repart de zéro et l'éventuel
+          // avertissement précédent tombe. Un `your_turn` sans délai (ancien
+          // chemin serveur) garde l'échéance déjà connue.
+          final timeout = _asInt(decoded['timeout_seconds']);
+          final deadline = timeout != null && timeout > 0
+              ? DateTime.now().add(Duration(seconds: timeout))
+              : null;
           emitStatus(
             QueueStatus.called,
             counter: decoded['counter_name']?.toString(),
+            presentBefore: deadline,
+            absentWarning: deadline != null ? false : null,
+          );
+        case 'absent_warning':
+          // Envoyé seulement pendant l'appel, environ une minute avant le
+          // passage automatique en « absent ». `seconds_left` recale le compte
+          // à rebours sur l'horloge du serveur.
+          final left = _asInt(decoded['seconds_left']);
+          emitStatus(
+            QueueStatus.called,
+            counter: decoded['counter_name']?.toString(),
+            presentBefore: left != null && left >= 0
+                ? DateTime.now().add(Duration(seconds: left))
+                : null,
+            absentWarning: true,
           );
         case 'ticket_called':
           // Diffusion de salle : le numéro appelé n'est pas forcément le nôtre.
@@ -354,5 +392,15 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
         'token': token,
       },
     );
+  }
+
+  static int? _asInt(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.round();
+    }
+    return int.tryParse(value?.toString() ?? '');
   }
 }
