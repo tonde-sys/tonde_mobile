@@ -1248,6 +1248,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String passEtaClock(String time) {
+    return 'Expected around $time';
+  }
+
+  @override
+  String get passQrEnlarge => 'Enlarge QR code';
+
+  @override
   String get passProgressTitle => 'Your progress';
 
   @override

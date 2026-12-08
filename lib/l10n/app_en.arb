@@ -462,6 +462,19 @@
       }
     }
   },
+  "passEtaClock": "Expected around {time}",
+  "@passEtaClock": {
+    "description": "Approximate time of service, {time} is an HH:mm time rounded to 5 minutes.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passQrEnlarge": "Enlarge QR code",
+  "@passQrEnlarge": {
+    "description": "Accessibility label of the pass QR code, which opens it full screen."
+  },
   "passProgressTitle": "Your progress",
   "@passProgressTitle": {
     "description": "Title of the queue progress section on the ticket pass."

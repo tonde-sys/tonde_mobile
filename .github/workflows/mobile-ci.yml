@@ -46,8 +46,13 @@ jobs:
       - name: Traductions à jour
         run: |
           flutter gen-l10n
-          git diff --exit-code -- lib/l10n/generated \
-            || (echo "::error::lib/l10n/generated n'est pas à jour. Lancez 'flutter gen-l10n' et commitez le résultat." && exit 1)
+          if ! git diff --quiet -- lib/l10n/generated; then
+            # L'écart lui-même, en annotation : lisible sans le journal brut.
+            git diff -U1 -- lib/l10n/generated | head -c 3500 \
+              | python3 -c "import sys; print('::error title=gen-l10n::' + sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))"
+            echo "::error::lib/l10n/generated n'est pas à jour. Lancez 'flutter gen-l10n' et commitez le résultat."
+            exit 1
+          fi
 
       # Chaque problème devient aussi une annotation GitHub : il s'affiche sur la
       # ligne concernée dans la PR (et via l'API), sans ouvrir le journal brut.

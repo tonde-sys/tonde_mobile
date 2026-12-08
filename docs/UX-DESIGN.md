@@ -441,7 +441,18 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   aucune animation si le système demande de les réduire ; iOS/macOS gardent la
   transition native (geste de retour). Formulaires de connexion et
   d'inscription : validation en direct après la première tentative d'envoi.
-- **D1 (reste), D2 (reste : ETA « vers HH:mm », QR plein écran), D4 → D6** : non démarrés.
+- **D1, partie 2 (2026-12-08).** Squelettes de chargement (`core/widgets/
+  skeleton.dart`) à la place des roues : accueil (carte ticket, carrousel),
+  onglet Tickets, organisations, agences, services, prise de ticket, avis.
+- **D2 — terminé (2026-12-08).** « Passage prévu vers 11:05 » sous la
+  progression : heure de calcul du serveur + estimation, arrondie aux 5 minutes
+  **supérieures** (arriver en avance coûte moins que rater son tour), affichée
+  seulement en attente et à partir de 5 minutes, jamais sans estimation du
+  flux. QR plein écran : un toucher sur le QR du pass l'ouvre sur fond blanc pur
+  (jusqu'à 360 px, numéro en clair dessous), avec une animation Hero ; un
+  toucher ou le retour le ferme. Pas de luminosité forcée : aucune dépendance
+  ajoutée pour cela.
+- **D4 → D6** : non démarrés.
 
 ### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
 

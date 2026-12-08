@@ -7,6 +7,7 @@ import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
+import 'package:tonde/features/tickets/presentation/widgets/qr_fullscreen.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass.dart';
 import 'package:tonde/features/tracking/data/queue_tracking_service_provider.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
@@ -179,7 +180,53 @@ void main() {
     expect(find.text('B-140'), findsOneWidget);
     expect(find.text('Guichet 05 est en pause.'), findsOneWidget);
     expect(find.text('Mis à jour à 10:50'), findsOneWidget);
+    // 10:50 + 12 min = 11:02, arrondi aux 5 minutes supérieures.
+    expect(find.text('Passage prévu vers 11:05'), findsOneWidget);
     expect(find.byType(RefreshIndicator), findsOneWidget);
+  });
+
+  testWidgets('sans estimation, aucune heure de passage n est inventee', (
+    tester,
+  ) async {
+    await _pumpPass(
+      tester,
+      snapshot: QueueSnapshot(
+        ticketNumber: 'B-145',
+        position: 5,
+        estimatedMinutes: null,
+        status: QueueStatus.waiting,
+        updatedAt: DateTime(2026, 12, 6, 10, 50),
+        qrPayload: 'signed-token',
+      ),
+    );
+
+    expect(find.textContaining('Passage prévu'), findsNothing);
+  });
+
+  testWidgets('toucher le QR l ouvre en plein ecran, un toucher le ferme', (
+    tester,
+  ) async {
+    await _pumpPass(tester);
+
+    expect(find.bySemanticsLabel(RegExp('Agrandir le QR code')), findsOneWidget);
+    await tester.tap(find.byType(QrImageView));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QrFullscreenPage), findsOneWidget);
+    expect(find.text('Pass de validation'), findsOneWidget);
+    // Le QR plein écran porte la même donnée signée que le pass.
+    final big = tester.widget<QrImageView>(
+      find.descendant(
+        of: find.byType(QrFullscreenPage),
+        matching: find.byType(QrImageView),
+      ),
+    );
+    expect(big.size, greaterThan(132));
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(QrFullscreenPage), findsNothing);
+    expect(find.byType(QrImageView), findsOneWidget);
   });
 
   testWidgets('un ticket local s affiche sans flux, depuis le telephone', (

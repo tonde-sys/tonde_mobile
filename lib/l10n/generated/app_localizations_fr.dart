@@ -1259,6 +1259,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String passEtaClock(String time) {
+    return 'Passage prévu vers $time';
+  }
+
+  @override
+  String get passQrEnlarge => 'Agrandir le QR code';
+
+  @override
   String get passProgressTitle => 'Votre progression';
 
   @override

@@ -2278,6 +2278,18 @@ abstract class AppLocalizations {
   /// **'Pris à {time}'**
   String passTakenAt(String time);
 
+  /// Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passage prévu vers {time}'**
+  String passEtaClock(String time);
+
+  /// Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran.
+  ///
+  /// In fr, this message translates to:
+  /// **'Agrandir le QR code'**
+  String get passQrEnlarge;
+
   /// Titre de la section de progression de la file sur le pass ticket.
   ///
   /// In fr, this message translates to:

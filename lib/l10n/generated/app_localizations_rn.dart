@@ -1250,6 +1250,14 @@ class AppLocalizationsRn extends AppLocalizations {
   }
 
   @override
+  String passEtaClock(String time) {
+    return 'Biteganijwe nko saa $time';
+  }
+
+  @override
+  String get passQrEnlarge => 'Kwagura QR code';
+
+  @override
   String get passProgressTitle => 'Aho mugeze';
 
   @override

@@ -462,6 +462,19 @@
       }
     }
   },
+  "passEtaClock": "Biteganijwe nko saa {time}",
+  "@passEtaClock": {
+    "description": "Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passQrEnlarge": "Kwagura QR code",
+  "@passQrEnlarge": {
+    "description": "Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran."
+  },
   "passProgressTitle": "Aho mugeze",
   "@passProgressTitle": {
     "description": "Titre de la section de progression de la file sur le pass ticket."

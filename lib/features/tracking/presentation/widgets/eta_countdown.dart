@@ -56,6 +56,27 @@ class EtaCountdown extends StatefulWidget {
         : '$mm:$ss';
   }
 
+  /// Heure de passage approximative, arrondie aux 5 minutes **supérieures**.
+  ///
+  /// « vers 11:05 » se retient mieux qu'un compte à rebours, et permet de
+  /// s'éloigner sans regarder l'écran. L'arrondi est volontairement vers le
+  /// haut : arriver un peu en avance coûte moins que rater son tour. Sous
+  /// [minimumMinutes] minutes, une heure n'apporte rien (« dans un instant ») :
+  /// null.
+  static DateTime? clockTime(
+    DateTime since,
+    int? minutes, {
+    int minimumMinutes = 5,
+  }) {
+    if (minutes == null || minutes < minimumMinutes) {
+      return null;
+    }
+    final raw = since.add(Duration(minutes: minutes));
+    final epochMinutes = (raw.millisecondsSinceEpoch / 60000).ceil();
+    final rounded = ((epochMinutes + 4) ~/ 5) * 5;
+    return DateTime.fromMillisecondsSinceEpoch(rounded * 60000);
+  }
+
   @override
   State<EtaCountdown> createState() => _EtaCountdownState();
 }

@@ -10,6 +10,7 @@ import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
+import 'package:tonde/features/tickets/presentation/widgets/qr_fullscreen.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
 import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
@@ -202,6 +203,17 @@ class _TicketPassState extends ConsumerState<TicketPass> {
             alwaysUse24HourFormat: true,
           )
         : null;
+    // « Passage prévu vers 11:05 » : seulement en attente, et seulement à
+    // partir d'une estimation du flux (jamais d'une valeur inventée).
+    final clock = snapshot != null && status == QueueStatus.waiting
+        ? EtaCountdown.clockTime(snapshot.etaStart, minutes)
+        : null;
+    final etaClock = clock == null
+        ? null
+        : MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(clock.toLocal()),
+            alwaysUse24HourFormat: true,
+          );
 
     return ColoredBox(
       color: pageBackground,
@@ -323,6 +335,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                       counter: counter,
                       snapshotEta: snapshot?.etaStart,
                       calledNumber: snapshot?.calledNumber,
+                      etaClock: etaClock,
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -806,14 +819,49 @@ class _PassCard extends StatelessWidget {
                         ),
                     ],
                   )
-                : Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(TondeRadius.md),
-                    ),
+                : _TappableQr(payload: payload!, ticketNumber: ticket.number),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// QR du pass : un toucher l'ouvre en plein écran pour le scan au guichet.
+class _TappableQr extends StatelessWidget {
+  const _TappableQr({required this.payload, required this.ticketNumber});
+
+  final String payload;
+  final String ticketNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l10n.passQrEnlarge,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(TondeRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showQrFullscreen(
+            context,
+            payload: payload,
+            ticketNumber: ticketNumber,
+          ),
+          // Le libellé « Agrandir le QR code » suffit : le dessin du QR n'a
+          // rien à lire pour un lecteur d'écran.
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Hero(
+                    tag: qrHeroTag(ticketNumber),
                     child: QrImageView(
-                      data: payload!,
+                      data: payload,
                       version: QrVersions.auto,
                       size: 132,
                       padding: EdgeInsets.zero,
@@ -828,8 +876,28 @@ class _PassCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Indice discret : ce QR s'agrandit.
+                  Positioned(
+                    right: -4,
+                    bottom: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(TondeRadius.sm),
+                      ),
+                      child: const Icon(
+                        Icons.open_in_full,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -850,6 +918,7 @@ class _ProgressCard extends StatelessWidget {
     required this.counter,
     required this.snapshotEta,
     this.calledNumber,
+    this.etaClock,
   });
 
   final AppLocalizations l10n;
@@ -865,12 +934,16 @@ class _ProgressCard extends StatelessWidget {
   final String? counter;
   final DateTime? snapshotEta;
 
-  /// Numéro servi en ce moment, affiché sur l'écran de détail seulement.
+  /// Numéro servi en ce moment.
   final String? calledNumber;
+
+  /// Heure de passage approximative, déjà formatée (« 11:05 »), ou null.
+  final String? etaClock;
 
   @override
   Widget build(BuildContext context) {
     final called = calledNumber;
+    final clock = etaClock;
     final progress = total > 0 && position > 0
         ? ((total - position) / total).clamp(0.0, 1.0).toDouble()
         : 0.0;
@@ -991,6 +1064,26 @@ class _ProgressCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (clock != null) ...[
+              const SizedBox(height: 14),
+              Divider(height: 1, color: outline),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.event_available_outlined, size: 20, color: blue),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.passEtaClock(clock),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (called != null && called.isNotEmpty) ...[
               const SizedBox(height: 14),
               Divider(height: 1, color: outline),
