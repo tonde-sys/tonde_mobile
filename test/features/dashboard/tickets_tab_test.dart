@@ -121,7 +121,8 @@ void main() {
     expect(find.text('Votre ticket'), findsOneWidget);
     expect(find.text('20'), findsWidgets);
     expect(find.text('personnes avant vous'), findsOneWidget);
-    expect(find.text('Voir les détails'), findsOneWidget);
+    // Le pass de l'onglet est déjà le détail : aucun bouton vers lui-même.
+    expect(find.text('Voir les détails'), findsNothing);
   });
 
   testWidgets('la position affichée est celle du flux, pas celle du ticket', (
@@ -157,6 +158,7 @@ void main() {
     expect(find.text('Votre ticket'), findsOneWidget);
     expect(find.textContaining('personnes avant vous'), findsNothing);
     expect(find.text('Prendre un ticket'), findsOneWidget);
-    expect(find.text('Voir les détails'), findsOneWidget);
+    // Le pass de l'onglet est déjà le détail : aucun bouton vers lui-même.
+    expect(find.text('Voir les détails'), findsNothing);
   });
 }

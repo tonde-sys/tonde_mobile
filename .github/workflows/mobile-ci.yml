@@ -74,7 +74,7 @@ jobs:
           [ -f test-results.json ] || exit 0
           python3 - <<'PY'
           import json
-          names, files, errors, failed = {}, {}, {}, []
+          names, files, errors, prints, failed = {}, {}, {}, {}, []
           suites = {}
           for line in open('test-results.json', encoding='utf-8'):
               try:
@@ -90,10 +90,17 @@ jobs:
                   files[test['id']] = suites.get(test.get('suiteID'), '')
               elif kind == 'error':
                   errors.setdefault(event['testID'], event.get('error', ''))
+              elif kind == 'print' and 'testID' in event:
+                  # Les tests de widget écrivent l'exception réelle ici ;
+                  # l'événement « error » ne dit que « See exception logs ».
+                  prints.setdefault(event['testID'], []).append(event.get('message', ''))
               elif kind == 'testDone' and event.get('result') != 'success' and not event.get('hidden'):
                   failed.append(event['testID'])
           for test_id in failed:
-              message = str(errors.get(test_id, 'échec'))[:900]
+              logs = '\n'.join(prints.get(test_id, []))
+              keep = [l for l in logs.splitlines() if l.strip() and not set(l.strip()) <= set('═╡╞')]
+              message = str(errors.get(test_id, 'échec'))[:600] + '\n' + '\n'.join(keep[:40])
+              message = message[:3500]
               message = message.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
               title = (names.get(test_id, '') or 'test')[:200].replace(',', ' ').replace('::', ' ')
               path = files.get(test_id, '').split('/test/', 1)[-1]

@@ -91,7 +91,10 @@ void main() {
     expect(find.text('4'), findsWidgets);
     expect(find.text('personnes avant vous'), findsOneWidget);
     expect(find.text('Guichet 03'), findsOneWidget);
-    expect(find.text('Voir les détails'), findsOneWidget);
+    // Juste après la prise : la sortie mène à l'accueil, jamais vers un
+    // écran identique.
+    expect(find.text('Voir les détails'), findsNothing);
+    expect(find.text("Retour à l'accueil"), findsOneWidget);
     expect(find.text('Annuler le ticket'), findsOneWidget);
   });
 
@@ -120,14 +123,25 @@ void main() {
     expect(find.text('Annuler le ticket'), findsNothing);
   });
 
-  testWidgets('apres la prise, le pass porte la marque et mene aux details', (
+  testWidgets('apres la prise, le pass porte la marque et une sortie', (
     tester,
   ) async {
     await _pumpPass(tester);
 
     expect(find.text('TONDE'), findsOneWidget);
     expect(find.byType(BackButtonIcon), findsNothing);
-    expect(find.text('Voir les détails'), findsOneWidget);
+    expect(find.text("Retour à l'accueil"), findsOneWidget);
+  });
+
+  testWidgets('dans l onglet : la marque, sans bouton de sortie', (
+    tester,
+  ) async {
+    await _pumpPass(tester, variant: TicketPassVariant.tab);
+
+    expect(find.text('TONDE'), findsOneWidget);
+    expect(find.byType(BackButtonIcon), findsNothing);
+    expect(find.text("Retour à l'accueil"), findsNothing);
+    expect(find.text('Voir les détails'), findsNothing);
   });
 
   testWidgets('en detail : retour sans marque, et les infos de suivi', (
@@ -155,6 +169,7 @@ void main() {
     expect(find.byType(BackButtonIcon), findsOneWidget);
     // On est déjà sur le détail : pas de bouton vers lui-même.
     expect(find.text('Voir les détails'), findsNothing);
+    expect(find.text("Retour à l'accueil"), findsNothing);
     // Le pass reste complet…
     expect(find.text('B-145'), findsOneWidget);
     expect(find.byType(QrImageView), findsOneWidget);

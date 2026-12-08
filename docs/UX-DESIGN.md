@@ -428,7 +428,20 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   d'abord** : le ticket s'affiche depuis le téléphone sans attendre le réseau,
   le serveur confirme en arrière-plan, et le flux en direct est persisté
   localement. Détails et justification : `docs/DECISIONS.md`, « Lot UX-D2a ».
-- **D1, D2 (reste : ETA « vers HH:mm », QR plein écran), D4 → D6** : non démarrés.
+- **Pass unique (2026-12-08).** Le pass est le détail : le bouton « Voir les
+  détails » disparaît partout. Après la prise de ticket, la sortie est
+  « Retour à l'accueil » ; dans l'onglet Tickets (variante `tab`), aucune sortie
+  (la barre de navigation est là). Numéro appelé, guichets en pause, heure de
+  mise à jour et glisser-pour-rafraîchir sont affichés dans toutes les
+  variantes. Une estimation absente du flux n'est plus remplacée par l'ancienne
+  valeur du ticket (elle était périmée).
+- **D1, partie 1 (2026-12-08).** `TondeMotion` (durées ≤ 220 ms, courbes) et
+  `TondePageTransitionsBuilder` : fondu + montée de 3 %, 200 ms à l'aller,
+  160 ms au retour, au lieu des ~450 ms de la transition Android par défaut ;
+  aucune animation si le système demande de les réduire ; iOS/macOS gardent la
+  transition native (geste de retour). Formulaires de connexion et
+  d'inscription : validation en direct après la première tentative d'envoi.
+- **D1 (reste), D2 (reste : ETA « vers HH:mm », QR plein écran), D4 → D6** : non démarrés.
 
 ### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
 
@@ -438,10 +451,11 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
    sans compte à rebours. Correctif proposé côté backend : exposer
    `present_before` (ou `called_at` + `timeout_seconds`) dans `get_ws_snapshot`
    et dans `TicketResponse`, puis l'utiliser dans `QueueSnapshot.fromJson`.
-2. **Bouton retour Android pendant l'appel (D3).** Il agit sur la page
-   dessous ; l'écran d'appel reste affiché. Le bloquer demande d'intercepter le
-   retour au niveau du routeur (`PopScope` sur une route dédiée ou
-   `BackButtonDispatcher`) — à concevoir avec le lot D1 (transitions GoRouter).
+2. ~~**Bouton retour Android pendant l'appel (D3).**~~ **Corrigé le
+   2026-12-08.** L'écran d'appel crée un `ChildBackButtonDispatcher` du
+   dispatcher racine de GoRouter et prend la priorité tant qu'il est affiché :
+   l'appui est absorbé (petit retour haptique), la page dessous ne bouge plus.
+   La priorité est rendue à la fermeture. Testé dans `call_takeover_test.dart`.
 
 **Honnêteté d'exécution :** Flutter/Dart ne sont pas installés dans cet environnement — aucun lot ne peut
 y être validé par `flutter analyze` / `flutter test` ici. La validation se fera par la CI

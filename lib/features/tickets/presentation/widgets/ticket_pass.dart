@@ -18,15 +18,22 @@ import 'package:tonde/features/tracking/presentation/widgets/queue_status_badge.
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Contexte d'affichage du pass.
+///
+/// Le pass EST le détail du ticket : il montre partout les mêmes informations
+/// (numéro appelé, guichets en pause, heure de mise à jour, glisser pour
+/// rafraîchir). Seuls l'en-tête et la sortie changent selon l'endroit, et
+/// aucune variante ne propose un bouton vers un écran identique.
 enum TicketPassVariant {
-  /// Juste après la prise de ticket (et dans l'onglet Tickets) : en-tête de
-  /// marque TONDE et bouton vers les détails.
+  /// Juste après la prise de ticket : en-tête de marque TONDE, et « Retour à
+  /// l'accueil » comme sortie (l'écran n'a pas de barre d'application).
   issued,
 
-  /// Écran de détail du ticket : flèche de retour à la place de la marque, pas
-  /// de bouton « Voir les détails » (on y est déjà), et les informations
-  /// propres au suivi — numéro appelé, guichets en pause, heure de mise à jour,
-  /// rafraîchissement par glissement.
+  /// Onglet Tickets : en-tête de marque, sans bouton de sortie (la barre de
+  /// navigation est déjà là).
+  tab,
+
+  /// Écran de détail ouvert depuis l'accueil ou une notification : flèche de
+  /// retour à la place de la marque.
   details,
 }
 
@@ -159,7 +166,12 @@ class _TicketPassState extends ConsumerState<TicketPass> {
         ? QueueStatus.done
         : (snapshot?.status ?? queueStatusOf(ticket.status));
     final position = snapshot?.position ?? ticket.position;
-    final minutes = snapshot?.estimatedMinutes ?? ticket.estimatedMinutes;
+    // Le flux fait foi même quand il dit « je ne sais pas » : une estimation
+    // absente du flux n'est pas remplacée par l'ancienne valeur du ticket, qui
+    // serait périmée (et souvent trop optimiste).
+    final minutes = snapshot != null
+        ? snapshot.estimatedMinutes
+        : ticket.estimatedMinutes;
     final ahead = snapshot?.peopleAhead ?? (position > 1 ? position - 1 : 0);
     final total = snapshot?.totalInQueue ?? ticket.totalInQueue ?? 0;
     final counter = snapshot?.counterLabel ?? ticket.counterLabel;
@@ -181,10 +193,10 @@ class _TicketPassState extends ConsumerState<TicketPass> {
     final headerHeight = topPadding + (details ? 196.0 : 232.0);
     final titleTop = topPadding + (details ? 76.0 : 116.0);
     final cardTop = topPadding + (details ? 128.0 : 166.0);
-    final pauses = details && !ticket.isClosed
+    final pauses = !ticket.isClosed
         ? snapshot?.pausedCounters ?? const <CounterPauseInfo>[]
         : const <CounterPauseInfo>[];
-    final updatedAt = details && snapshot != null
+    final updatedAt = snapshot != null
         ? MaterialLocalizations.of(context).formatTimeOfDay(
             TimeOfDay.fromDateTime(snapshot.updatedAt.toLocal()),
             alwaysUse24HourFormat: true,
@@ -253,12 +265,11 @@ class _TicketPassState extends ConsumerState<TicketPass> {
             right: 0,
             bottom: 0,
             child: _MaybeRefresh(
-              enabled: details,
+              // Un ticket pas encore confirmé par le serveur n'a rien à relire.
+              enabled: !ticket.pendingSync,
               onRefresh: _refresh,
-                child: SingleChildScrollView(
-                physics: details
-                    ? const AlwaysScrollableScrollPhysics()
-                    : null,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                 // Column plutôt que ListView : le pass entier (QR, progression,
                 // actions) reste dans l'arbre, ce qui évite qu'un test ou un
@@ -311,7 +322,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                       total: total,
                       counter: counter,
                       snapshotEta: snapshot?.etaStart,
-                      calledNumber: details ? snapshot?.calledNumber : null,
+                      calledNumber: snapshot?.calledNumber,
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -335,11 +346,11 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  if (!details) ...[
+                  if (widget.variant == TicketPassVariant.issued) ...[
                     FilledButton.icon(
-                      onPressed: () => context.push(AppRoutes.queueTracking),
-                      icon: const Icon(Icons.visibility_outlined),
-                      label: Text(l10n.passViewDetails),
+                      onPressed: () => context.go(AppRoutes.home),
+                      icon: const Icon(Icons.home_outlined),
+                      label: Text(l10n.backToHome),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(

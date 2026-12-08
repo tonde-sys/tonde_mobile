@@ -60,8 +60,11 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
     final snapshot = updateAsync.value?.snapshot;
     final status = snapshot?.status ?? queueStatusOf(widget.ticket.status);
     final position = snapshot?.position ?? widget.ticket.position;
-    final minutes =
-        snapshot?.estimatedMinutes ?? widget.ticket.estimatedMinutes;
+    // Le flux fait foi même sans estimation : pas de retour à une valeur
+    // périmée du ticket.
+    final minutes = snapshot != null
+        ? snapshot.estimatedMinutes
+        : widget.ticket.estimatedMinutes;
     final counter = snapshot?.counterLabel;
 
     ref.listen(queueTrackingProvider(QueueTrackingKey(widget.ticket)), (

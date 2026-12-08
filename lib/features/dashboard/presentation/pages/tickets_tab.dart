@@ -51,7 +51,7 @@ class TicketsTab extends ConsumerWidget {
         }
         // Même pass que celui présenté juste après la prise de ticket : un
         // seul écran, une seule source de vérité (le flux de la file).
-        return TicketPass(ticket: ticket);
+        return TicketPass(ticket: ticket, variant: TicketPassVariant.tab);
       },
     );
   }

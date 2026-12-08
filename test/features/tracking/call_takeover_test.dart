@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/app.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
@@ -193,4 +194,78 @@ void main() {
       expect(find.text('page-dessous'), findsOneWidget);
     },
   );
+
+  group('bouton retour Android', () {
+    /// Application réelle en miniature : un routeur, une page poussée par-
+    /// dessus l'accueil, et l'écran d'appel branché sur le dispatcher du
+    /// routeur comme dans `TondeApp`.
+    Future<GoRouter> pumpRouted(WidgetTester tester, QueueStatus status) async {
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(body: Text('accueil')),
+          ),
+          GoRoute(
+            path: '/suivi',
+            builder: (_, _) => const Scaffold(body: Text('suivi')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ticketServiceProvider.overrideWithValue(
+              FakeTicketService(ticket: _ticket),
+            ),
+            queueTrackingServiceProvider.overrideWithValue(
+              StaticQueueTrackingService(snapshot: _snapshot(status)),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: appSupportedLocales,
+            routerConfig: router,
+            builder: (context, child) => CallTakeoverHost(
+              backButtonDispatcher: router.backButtonDispatcher,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      unawaited(router.push('/suivi'));
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    testWidgets('pendant l appel, le retour est absorbe', (tester) async {
+      await pumpRouted(tester, QueueStatus.called);
+      expect(find.byType(CallTakeover), findsOneWidget);
+
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // L'appui est consommé par l'écran d'appel : la navigation dessous ne
+      // bouge pas, et l'écran d'appel reste affiché.
+      expect(handled, isTrue);
+      expect(find.byType(CallTakeover), findsOneWidget);
+      expect(find.text('suivi'), findsOneWidget);
+      expect(find.text('accueil'), findsNothing);
+    });
+
+    testWidgets('sans appel, le retour navigue normalement', (tester) async {
+      await pumpRouted(tester, QueueStatus.waiting);
+      expect(find.byType(CallTakeover), findsNothing);
+      expect(find.text('suivi'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('accueil'), findsOneWidget);
+      expect(find.text('suivi'), findsNothing);
+    });
+  });
 }
