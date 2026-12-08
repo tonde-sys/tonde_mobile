@@ -21,6 +21,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  /// Vrai après la première tentative d'envoi.
+  ///
+  /// Avant, aucune erreur ne s'affiche pendant la saisie : signaler « e-mail
+  /// invalide » dès la première lettre serait agressif. Après, la validation
+  /// suit la frappe — l'erreur disparaît dès que le champ est corrigé, sans
+  /// devoir renvoyer le formulaire pour le savoir.
+  bool _submitted = false;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -29,6 +37,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _submit() {
+    if (!_submitted) {
+      setState(() => _submitted = true);
+    }
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -61,6 +72,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
                 key: _formKey,
+                autovalidateMode: _submitted
+                    ? AutovalidateMode.onUserInteraction
+                    : AutovalidateMode.disabled,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

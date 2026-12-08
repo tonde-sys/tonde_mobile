@@ -15,7 +15,7 @@ import 'package:tonde/features/tracking/presentation/widgets/queue_status_badge.
 /// une. Ce test verrouille la source unique : plus aucun littéral hexadécimal
 /// dans `lib/features`, et le badge lit `TondeColors`.
 void main() {
-  Set<String> _dartFiles(String dir) {
+  Set<String> dartFilesIn(String dir) {
     final files = <String>{};
     for (final entity in Directory(dir).listSync(recursive: true)) {
       if (entity is File && entity.path.endsWith('.dart')) {
@@ -28,7 +28,7 @@ void main() {
   group('garde-fou : plus de couleurs recopiées', () {
     test('aucun littéral hexadécimal dans lib/features', () {
       final offenders = <String>[];
-      for (final path in _dartFiles('lib/features')) {
+      for (final path in dartFilesIn('lib/features')) {
         final content = File(path).readAsStringSync();
         // Color(0xFF…) / const Color(0x…) : la dérive que D0 vient d'arrêter.
         if (RegExp(r'Color\(0x').hasMatch(content)) {
@@ -51,7 +51,7 @@ void main() {
         r'Colors\.(green|red|amber|grey|orange|pink|lime|teal|indigo)',
       );
       final offenders = <String>[];
-      for (final path in _dartFiles('lib/features')) {
+      for (final path in dartFilesIn('lib/features')) {
         if (banned.hasMatch(File(path).readAsStringSync())) {
           offenders.add(path);
         }
