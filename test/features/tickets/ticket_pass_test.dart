@@ -223,7 +223,12 @@ void main() {
     );
     expect(big.size, greaterThan(132));
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(QrFullscreenPage),
+        matching: find.byIcon(Icons.close),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(QrFullscreenPage), findsNothing);
     expect(find.byType(QrImageView), findsOneWidget);
