@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -470,6 +472,9 @@ class _NoTicketCard extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
+            // Le bilan du passage, seulement avec de vraies heures (serveur
+            // ou événement reçu en direct) : jamais de durée estimée ici.
+            if (wasServed && closed != null) _VisitSummary(ticket: closed),
             // Juste après le guichet : le meilleur moment pour un avis, le
             // passage est encore frais. Le formulaire existant s'ouvre sur la
             // catégorie « avis ».
@@ -489,6 +494,84 @@ class _NoTicketCard extends StatelessWidget {
               onPressed: () => context.push(AppRoutes.scan),
               icon: const Icon(Icons.qr_code_scanner),
               label: Text(l10n.homeScanAction),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « 23 min d'attente · 6 min au guichet » : le passage, résumé.
+///
+/// Chaque durée n'apparaît que si ses deux bornes sont connues. Rien du tout
+/// si aucune ne l'est — mieux vaut pas de bilan qu'un bilan inventé.
+class _VisitSummary extends StatelessWidget {
+  const _VisitSummary({required this.ticket});
+
+  final Ticket ticket;
+
+  static int _minutes(Duration duration) =>
+      math.max(1, (duration.inSeconds / 60).round());
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final wait = ticket.waitDuration;
+    final counter = ticket.counterDuration;
+    if (wait == null && counter == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (wait != null)
+            _SummaryChip(
+              icon: Icons.hourglass_bottom_rounded,
+              label: l10n.closureWaited(_minutes(wait)),
+            ),
+          if (counter != null)
+            _SummaryChip(
+              icon: Icons.support_agent_rounded,
+              label: l10n.closureAtCounter(_minutes(counter)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(TondeRadius.pill),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: scheme.primary),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),

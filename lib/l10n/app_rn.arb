@@ -543,5 +543,13 @@
   "homeScanAction": "Mfise itike y'impapuro",
   "@homeScanAction": {
     "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
+  },
+  "closureWaited": "Wategereje iminota {minutes}",
+  "@closureWaited": {
+    "description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel."
+  },
+  "closureAtCounter": "Iminota {minutes} ku idirishya",
+  "@closureAtCounter": {
+    "description": "Bilan après passage : durée réelle du service au guichet."
   }
 }

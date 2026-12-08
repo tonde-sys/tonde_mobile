@@ -359,6 +359,9 @@ final class CachedTicketService implements TicketService {
       qrToken: remote.qrToken ?? local.qrToken,
       counterLabel: remote.counterLabel ?? local.counterLabel,
       totalInQueue: remote.totalInQueue ?? local.totalInQueue,
+      calledAt: remote.calledAt ?? local.calledAt,
+      servedAt: remote.servedAt ?? local.servedAt,
+      doneAt: remote.doneAt ?? local.doneAt,
     );
   }
 

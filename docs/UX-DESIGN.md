@@ -469,6 +469,13 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   affiché** : le mobile ne connaît ni l'heure d'appel ni l'heure de service
   (seulement l'heure à laquelle il a constaté la clôture) — l'afficher serait
   inventer. Il faut `called_at` / `served_at` dans `TicketResponse`.
+  **Mise à jour 2026-12-08 :** `TicketResponse` du backend porte déjà
+  `called_at` / `served_at` / `done_at` ; le mobile les lit, les garde en
+  cache et date aussi en direct l'appel (`your_turn`) et la fin
+  (`ticket_done`). La carte de clôture affiche « 23 min d'attente · 6 min au
+  guichet » — chaque durée seulement si ses deux bornes sont réelles. Le patch
+  backend ajoute ces heures au snapshot WebSocket et à `ticket_done` pour
+  couvrir le cas où l'application était fermée pendant le service.
 - **D1 — terminé (2026-12-08).** `TondeValueSwitcher` (M3) : sur le pass, le
   nombre de personnes avant vous, l'attente et le numéro changent en glissant
   (l'ancienne valeur part en haut, la nouvelle monte), 180 ms, rien si les
@@ -493,12 +500,16 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
 
 ### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
 
-1. **Compte à rebours de présentation après redémarrage (D3).** Le snapshot de
-   connexion WebSocket (`get_ws_snapshot`) ne transporte pas l'échéance
-   d'absence : relancée pendant l'appel, l'application affiche l'écran d'appel
-   sans compte à rebours. Correctif proposé côté backend : exposer
-   `present_before` (ou `called_at` + `timeout_seconds`) dans `get_ws_snapshot`
-   et dans `TicketResponse`, puis l'utiliser dans `QueueSnapshot.fromJson`.
+1. ~~**Compte à rebours de présentation après redémarrage (D3).**~~ **Côté
+   mobile : corrigé le 2026-12-08.** `QueueSnapshot.fromJson` lit
+   `present_before` (serveur prioritaire sur l'échéance locale) dans le
+   snapshot de connexion et dans la réponse de polling. Côté backend : patch
+   prêt (`docs/backend-patches/0001-echeance-presentation-et-horodatages.patch`,
+   7 tests) — `present_before` dans `TicketResponse`, `get_ws_snapshot` et le
+   scan public, ancré sur la dernière annonce comme le scheduler. À appliquer
+   sur `tonde-backend` (la session n'a pas les droits d'écriture sur ce dépôt).
+   Tant qu'il n'est pas déployé, le comportement reste celui d'avant (pas de
+   compte à rebours après redémarrage), sans régression.
 2. ~~**Bouton retour Android pendant l'appel (D3).**~~ **Corrigé le
    2026-12-08.** L'écran d'appel crée un `ChildBackButtonDispatcher` du
    dispatcher racine de GoRouter et prend la priorité tant qu'il est affiché :

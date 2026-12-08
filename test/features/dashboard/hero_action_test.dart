@@ -193,6 +193,33 @@ void main() {
     expect(_inHome(find.text('Give feedback')), findsOneWidget);
   });
 
+  testWidgets('le passage servi est résumé avec de vraies heures', (
+    tester,
+  ) async {
+    final issued = DateTime.utc(2026, 12, 8, 9);
+    final closed = _ticket(status: TicketStatus.done).copyWith(
+      issuedAt: issued,
+      calledAt: issued.add(const Duration(minutes: 23)),
+      servedAt: issued.add(const Duration(minutes: 24)),
+      doneAt: issued.add(const Duration(minutes: 30)),
+    );
+    await _pump(tester, null, lastClosed: closed);
+
+    expect(_inHome(find.text('23 min wait')), findsOneWidget);
+    expect(_inHome(find.text('6 min at the counter')), findsOneWidget);
+  });
+
+  testWidgets('sans heures connues, aucun bilan inventé', (tester) async {
+    await _pump(
+      tester,
+      null,
+      lastClosed: _ticket(status: TicketStatus.done),
+    );
+
+    expect(_inHome(find.textContaining('min wait')), findsNothing);
+    expect(_inHome(find.textContaining('at the counter')), findsNothing);
+  });
+
   testWidgets('un ticket expire ne demande pas d avis', (tester) async {
     await _pump(tester, null, lastClosed: _ticket());
 

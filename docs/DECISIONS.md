@@ -187,3 +187,14 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
 - Tests : `last_visit_test.dart`, `hero_action_test.dart`, `ticket_pass_test.dart`, `eta_countdown_test.dart`, `scan_test.dart`, `dashboard_test.dart` (dialogue unique).
 - Date : 2026-12-08. Approbateur : porteur produit (délégation explicite).
 
+### Contrat backend du programme UX : échéance d'appel et bilan de passage
+
+- Contexte : 2026-12-08, le porteur produit autorise la modification du backend pour lever les limites qui en dépendaient. Constat à la lecture du dépôt `tonde-backend` : `TicketResponse` exposait déjà `called_at` / `served_at` / `done_at` (le mobile les ignorait) ; il manquait l'échéance de présentation et ces heures dans le snapshot WebSocket. Le scan niveau 2 (rattachement d'un ticket papier) **n'est pas réalisable proprement** : le backend n'émet aucun ticket papier — chaque ticket appartient à un compte (`user_id` NOT NULL). Un « rattachement » reviendrait à prendre le ticket de quelqu'un d'autre ; écarté.
+- Décision backend (patch `docs/backend-patches/0001-echeance-presentation-et-horodatages.patch`, testé localement : 7 nouveaux tests, suite complète verte hors 6 tests de limiteur QAPE qui exigent un vrai Redis) :
+  - `present_before = dernière annonce + ABSENT_TIMEOUT_SECONDS`, la dernière annonce étant `grace_expires_at − GRACE_PERIOD_SECONDS` (posée par l'appel ET la relance), repli sur `called_at` ; None hors CALLED. Exposé dans `TicketResponse`, `get_ws_snapshot` et le scan public.
+  - Snapshot WebSocket et `ticket_done` : `created_at`, `called_at`, `served_at`, `done_at` en ISO UTC explicite.
+  - `rebuild_deadlines` reprogramme depuis la même ancre (corrige un délai raccourci pour un client relancé après une perte de Redis).
+- Décision mobile : `Ticket.calledAt/servedAt/doneAt` (+ `waitDuration`, `counterDuration`, nulles si une borne manque ou si l'ordre est incohérent), persistés dans le cache ; `QueueSnapshot` lit `present_before` et les horodatages, une date sans fuseau est lue en UTC ; `your_turn` et `ticket_done` reçus en direct datent l'appel et la fin quand le serveur ne le fait pas. Rétrocompatible : sans le patch, rien ne régresse.
+- Écart : la session n'a pas les droits d'écriture sur `tonde-backend` (403) ; le commit est prêt localement et livré sous forme de patch (`git am`).
+- Date : 2026-12-08. Approbateur : porteur produit.
+

@@ -2397,6 +2397,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'J\'ai un ticket papier'**
   String get homeScanAction;
+
+  /// Bilan après passage : attente réelle entre la prise du ticket et l'appel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{minutes} min d\'attente'**
+  String closureWaited(int minutes);
+
+  /// Bilan après passage : durée réelle du service au guichet.
+  ///
+  /// In fr, this message translates to:
+  /// **'{minutes} min au guichet'**
+  String closureAtCounter(int minutes);
 }
 
 class _AppLocalizationsDelegate

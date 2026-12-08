@@ -140,6 +140,9 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
       String? called,
       DateTime? presentBefore,
       bool? absentWarning,
+      DateTime? calledAt,
+      DateTime? servedAt,
+      DateTime? doneAt,
     }) {
       final previous = last;
       final base =
@@ -163,6 +166,13 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
           absentWarning: status == QueueStatus.called
               ? (absentWarning ?? base.absentWarning)
               : false,
+          // Une relance ne remplace pas l'heure du premier appel ; à la
+          // clôture, l'heure transmise par le serveur fait foi.
+          calledAt: status == QueueStatus.done
+              ? (calledAt ?? base.calledAt)
+              : (base.calledAt ?? calledAt),
+          servedAt: servedAt,
+          doneAt: doneAt,
         ),
         QueueFeedSource.live,
       );
@@ -238,6 +248,9 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
             counter: decoded['counter_name']?.toString(),
             presentBefore: deadline,
             absentWarning: deadline != null ? false : null,
+            // Reçu en direct : l'heure de réception EST l'heure d'appel, à
+            // la latence réseau près.
+            calledAt: DateTime.now(),
           );
         case 'absent_warning':
           // Envoyé seulement pendant l'appel, environ une minute avant le
@@ -268,7 +281,14 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
         case 'ticket_absent':
           emitStatus(QueueStatus.absent);
         case 'ticket_done':
-          emitStatus(QueueStatus.done);
+          // Le serveur joint les horodatages du passage ; à défaut, la
+          // réception en direct date la fin du service.
+          emitStatus(
+            QueueStatus.done,
+            calledAt: parseServerDate(decoded['called_at']),
+            servedAt: parseServerDate(decoded['served_at']),
+            doneAt: parseServerDate(decoded['done_at']) ?? DateTime.now(),
+          );
         // `connected` et `pong` sont des accusés de réception : le snapshot
         // arrive juste après `connected`, il n'y a rien à afficher ici.
       }

@@ -29,6 +29,9 @@ final class Ticket {
     this.recoveryExpiresAt,
     this.missedCount = 0,
     this.queueDegraded = false,
+    this.calledAt,
+    this.servedAt,
+    this.doneAt,
   });
 
   /// Identifiant serveur du ticket.
@@ -111,6 +114,31 @@ final class Ticket {
   /// Redis : la position vaut alors 0 et n'a pas de sens à afficher.
   final bool queueDegraded;
 
+  /// Heure du (premier) appel au guichet — `called_at` du serveur, ou
+  /// l'instant où le téléphone a reçu « c'est votre tour » en direct.
+  final DateTime? calledAt;
+
+  /// Début de la prise en charge au guichet (`served_at`, serveur seulement).
+  final DateTime? servedAt;
+
+  /// Fin du service (`done_at`, ou réception en direct de `ticket_done`).
+  final DateTime? doneAt;
+
+  /// Attente réelle, de la prise du ticket à l'appel. Null si l'une des deux
+  /// heures manque : on ne résume jamais un passage avec une durée inventée.
+  Duration? get waitDuration => _between(issuedAt, calledAt);
+
+  /// Temps passé au guichet, de la prise en charge à la fin du service.
+  Duration? get counterDuration => _between(servedAt, doneAt);
+
+  static Duration? _between(DateTime? from, DateTime? to) {
+    if (from == null || to == null) {
+      return null;
+    }
+    final elapsed = to.difference(from);
+    return elapsed.isNegative ? null : elapsed;
+  }
+
   /// Vrai quand le ticket ne bloque plus la prise d'un nouveau.
   bool get isClosed => status.isClosed;
 
@@ -151,6 +179,9 @@ final class Ticket {
     String? serviceId,
     String? serviceName,
     DateTime? issuedAt,
+    DateTime? calledAt,
+    DateTime? servedAt,
+    DateTime? doneAt,
   }) {
     return Ticket(
       id: id ?? this.id,
@@ -176,6 +207,9 @@ final class Ticket {
           : (recoveryExpiresAt ?? this.recoveryExpiresAt),
       missedCount: missedCount ?? this.missedCount,
       queueDegraded: queueDegraded ?? this.queueDegraded,
+      calledAt: calledAt ?? this.calledAt,
+      servedAt: servedAt ?? this.servedAt,
+      doneAt: doneAt ?? this.doneAt,
     );
   }
 
@@ -205,7 +239,10 @@ final class Ticket {
         other.totalInQueue == totalInQueue &&
         other.recoveryExpiresAt == recoveryExpiresAt &&
         other.missedCount == missedCount &&
-        other.queueDegraded == queueDegraded;
+        other.queueDegraded == queueDegraded &&
+        other.calledAt == calledAt &&
+        other.servedAt == servedAt &&
+        other.doneAt == doneAt;
   }
 
   @override
@@ -229,5 +266,8 @@ final class Ticket {
     recoveryExpiresAt,
     missedCount,
     queueDegraded,
+    calledAt,
+    servedAt,
+    doneAt,
   ]);
 }

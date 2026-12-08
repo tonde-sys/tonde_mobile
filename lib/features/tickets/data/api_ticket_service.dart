@@ -177,6 +177,11 @@ Ticket? ticketFromBackend(Object? document) {
     missedCount: _asInt(document['missed_count']),
     queueDegraded: document['queue_degraded'] == true,
     issuedAt: _asDate(document['created_at']),
+    // Horodatages du cycle de vie : de quoi résumer le passage (« 23 min
+    // d'attente, 6 min au guichet ») sans rien estimer.
+    calledAt: _asDate(document['called_at']),
+    servedAt: _asDate(document['served_at']),
+    doneAt: _asDate(document['done_at']),
   );
 }
 

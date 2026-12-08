@@ -1281,5 +1281,23 @@
   "homeScanAction": "J'ai un ticket papier",
   "@homeScanAction": {
     "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
+  },
+  "closureWaited": "{minutes} min d'attente",
+  "@closureWaited": {
+    "description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "closureAtCounter": "{minutes} min au guichet",
+  "@closureAtCounter": {
+    "description": "Bilan après passage : durée réelle du service au guichet.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

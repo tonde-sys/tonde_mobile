@@ -247,6 +247,9 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
       counterLabel: snapshot.counterLabel,
       totalInQueue: snapshot.totalInQueue > 0 ? snapshot.totalInQueue : null,
       qrToken: snapshot.qrPayload,
+      calledAt: snapshot.calledAt,
+      servedAt: snapshot.servedAt,
+      doneAt: snapshot.doneAt,
     );
   }
 

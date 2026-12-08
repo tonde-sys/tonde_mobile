@@ -1323,4 +1323,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeScanAction => 'J\'ai un ticket papier';
+
+  @override
+  String closureWaited(int minutes) {
+    return '$minutes min d\'attente';
+  }
+
+  @override
+  String closureAtCounter(int minutes) {
+    return '$minutes min au guichet';
+  }
 }

@@ -82,6 +82,9 @@ final class QueueSnapshot {
     this.totalInQueue = 0,
     this.presentBefore,
     this.absentWarning = false,
+    this.calledAt,
+    this.servedAt,
+    this.doneAt,
   });
 
   /// Lit un message du flux.
@@ -120,11 +123,14 @@ final class QueueSnapshot {
     final status = hasStatus
         ? QueueStatus.fromWire(json['status'])
         : (previous?.status ?? QueueStatus.waiting);
-    // L'échéance de présentation n'existe que pendant l'appel : elle ne vient
-    // que des événements `your_turn` / `absent_warning`, jamais d'un
-    // `queue_update`. On la garde donc d'un message à l'autre tant que le
-    // ticket reste appelé, et on l'oublie dès qu'il quitte cet état.
+    // L'échéance de présentation n'existe que pendant l'appel. Le serveur la
+    // donne dans le snapshot de (re)connexion (`present_before`) — c'est ce
+    // qui rend le compte à rebours à un téléphone redémarré pendant l'appel —
+    // et les événements `your_turn` / `absent_warning` la recalent. Un
+    // `queue_update` qui ne la porte pas garde celle déjà connue tant que le
+    // ticket reste appelé ; tout autre statut l'efface.
     final stillCalled = status == QueueStatus.called;
+    final serverDeadline = _asDate(json['present_before']);
     return QueueSnapshot(
       ticketNumber: (json['ticket_number'] ?? json['number'] ?? '').toString(),
       // La position 0 est une information, pas une absence : le backend la
@@ -153,8 +159,13 @@ final class QueueSnapshot {
       // valeur déjà connue plutôt que sur zéro — un zéro ferait disparaître la
       // progression à chaque mise à jour partielle.
       totalInQueue: _asInt(json['total_in_queue']) ?? previous?.totalInQueue ?? 0,
-      presentBefore: stillCalled ? previous?.presentBefore : null,
+      presentBefore: stillCalled
+          ? (serverDeadline ?? previous?.presentBefore)
+          : null,
       absentWarning: stillCalled && (previous?.absentWarning ?? false),
+      calledAt: _asDate(json['called_at']) ?? previous?.calledAt,
+      servedAt: _asDate(json['served_at']) ?? previous?.servedAt,
+      doneAt: _asDate(json['done_at']) ?? previous?.doneAt,
     );
   }
 
@@ -214,6 +225,12 @@ final class QueueSnapshot {
   /// Vrai quand le serveur a prévenu que le passage en « absent » est proche.
   final bool absentWarning;
 
+  /// Horodatages du cycle de vie, quand le serveur les transmet (snapshot de
+  /// connexion, `ticket_done`) ou que le téléphone a vu l'événement en direct.
+  final DateTime? calledAt;
+  final DateTime? servedAt;
+  final DateTime? doneAt;
+
   /// Nombre de personnes devant le client.
   int get peopleAhead => position > 1 ? position - 1 : 0;
 
@@ -239,6 +256,9 @@ final class QueueSnapshot {
     DateTime? presentBefore,
     bool clearPresentBefore = false,
     bool? absentWarning,
+    DateTime? calledAt,
+    DateTime? servedAt,
+    DateTime? doneAt,
   }) {
     return QueueSnapshot(
       ticketNumber: ticketNumber,
@@ -259,8 +279,13 @@ final class QueueSnapshot {
           ? null
           : (presentBefore ?? this.presentBefore),
       absentWarning: absentWarning ?? this.absentWarning,
+      calledAt: calledAt ?? this.calledAt,
+      servedAt: servedAt ?? this.servedAt,
+      doneAt: doneAt ?? this.doneAt,
     );
   }
+
+  static DateTime? _asDate(Object? value) => parseServerDate(value);
 
   static int? _asInt(Object? value) {
     if (value is int) {
@@ -279,4 +304,31 @@ final class QueueSnapshot {
         .whereType<CounterPauseInfo>()
         .toList(growable: false);
   }
+}
+
+/// Date ISO du serveur, ou null. Une date sans décalage est lue en UTC :
+/// c'est la convention du backend.
+DateTime? parseServerDate(Object? value) {
+  final raw = value?.toString();
+  if (raw == null || raw.isEmpty) {
+    return null;
+  }
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) {
+    return null;
+  }
+  final hasZone =
+      raw.endsWith('Z') || RegExp(r'[+-]\d\d:?\d\d$').hasMatch(raw);
+  return hasZone
+      ? parsed
+      : DateTime.utc(
+          parsed.year,
+          parsed.month,
+          parsed.day,
+          parsed.hour,
+          parsed.minute,
+          parsed.second,
+          parsed.millisecond,
+          parsed.microsecond,
+        );
 }

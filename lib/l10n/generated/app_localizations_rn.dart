@@ -1313,4 +1313,14 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get homeScanAction => 'Mfise itike y\'impapuro';
+
+  @override
+  String closureWaited(int minutes) {
+    return 'Wategereje iminota $minutes';
+  }
+
+  @override
+  String closureAtCounter(int minutes) {
+    return 'Iminota $minutes ku idirishya';
+  }
 }

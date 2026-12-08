@@ -27,6 +27,9 @@ Map<String, Object?> ticketToJson(Ticket ticket) {
     'missedCount': ticket.missedCount,
     'queueDegraded': ticket.queueDegraded,
     'issuedAt': ticket.issuedAt?.toIso8601String(),
+    'calledAt': ticket.calledAt?.toIso8601String(),
+    'servedAt': ticket.servedAt?.toIso8601String(),
+    'doneAt': ticket.doneAt?.toIso8601String(),
   };
 }
 
@@ -62,6 +65,9 @@ Ticket? ticketFromJson(Object? document) {
     missedCount: _asInt(document['missedCount']),
     queueDegraded: document['queueDegraded'] == true,
     issuedAt: _asDate(document['issuedAt']),
+    calledAt: _asDate(document['calledAt']),
+    servedAt: _asDate(document['servedAt']),
+    doneAt: _asDate(document['doneAt']),
   );
 }
 

@@ -543,5 +543,13 @@
   "homeScanAction": "I have a paper ticket",
   "@homeScanAction": {
     "description": "Home button opening the paper ticket scanner."
+  },
+  "closureWaited": "{minutes} min wait",
+  "@closureWaited": {
+    "description": "After-visit summary: actual wait between taking the ticket and the call."
+  },
+  "closureAtCounter": "{minutes} min at the counter",
+  "@closureAtCounter": {
+    "description": "After-visit summary: actual service time at the counter."
   }
 }
