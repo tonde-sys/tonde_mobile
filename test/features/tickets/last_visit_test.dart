@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonde/app/app.dart';
-import 'package:tonde/app/router/app_router.dart';
 import 'package:tonde/core/offline/local_cache.dart';
 import 'package:tonde/core/offline/local_cache_provider.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
@@ -15,6 +14,7 @@ import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/tickets/data/cached_ticket_service.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
 import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
+import 'package:tonde/features/tickets/presentation/pages/ticket_page.dart';
 import 'package:tonde/features/tracking/data/queue_tracking_service_provider.dart';
 
 import '../../helpers/fakes.dart';
@@ -141,7 +141,7 @@ void main() {
     testWidgets('le dernier service mene a la prise de ticket en 1 toucher', (
       tester,
     ) async {
-      final container = await pumpHome(tester, visit: _visit);
+      await pumpHome(tester, visit: _visit);
 
       expect(inHome(find.text('Same as last time')), findsOneWidget);
       expect(inHome(find.text('Ouverture de compte')), findsOneWidget);
@@ -154,12 +154,12 @@ void main() {
       await tester.tap(inHome(find.text('Same as last time')));
       await tester.pumpAndSettle();
 
-      final router = container.read(appRouterProvider);
-      expect(
-        router.routerDelegate.currentConfiguration.uri.path,
-        '/organizations/org-horizon/agencies/hor-1/services/hor-1-account',
-      );
-      // Il ne reste qu'à confirmer.
+      // La confirmation du bon service est ouverte : il ne reste qu'à
+      // confirmer.
+      final page = tester.widget<TicketPage>(find.byType(TicketPage));
+      expect(page.organizationId, 'org-horizon');
+      expect(page.agencyId, 'hor-1');
+      expect(page.serviceId, 'hor-1-account');
       expect(find.text('Take a ticket'), findsWidgets);
     });
   });
