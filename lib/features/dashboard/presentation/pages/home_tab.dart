@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/animated_sphere.dart';
+import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
-import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
+import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
@@ -14,7 +16,6 @@ import 'package:tonde/features/tickets/presentation/controllers/ticket_controlle
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass_card.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
-import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 
 /// Onglet Accueil du tableau de bord.
 class HomeTab extends ConsumerWidget {
@@ -57,8 +58,7 @@ class HomeTab extends ConsumerWidget {
                 ),
                 const SizedBox(height: 20),
                 ticketAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
+                  loading: () => const SkeletonTicketCard(),
                   error: (error, stackTrace) => AsyncErrorView(
                     error: error,
                     onRetry: () => ref.invalidate(activeTicketProvider),
@@ -571,7 +571,7 @@ class _OrganizationsSection extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         organizationsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonCarousel(),
           error: (error, stackTrace) => AsyncErrorView(
             error: error,
             onRetry: () => ref.invalidate(organizationsProvider),

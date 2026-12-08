@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/errors/error_view.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -26,7 +27,7 @@ class MyFeedbackPage extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () => ref.read(myFeedbackProvider.notifier).refresh(),
           child: feedback.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const SkeletonList(),
             error: (error, _) => ErrorView(
               error: error,
               onAction: () => ref.read(myFeedbackProvider.notifier).refresh(),
