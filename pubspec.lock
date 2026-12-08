@@ -725,6 +725,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  mobile_scanner:
+    dependency: "direct main"
+    description:
+      name: mobile_scanner
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.5.0"
   nm:
     dependency: transitive
     description:

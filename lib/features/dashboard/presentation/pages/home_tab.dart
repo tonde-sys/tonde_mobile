@@ -397,7 +397,8 @@ class _AbsentNotice extends StatelessWidget {
 /// une explication — sans elle, il découvre la carte d'un nouvel arrivant et
 /// croit avoir perdu sa place à cause d'un défaut de l'application.
 ///
-/// Le bouton reste dans la bannière : cette carte informe, elle n'agit pas.
+/// « Prendre un ticket » reste dans la bannière ; la carte n'offre que les
+/// actions secondaires (avis après passage, scan d'un ticket papier).
 class _NoTicketCard extends StatelessWidget {
   const _NoTicketCard({this.closed});
 
@@ -481,6 +482,14 @@ class _NoTicketCard extends StatelessWidget {
                 label: Text(l10n.feedbackReviewTitle),
               ),
             ],
+            // Le ticket papier pris à la borne : un scan suffit pour suivre
+            // la file depuis le téléphone (lecture seule, décision D-a).
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => context.push(AppRoutes.scan),
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(l10n.homeScanAction),
+            ),
           ],
         ),
       ),

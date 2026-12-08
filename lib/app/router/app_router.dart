@@ -18,6 +18,8 @@ import 'package:tonde/features/dashboard/presentation/pages/profile_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organizations_page.dart';
+import 'package:tonde/features/scan/presentation/scan_page.dart';
+import 'package:tonde/features/scan/presentation/scanned_ticket_page.dart';
 import 'package:tonde/features/tickets/presentation/pages/ticket_page.dart';
 import 'package:tonde/features/tracking/presentation/pages/queue_tracking_page.dart';
 
@@ -104,6 +106,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.faq,
         builder: (context, state) => const FaqPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.scan,
+        builder: (context, state) => const ScanPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.scannedTicket,
+        builder: (context, state) =>
+            ScannedTicketPage(token: state.pathParameters['token']!),
       ),
       GoRoute(
         path: AppRoutes.profile,

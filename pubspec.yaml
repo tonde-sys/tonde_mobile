@@ -53,6 +53,8 @@ dependencies:
   firebase_messaging: ^17.0.1
   url_launcher: ^6.3.2
   audioplayers: ^6.7.1
+  # Scan du QR des tickets papier (lecture seule, décision D-a).
+  mobile_scanner: ^7.5.0
 
 dev_dependencies:
   flutter_test:

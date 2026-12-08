@@ -651,7 +651,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingBody3 =>
-      'Synchronisez votre ticket imprimé sur votre mobile pour patienter où vous voulez sans perdre votre place.';
+      'Scannez son QR code : votre position et l\'attente estimée s\'affichent sur votre mobile, où que vous soyez.';
 
   @override
   String get ticketServedNote =>
@@ -1280,4 +1280,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get passOffline => 'Hors ligne';
+
+  @override
+  String get scanTitle => 'Scanner un ticket papier';
+
+  @override
+  String get scanHint => 'Placez le QR code du ticket dans le cadre';
+
+  @override
+  String get scanTorch => 'Lampe';
+
+  @override
+  String get scanNotTonde => 'Ce QR code n\'est pas un ticket TONDE.';
+
+  @override
+  String get scanPermissionTitle => 'Accès à la caméra refusé';
+
+  @override
+  String get scanPermissionBody =>
+      'Autorisez la caméra dans les réglages du téléphone pour scanner votre ticket.';
+
+  @override
+  String get scanUnavailable =>
+      'La caméra n\'est pas disponible sur cet appareil.';
+
+  @override
+  String get scannedTitle => 'Ticket papier';
+
+  @override
+  String get scannedReadOnly =>
+      'Lecture seule : ce ticket n\'est pas lié à votre compte, vous ne recevrez pas d\'alerte. Tirez vers le bas pour actualiser.';
+
+  @override
+  String get scannedNotFoundTitle => 'Ticket introuvable';
+
+  @override
+  String get scannedNotFoundBody =>
+      'Ce ticket n\'existe pas ou date de plus de 24 heures.';
+
+  @override
+  String get scanAgain => 'Scanner un autre ticket';
+
+  @override
+  String get homeScanAction => 'J\'ai un ticket papier';
 }

@@ -1261,7 +1261,7 @@ abstract class AppLocalizations {
   /// Texte du troisième écran de présentation.
   ///
   /// In fr, this message translates to:
-  /// **'Synchronisez votre ticket imprimé sur votre mobile pour patienter où vous voulez sans perdre votre place.'**
+  /// **'Scannez son QR code : votre position et l\'attente estimée s\'affichent sur votre mobile, où que vous soyez.'**
   String get onboardingBody3;
 
   /// No description provided for @ticketServedNote.
@@ -2319,6 +2319,84 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Hors ligne'**
   String get passOffline;
+
+  /// Titre de l'écran de scan d'un ticket papier.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner un ticket papier'**
+  String get scanTitle;
+
+  /// Consigne sous le cadre de visée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Placez le QR code du ticket dans le cadre'**
+  String get scanHint;
+
+  /// Bouton qui allume la lampe du téléphone pendant le scan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lampe'**
+  String get scanTorch;
+
+  /// Message quand le QR scanné n'est pas un ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce QR code n\'est pas un ticket TONDE.'**
+  String get scanNotTonde;
+
+  /// Titre quand la caméra est refusée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès à la caméra refusé'**
+  String get scanPermissionTitle;
+
+  /// Explication quand la caméra est refusée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autorisez la caméra dans les réglages du téléphone pour scanner votre ticket.'**
+  String get scanPermissionBody;
+
+  /// Message quand aucune caméra n'est utilisable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La caméra n\'est pas disponible sur cet appareil.'**
+  String get scanUnavailable;
+
+  /// Titre de l'écran qui affiche un ticket papier scanné.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket papier'**
+  String get scannedTitle;
+
+  /// Avertissement honnête : le ticket scanné n'est pas rattaché au compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture seule : ce ticket n\'est pas lié à votre compte, vous ne recevrez pas d\'alerte. Tirez vers le bas pour actualiser.'**
+  String get scannedReadOnly;
+
+  /// Titre quand le QR ne correspond à aucun ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket introuvable'**
+  String get scannedNotFoundTitle;
+
+  /// Explication quand le ticket scanné est inconnu ou expiré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket n\'existe pas ou date de plus de 24 heures.'**
+  String get scannedNotFoundBody;
+
+  /// Bouton pour relancer le scan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner un autre ticket'**
+  String get scanAgain;
+
+  /// Bouton d'accueil qui ouvre le scan d'un ticket papier.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai un ticket papier'**
+  String get homeScanAction;
 }
 
 class _AppLocalizationsDelegate

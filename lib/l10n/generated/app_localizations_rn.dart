@@ -648,7 +648,7 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get onboardingBody3 =>
-      'Huza itike yawe yacapwe na telefone yawe kugira utegere aho ushaka utatakaje umwanya wawe.';
+      'Sikana QR code yayo urabe umwanya wawe n\'igihe usigaje kuri telefone, aho uri hose.';
 
   @override
   String get ticketServedNote =>
@@ -1271,4 +1271,46 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get passOffline => 'Ntakwirakwizwa';
+
+  @override
+  String get scanTitle => 'Sikana itike y\'impapuro';
+
+  @override
+  String get scanHint => 'Shira QR code y\'itike mu kazu';
+
+  @override
+  String get scanTorch => 'Itara';
+
+  @override
+  String get scanNotTonde => 'Iyi QR code si itike ya TONDE.';
+
+  @override
+  String get scanPermissionTitle => 'Kamera ntiyemerewe';
+
+  @override
+  String get scanPermissionBody =>
+      'Emerera kamera mu mategeko ya telefone kugira usikane itike yawe.';
+
+  @override
+  String get scanUnavailable => 'Kamera ntiboneka kuri iki gikoresho.';
+
+  @override
+  String get scannedTitle => 'Itike y\'impapuro';
+
+  @override
+  String get scannedReadOnly =>
+      'Gusoma gusa: iyi tike ntifatanye na konti yawe, ntuzoronka imenyesha. Kwegera hasi kugira uvugurure.';
+
+  @override
+  String get scannedNotFoundTitle => 'Itike ntiyabonetse';
+
+  @override
+  String get scannedNotFoundBody =>
+      'Iyi tike ntibaho canke imaze amasaha arenga 24.';
+
+  @override
+  String get scanAgain => 'Sikana iyindi tike';
+
+  @override
+  String get homeScanAction => 'Mfise itike y\'impapuro';
 }

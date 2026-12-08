@@ -829,7 +829,7 @@
   "@onboardingTitle3": {
     "description": "Titre du troisième écran de présentation."
   },
-  "onboardingBody3": "Synchronisez votre ticket imprimé sur votre mobile pour patienter où vous voulez sans perdre votre place.",
+  "onboardingBody3": "Scannez son QR code : votre position et l'attente estimée s'affichent sur votre mobile, où que vous soyez.",
   "@onboardingBody3": {
     "description": "Texte du troisième écran de présentation."
   },
@@ -1229,5 +1229,57 @@
   "passOffline": "Hors ligne",
   "@passOffline": {
     "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
+  },
+  "scanTitle": "Scanner un ticket papier",
+  "@scanTitle": {
+    "description": "Titre de l'écran de scan d'un ticket papier."
+  },
+  "scanHint": "Placez le QR code du ticket dans le cadre",
+  "@scanHint": {
+    "description": "Consigne sous le cadre de visée."
+  },
+  "scanTorch": "Lampe",
+  "@scanTorch": {
+    "description": "Bouton qui allume la lampe du téléphone pendant le scan."
+  },
+  "scanNotTonde": "Ce QR code n'est pas un ticket TONDE.",
+  "@scanNotTonde": {
+    "description": "Message quand le QR scanné n'est pas un ticket."
+  },
+  "scanPermissionTitle": "Accès à la caméra refusé",
+  "@scanPermissionTitle": {
+    "description": "Titre quand la caméra est refusée."
+  },
+  "scanPermissionBody": "Autorisez la caméra dans les réglages du téléphone pour scanner votre ticket.",
+  "@scanPermissionBody": {
+    "description": "Explication quand la caméra est refusée."
+  },
+  "scanUnavailable": "La caméra n'est pas disponible sur cet appareil.",
+  "@scanUnavailable": {
+    "description": "Message quand aucune caméra n'est utilisable."
+  },
+  "scannedTitle": "Ticket papier",
+  "@scannedTitle": {
+    "description": "Titre de l'écran qui affiche un ticket papier scanné."
+  },
+  "scannedReadOnly": "Lecture seule : ce ticket n'est pas lié à votre compte, vous ne recevrez pas d'alerte. Tirez vers le bas pour actualiser.",
+  "@scannedReadOnly": {
+    "description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."
+  },
+  "scannedNotFoundTitle": "Ticket introuvable",
+  "@scannedNotFoundTitle": {
+    "description": "Titre quand le QR ne correspond à aucun ticket."
+  },
+  "scannedNotFoundBody": "Ce ticket n'existe pas ou date de plus de 24 heures.",
+  "@scannedNotFoundBody": {
+    "description": "Explication quand le ticket scanné est inconnu ou expiré."
+  },
+  "scanAgain": "Scanner un autre ticket",
+  "@scanAgain": {
+    "description": "Bouton pour relancer le scan."
+  },
+  "homeScanAction": "J'ai un ticket papier",
+  "@homeScanAction": {
+    "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
   }
 }

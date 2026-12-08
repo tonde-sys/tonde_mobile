@@ -191,7 +191,7 @@
   "onboardingTitle2": "Gera ku gihe nyaco.",
   "onboardingBody2": "Raba abantu bari imbere yawe hanyuma umenyeshwe igihe umwanya wawe wegera.",
   "onboardingTitle3": "Ufise itike y'impapuro? Yisikane.",
-  "onboardingBody3": "Huza itike yawe yacapwe na telefone yawe kugira utegere aho ushaka utatakaje umwanya wawe.",
+  "onboardingBody3": "Sikana QR code yayo urabe umwanya wawe n'igihe usigaje kuri telefone, aho uri hose.",
   "ticketServedNote": "Uraheze. Ushobora gufata itike indi igihe icyo ari cyo cose.",
   "notifTicketConfirmedTitle": "Itike yawe {number} yemejwe",
   "notifTicketConfirmedBody": "Uri mu murongo wa {service} ku ishami rya {agency}.",
@@ -491,5 +491,57 @@
   "passOffline": "Ntakwirakwizwa",
   "@passOffline": {
     "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
+  },
+  "scanTitle": "Sikana itike y'impapuro",
+  "@scanTitle": {
+    "description": "Titre de l'écran de scan d'un ticket papier."
+  },
+  "scanHint": "Shira QR code y'itike mu kazu",
+  "@scanHint": {
+    "description": "Consigne sous le cadre de visée."
+  },
+  "scanTorch": "Itara",
+  "@scanTorch": {
+    "description": "Bouton qui allume la lampe du téléphone pendant le scan."
+  },
+  "scanNotTonde": "Iyi QR code si itike ya TONDE.",
+  "@scanNotTonde": {
+    "description": "Message quand le QR scanné n'est pas un ticket."
+  },
+  "scanPermissionTitle": "Kamera ntiyemerewe",
+  "@scanPermissionTitle": {
+    "description": "Titre quand la caméra est refusée."
+  },
+  "scanPermissionBody": "Emerera kamera mu mategeko ya telefone kugira usikane itike yawe.",
+  "@scanPermissionBody": {
+    "description": "Explication quand la caméra est refusée."
+  },
+  "scanUnavailable": "Kamera ntiboneka kuri iki gikoresho.",
+  "@scanUnavailable": {
+    "description": "Message quand aucune caméra n'est utilisable."
+  },
+  "scannedTitle": "Itike y'impapuro",
+  "@scannedTitle": {
+    "description": "Titre de l'écran qui affiche un ticket papier scanné."
+  },
+  "scannedReadOnly": "Gusoma gusa: iyi tike ntifatanye na konti yawe, ntuzoronka imenyesha. Kwegera hasi kugira uvugurure.",
+  "@scannedReadOnly": {
+    "description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."
+  },
+  "scannedNotFoundTitle": "Itike ntiyabonetse",
+  "@scannedNotFoundTitle": {
+    "description": "Titre quand le QR ne correspond à aucun ticket."
+  },
+  "scannedNotFoundBody": "Iyi tike ntibaho canke imaze amasaha arenga 24.",
+  "@scannedNotFoundBody": {
+    "description": "Explication quand le ticket scanné est inconnu ou expiré."
+  },
+  "scanAgain": "Sikana iyindi tike",
+  "@scanAgain": {
+    "description": "Bouton pour relancer le scan."
+  },
+  "homeScanAction": "Mfise itike y'impapuro",
+  "@homeScanAction": {
+    "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
   }
 }

@@ -38,6 +38,15 @@ abstract final class AppRoutes {
   /// Questions fréquentes du centre d'aide.
   static const String faq = '/assistance/faq';
 
+  /// Scan du QR d'un ticket papier (lecture seule).
+  static const String scan = '/scan';
+
+  /// État public d'un ticket papier scanné, par son jeton QR.
+  static const String scannedTicket = '/scan/:token';
+
+  static String scannedTicketPath(String token) =>
+      '/scan/${Uri.encodeComponent(token)}';
+
   static String organizationDetailPath(String organizationId) =>
       '/organizations/$organizationId';
 

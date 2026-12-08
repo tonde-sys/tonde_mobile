@@ -647,7 +647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingBody3 =>
-      'Sync your printed ticket to your phone and wait anywhere without losing your place.';
+      'Scan its QR code to see your position and estimated wait on your phone, wherever you are.';
 
   @override
   String get ticketServedNote =>
@@ -1269,4 +1269,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passOffline => 'Offline';
+
+  @override
+  String get scanTitle => 'Scan a paper ticket';
+
+  @override
+  String get scanHint => 'Fit the ticket\'s QR code inside the frame';
+
+  @override
+  String get scanTorch => 'Torch';
+
+  @override
+  String get scanNotTonde => 'This QR code is not a TONDE ticket.';
+
+  @override
+  String get scanPermissionTitle => 'Camera access denied';
+
+  @override
+  String get scanPermissionBody =>
+      'Allow camera access in your phone settings to scan your ticket.';
+
+  @override
+  String get scanUnavailable => 'The camera is not available on this device.';
+
+  @override
+  String get scannedTitle => 'Paper ticket';
+
+  @override
+  String get scannedReadOnly =>
+      'Read-only: this ticket is not linked to your account, so you won\'t get alerts. Pull down to refresh.';
+
+  @override
+  String get scannedNotFoundTitle => 'Ticket not found';
+
+  @override
+  String get scannedNotFoundBody =>
+      'This ticket doesn\'t exist or is more than 24 hours old.';
+
+  @override
+  String get scanAgain => 'Scan another ticket';
+
+  @override
+  String get homeScanAction => 'I have a paper ticket';
 }

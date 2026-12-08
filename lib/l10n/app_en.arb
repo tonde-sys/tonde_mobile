@@ -191,7 +191,7 @@
   "onboardingTitle2": "Arrive right on time.",
   "onboardingBody2": "See how many people are ahead of you and get an alert when your turn approaches.",
   "onboardingTitle3": "Already have a paper ticket? Scan it.",
-  "onboardingBody3": "Sync your printed ticket to your phone and wait anywhere without losing your place.",
+  "onboardingBody3": "Scan its QR code to see your position and estimated wait on your phone, wherever you are.",
   "ticketServedNote": "You're all set. You can take another ticket whenever you need.",
   "notifTicketConfirmedTitle": "Your ticket {number} is confirmed",
   "notifTicketConfirmedBody": "You’re in the {service} queue at {agency}.",
@@ -491,5 +491,57 @@
   "passOffline": "Offline",
   "@passOffline": {
     "description": "Badge shown when no queue update is available."
+  },
+  "scanTitle": "Scan a paper ticket",
+  "@scanTitle": {
+    "description": "Title of the paper ticket scanner."
+  },
+  "scanHint": "Fit the ticket's QR code inside the frame",
+  "@scanHint": {
+    "description": "Hint below the viewfinder."
+  },
+  "scanTorch": "Torch",
+  "@scanTorch": {
+    "description": "Button toggling the phone torch while scanning."
+  },
+  "scanNotTonde": "This QR code is not a TONDE ticket.",
+  "@scanNotTonde": {
+    "description": "Shown when the scanned QR is not a ticket."
+  },
+  "scanPermissionTitle": "Camera access denied",
+  "@scanPermissionTitle": {
+    "description": "Title when camera access is denied."
+  },
+  "scanPermissionBody": "Allow camera access in your phone settings to scan your ticket.",
+  "@scanPermissionBody": {
+    "description": "Explanation when camera access is denied."
+  },
+  "scanUnavailable": "The camera is not available on this device.",
+  "@scanUnavailable": {
+    "description": "Shown when no camera can be used."
+  },
+  "scannedTitle": "Paper ticket",
+  "@scannedTitle": {
+    "description": "Title of the scanned paper ticket screen."
+  },
+  "scannedReadOnly": "Read-only: this ticket is not linked to your account, so you won't get alerts. Pull down to refresh.",
+  "@scannedReadOnly": {
+    "description": "Honest notice: the scanned ticket is not linked to the account."
+  },
+  "scannedNotFoundTitle": "Ticket not found",
+  "@scannedNotFoundTitle": {
+    "description": "Title when the QR matches no ticket."
+  },
+  "scannedNotFoundBody": "This ticket doesn't exist or is more than 24 hours old.",
+  "@scannedNotFoundBody": {
+    "description": "Explanation when the scanned ticket is unknown or expired."
+  },
+  "scanAgain": "Scan another ticket",
+  "@scanAgain": {
+    "description": "Button to scan again."
+  },
+  "homeScanAction": "I have a paper ticket",
+  "@homeScanAction": {
+    "description": "Home button opening the paper ticket scanner."
   }
 }
