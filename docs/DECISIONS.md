@@ -195,6 +195,6 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
   - Snapshot WebSocket et `ticket_done` : `created_at`, `called_at`, `served_at`, `done_at` en ISO UTC explicite.
   - `rebuild_deadlines` reprogramme depuis la même ancre (corrige un délai raccourci pour un client relancé après une perte de Redis).
 - Décision mobile : `Ticket.calledAt/servedAt/doneAt` (+ `waitDuration`, `counterDuration`, nulles si une borne manque ou si l'ordre est incohérent), persistés dans le cache ; `QueueSnapshot` lit `present_before` et les horodatages, une date sans fuseau est lue en UTC ; `your_turn` et `ticket_done` reçus en direct datent l'appel et la fin quand le serveur ne le fait pas. Rétrocompatible : sans le patch, rien ne régresse.
-- Écart : la session n'a pas les droits d'écriture sur `tonde-backend` (403) ; le commit est prêt localement et livré sous forme de patch (`git am`).
+- Livraison : la session n'ayant pas les droits d'écriture sur `tonde-backend` (403), le patch a été appliqué par le mainteneur (`git am`) et poussé sur `main` le 2026-12-08 — commit `9af4d39`, CI backend verte (run 48052022821). Le fichier du patch reste dans `docs/backend-patches/` comme trace.
 - Date : 2026-12-08. Approbateur : porteur produit.
 
