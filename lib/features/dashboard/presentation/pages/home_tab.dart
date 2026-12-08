@@ -15,6 +15,7 @@ import 'package:tonde/features/profile/presentation/widgets/profile_avatar.dart'
 import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
+import 'package:tonde/features/tickets/presentation/cancel_ticket_dialog.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass_card.dart';
@@ -625,27 +626,13 @@ class _CancelTicketButtonState extends ConsumerState<_CancelTicketButton> {
 
   Future<void> _confirmAndCancel() async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.ticketCancelQuestion),
-        content: Text(l10n.ticketCancelBody(widget.ticket.number)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.detailsCancelKeep),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
-            child: Text(l10n.detailsCancelConfirm),
-          ),
-        ],
-      ),
+    final ticket = widget.ticket;
+    final confirmed = await confirmCancelTicket(
+      context,
+      number: ticket.number,
+      ahead: ticket.position > 0 ? ticket.position - 1 : null,
     );
-    if (confirmed != true || !mounted) {
+    if (!confirmed || !mounted) {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);

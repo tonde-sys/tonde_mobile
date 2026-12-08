@@ -5,6 +5,7 @@ import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/auth/presentation/email_validation.dart';
+import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Page d'inscription : crée un compte et connecte l'utilisateur.
@@ -81,15 +82,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/images/app_logo.png',
-                        width: 72,
-                        height: 72,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    const AuthBrandHeader(),
+                    const SizedBox(height: 20),
                     Text(
                       l10n.registerTitle,
                       textAlign: TextAlign.center,
@@ -168,9 +162,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     ),
                     if (authAsync.hasError) ...[
                       const SizedBox(height: 16),
-                      Text(
-                        authErrorMessage(l10n, authAsync.error),
-                        style: TextStyle(color: colorScheme.error),
+                      AuthErrorBanner(
+                        message: authErrorMessage(l10n, authAsync.error),
                       ),
                     ],
                     const SizedBox(height: 24),

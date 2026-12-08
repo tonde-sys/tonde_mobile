@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/auth/presentation/email_validation.dart';
+import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Page de connexion : adresse e-mail et mot de passe.
@@ -78,30 +80,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/images/app_logo.png',
-                        width: 72,
-                        height: 72,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.appTitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
+                    const FadeSlideIn(child: AuthBrandHeader()),
+                    const SizedBox(height: 20),
                     Text(
                       l10n.loginSubtitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 20),
                     TextFormField(
                       controller: _emailController,
                       textInputAction: TextInputAction.next,
@@ -142,9 +129,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     if (authAsync.hasError) ...[
                       const SizedBox(height: 16),
-                      Text(
-                        authErrorMessage(l10n, authAsync.error),
-                        style: TextStyle(color: colorScheme.error),
+                      AuthErrorBanner(
+                        message: authErrorMessage(l10n, authAsync.error),
                       ),
                     ],
                     const SizedBox(height: 24),
