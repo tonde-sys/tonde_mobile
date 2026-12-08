@@ -11,7 +11,11 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Page de connexion : adresse e-mail et mot de passe.
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.passwordReset = false});
+
+  /// Vrai juste après une réinitialisation : on le dit avant tout le reste,
+  /// sinon l'utilisateur se demande si son nouveau mot de passe a été pris.
+  final bool passwordReset;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -81,6 +85,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const FadeSlideIn(child: AuthBrandHeader()),
+                    if (widget.passwordReset) ...[
+                      const SizedBox(height: 16),
+                      AuthSuccessBanner(message: l10n.passwordResetDone),
+                    ],
                     const SizedBox(height: 20),
                     Text(
                       l10n.loginSubtitle,
@@ -127,13 +135,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ? l10n.fieldRequired
                           : null,
                     ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => context.push(
+                          AppRoutes.forgotPasswordPath(
+                            email: _emailController.text.trim(),
+                          ),
+                        ),
+                        child: Text(l10n.forgotPasswordLink),
+                      ),
+                    ),
                     if (authAsync.hasError) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 8),
                       AuthErrorBanner(
                         message: authErrorMessage(l10n, authAsync.error),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     FilledButton(
                       onPressed: authAsync.isLoading ? null : _submit,
                       child: authAsync.isLoading

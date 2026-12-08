@@ -10,8 +10,10 @@ import 'package:tonde/features/assistance/presentation/pages/feedback_form_page.
 import 'package:tonde/features/assistance/presentation/pages/my_feedback_page.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:tonde/features/auth/presentation/pages/login_page.dart';
 import 'package:tonde/features/auth/presentation/pages/register_page.dart';
+import 'package:tonde/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/dashboard_shell.dart';
 import 'package:tonde/features/dashboard/presentation/pages/edit_profile_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/profile_page.dart';
@@ -45,7 +47,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginPage(),
+        builder: (context, state) => LoginPage(
+          passwordReset: state.uri.queryParameters['reinitialise'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => ForgotPasswordPage(
+          initialEmail: state.uri.queryParameters['email'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (context, state) => ResetPasswordPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPasswordWeb,
+        builder: (context, state) => ResetPasswordPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -143,8 +165,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final location = state.matchedLocation;
-      final onAuthPage =
-          location == AppRoutes.login || location == AppRoutes.register;
+      final onAuthPage = AppRoutes.publicAuthRoutes.contains(location);
       final onStartup = location == AppRoutes.startup;
       final isAuthenticated = auth.value != null;
 

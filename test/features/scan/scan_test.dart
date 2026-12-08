@@ -6,7 +6,15 @@ import 'package:tonde/features/scan/data/ticket_lookup_service.dart';
 import 'package:tonde/features/scan/domain/qr_token.dart';
 import 'package:tonde/features/scan/domain/scanned_ticket.dart';
 import 'package:tonde/features/scan/presentation/scanned_ticket_page.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
+import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
+import 'package:tonde/features/tickets/domain/ticket_service.dart';
+import 'package:tonde/features/tracking/data/queue_tracking_service_provider.dart';
+
+import '../../helpers/fakes.dart';
 
 const _uuid = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
@@ -27,8 +35,15 @@ final class _FakeLookup implements TicketLookupService {
   }
 }
 
-Widget _app(TicketLookupService lookup) => ProviderScope(
-  overrides: [ticketLookupServiceProvider.overrideWithValue(lookup)],
+Widget _app(TicketLookupService lookup, {FakeTicketService? tickets}) =>
+    ProviderScope(
+  overrides: [
+    ticketLookupServiceProvider.overrideWithValue(lookup),
+    ticketServiceProvider.overrideWithValue(tickets ?? FakeTicketService()),
+    queueTrackingServiceProvider.overrideWithValue(
+      StaticQueueTrackingService(),
+    ),
+  ],
   child: const MaterialApp(
     locale: Locale('en'),
     localizationsDelegates: appLocalizationsDelegates,
@@ -152,6 +167,178 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(lookup.calls, 2);
+    });
+  });
+
+  group('Ticket papier rattachable', () {
+    const paper = ScannedTicket(
+      number: 'P-042',
+      status: TicketStatus.waiting,
+      position: 3,
+      estimatedMinutes: 9,
+      issuedOnPaper: true,
+      claimable: true,
+    );
+
+    /// Application minimale avec routeur : le rattachement réussi ouvre le
+    /// suivi du ticket.
+    Widget routed(FakeTicketService tickets, ScannedTicket scanned) {
+      final router = GoRouter(
+        initialLocation: AppRoutes.scannedTicketPath(_uuid),
+        routes: [
+          GoRoute(
+            path: AppRoutes.scannedTicket,
+            builder: (context, state) =>
+                ScannedTicketPage(token: state.pathParameters['token']!),
+          ),
+          GoRoute(
+            path: AppRoutes.queueTracking,
+            builder: (context, state) =>
+                const Scaffold(body: Text('suivi-du-ticket')),
+          ),
+          GoRoute(
+            path: AppRoutes.scan,
+            builder: (context, state) => const Scaffold(body: Text('scan')),
+          ),
+        ],
+      );
+      return ProviderScope(
+        overrides: [
+          ticketLookupServiceProvider.overrideWithValue(_FakeLookup(scanned)),
+          ticketServiceProvider.overrideWithValue(tickets),
+          queueTrackingServiceProvider.overrideWithValue(
+            StaticQueueTrackingService(),
+          ),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          routerConfig: router,
+        ),
+      );
+    }
+
+    Future<void> tapClaim(WidgetTester tester) async {
+      final button = find.text('Add to my account');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    test('lit source et claimable, et garde le jeton', () {
+      final ticket = ScannedTicket.fromJson({
+        'number': 'P-042',
+        'status': 'waiting',
+        'position': 3,
+        'source': 'paper',
+        'claimable': true,
+      }, qrToken: _uuid)!;
+      expect(ticket.issuedOnPaper, isTrue);
+      expect(ticket.claimable, isTrue);
+      expect(ticket.qrToken, _uuid);
+
+      // Serveur antérieur : ni source ni claimable, donc rien à rattacher.
+      final old = ScannedTicket.fromJson({'number': 'B-1', 'status': 'waiting'})!;
+      expect(old.issuedOnPaper, isFalse);
+      expect(old.claimable, isFalse);
+    });
+
+    testWidgets('un papier libre propose « Ajouter à mon compte »', (
+      tester,
+    ) async {
+      final tickets = FakeTicketService();
+      await tester.pumpWidget(routed(tickets, paper));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Read-only'), findsNothing);
+      await tapClaim(tester);
+
+      expect(tickets.claims, [_uuid]);
+      expect(find.text('suivi-du-ticket'), findsOneWidget);
+    });
+
+    testWidgets('déjà un ticket suivi : on le dit et on propose de l\'ouvrir', (
+      tester,
+    ) async {
+      final tickets = FakeTicketService(
+        ticket: const Ticket(
+          id: 't-1',
+          number: 'A-007',
+          position: 2,
+          estimatedMinutes: 4,
+          organizationId: 'org-1',
+          organizationName: 'Banque Horizon',
+          agencyId: 'ag-1',
+          agencyName: 'Agence Centre',
+          qrToken: 'autre-qr',
+        ),
+      );
+      await tester.pumpWidget(routed(tickets, paper));
+      await tester.pumpAndSettle();
+
+      await tapClaim(tester);
+
+      expect(find.textContaining('A-007'), findsOneWidget);
+      expect(find.text('Open my ticket'), findsOneWidget);
+      expect(find.text('suivi-du-ticket'), findsNothing);
+    });
+
+    testWidgets('papier déjà rattaché : refus expliqué', (tester) async {
+      final tickets = FakeTicketService()
+        ..claimError = const TicketNotClaimableException(
+          ClaimRefusal.notClaimable,
+        );
+      await tester.pumpWidget(routed(tickets, paper));
+      await tester.pumpAndSettle();
+
+      await tapClaim(tester);
+
+      expect(find.textContaining('can no longer be added'), findsOneWidget);
+    });
+
+    testWidgets('mon propre ticket scanné : pas de bouton d\'ajout', (
+      tester,
+    ) async {
+      final tickets = FakeTicketService(
+        ticket: const Ticket(
+          id: 't-1',
+          number: 'P-042',
+          position: 3,
+          estimatedMinutes: 9,
+          organizationId: 'org-1',
+          organizationName: 'Banque Horizon',
+          agencyId: 'ag-1',
+          agencyName: 'Agence Centre',
+          qrToken: _uuid,
+        ),
+      );
+      await tester.pumpWidget(routed(tickets, paper));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add to my account'), findsNothing);
+      expect(find.textContaining('This is your ticket'), findsOneWidget);
+    });
+
+    testWidgets('un papier non rattachable reste en lecture seule', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        routed(
+          FakeTicketService(),
+          const ScannedTicket(
+            number: 'P-043',
+            status: TicketStatus.waiting,
+            position: 4,
+            issuedOnPaper: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add to my account'), findsNothing);
+      expect(find.textContaining('already linked'), findsOneWidget);
     });
   });
 

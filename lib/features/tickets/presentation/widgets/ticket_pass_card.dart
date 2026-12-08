@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
+import 'package:tonde/features/tickets/presentation/widgets/agency_message_banner.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
@@ -86,7 +87,8 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
       }
     });
 
-    return AnimatedBuilder(
+    final agencyMessage = agencyMessageFor(widget.ticket, snapshot);
+    final card = AnimatedBuilder(
       animation: _pulse,
       builder: (context, child) {
         final beat = _pulse.isAnimating
@@ -233,6 +235,20 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
           ),
         ),
       ),
+    );
+    // Le message de l'agence se lit sur l'accueil aussi, au-dessus du pass :
+    // le client n'a pas à ouvrir son ticket pour apprendre qu'un guichet
+    // ferme.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AgencyMessageBanner(
+          message: agencyMessage,
+          agencyName: widget.ticket.agencyName,
+        ),
+        if (agencyMessage != null) const SizedBox(height: 12),
+        card,
+      ],
     );
   }
 }

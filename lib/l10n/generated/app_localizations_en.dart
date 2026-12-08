@@ -1348,4 +1348,140 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get absentRecoveryRefused =>
       'Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.';
+
+  @override
+  String get forgotPasswordLink => 'Forgot password?';
+
+  @override
+  String get forgotPasswordTitle => 'Forgot password';
+
+  @override
+  String get forgotPasswordIntro =>
+      'Enter your account\'s email address. We\'ll send you a link to choose a new password.';
+
+  @override
+  String get forgotPasswordSend => 'Send the link';
+
+  @override
+  String get forgotPasswordHaveLink => 'I have the link';
+
+  @override
+  String get forgotPasswordSentTitle => 'Check your email';
+
+  @override
+  String forgotPasswordSentBody(String email) {
+    return 'If an account exists for $email, a link has just been sent there. It is valid for 30 minutes. Check your spam folder, then copy the link and paste it here.';
+  }
+
+  @override
+  String get forgotPasswordResend => 'Resend or use another address';
+
+  @override
+  String get backToLogin => 'Back to sign in';
+
+  @override
+  String get resetPasswordTitle => 'New password';
+
+  @override
+  String get resetPasswordIntro =>
+      'Paste the link you received by email, then choose your new password.';
+
+  @override
+  String get resetPasswordIntroFromLink => 'Choose your new password.';
+
+  @override
+  String get resetLinkDetected => 'Reset link recognised';
+
+  @override
+  String get resetTokenLabel => 'Link received by email';
+
+  @override
+  String get resetPasteLink => 'Paste the link';
+
+  @override
+  String get resetTokenInvalidFormat =>
+      'This isn\'t a Tonde reset link. Copy the whole link from the email.';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get newPasswordHelper => 'At least 8 characters.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get passwordsDoNotMatch => 'The two passwords don\'t match.';
+
+  @override
+  String get passwordTooLong => 'Password too long: 72 bytes at most.';
+
+  @override
+  String get resetTokenExpired =>
+      'This link has expired or was already used. Request a new one: it stays valid for 30 minutes.';
+
+  @override
+  String get resetPasswordNotSet =>
+      'This account signs in without a password (SMS code). Use your phone number to sign in.';
+
+  @override
+  String get resetRequestNewLink => 'Request a new link';
+
+  @override
+  String get resetPasswordSubmit => 'Save password';
+
+  @override
+  String get passwordResetDone =>
+      'Password changed. Sign in with the new one; your other devices have been signed out.';
+
+  @override
+  String get agencyMessageTitle => 'Message from the branch';
+
+  @override
+  String agencyMessageFrom(String agency) {
+    return 'Message · $agency';
+  }
+
+  @override
+  String get paperTicketNote =>
+      'Paper ticket added to your account. Keep the paper: the counter may ask for it.';
+
+  @override
+  String get scannedPaperNotClaimable =>
+      'Paper ticket already linked to an account, or closed. Read-only: you won\'t get alerts for this ticket.';
+
+  @override
+  String scannedIsYours(String number) {
+    return 'This is your ticket $number: it is already tracked in the app.';
+  }
+
+  @override
+  String get claimOpenMyTicket => 'Open my ticket';
+
+  @override
+  String get claimDone => 'Ticket added: you\'ll be alerted when called.';
+
+  @override
+  String get claimBody =>
+      'This paper ticket isn\'t linked to any account. Add it to follow your place and be alerted when called, even away from the counter.';
+
+  @override
+  String get claimButton => 'Add to my account';
+
+  @override
+  String claimAlreadyActive(String number) {
+    return 'You\'re already following ticket $number. Cancel it first to add this one.';
+  }
+
+  @override
+  String get claimNotClaimable =>
+      'This ticket can no longer be added: it is already linked to an account or no longer active.';
+
+  @override
+  String get claimOffline =>
+      'No connection. Adding to your account needs the internet; try again once connected.';
+
+  @override
+  String get claimFailed => 'Adding failed. Try again in a moment.';
 }

@@ -1,3 +1,4 @@
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 
@@ -32,6 +33,8 @@ Map<String, Object?> ticketToJson(Ticket ticket) {
     'calledAt': ticket.calledAt?.toIso8601String(),
     'servedAt': ticket.servedAt?.toIso8601String(),
     'doneAt': ticket.doneAt?.toIso8601String(),
+    'agencyMessage': ticket.agencyMessage?.toJson(),
+    'issuedOnPaper': ticket.issuedOnPaper,
   };
 }
 
@@ -74,6 +77,8 @@ Ticket? ticketFromJson(Object? document) {
     calledAt: _asDate(document['calledAt']),
     servedAt: _asDate(document['servedAt']),
     doneAt: _asDate(document['doneAt']),
+    agencyMessage: AgencyMessage.fromJson(document['agencyMessage']),
+    issuedOnPaper: document['issuedOnPaper'] == true,
   );
 }
 

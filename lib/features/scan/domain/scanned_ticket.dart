@@ -1,12 +1,15 @@
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 
-/// État public d'un ticket papier, lu depuis son QR code.
+/// État public d'un ticket, lu depuis son QR code.
 ///
-/// Niveau 1 du scan (décision D-a) : **lecture seule**. Le backend expose
-/// `GET /tickets/qr/{qr_token}` — numéro, statut, position, attente, service,
-/// agence, guichet — mais aucun moyen de rattacher le ticket au compte. Ce
-/// ticket ne devient donc pas « mon ticket » : ni notification, ni
-/// annulation, ni suivi temps réel. On l'affiche, honnêtement, tel quel.
+/// Niveau 1 du scan : lecture seule, pour n'importe quel ticket
+/// (`GET /tickets/qr/{qr_token}`).
+///
+/// Niveau 2 : un ticket **papier** imprimé à la borne ou au guichet, sans
+/// propriétaire et encore actif, est [claimable] — le serveur le dit lui-même.
+/// `POST /tickets/claim` le rattache alors au compte : il devient « mon
+/// ticket », avec suivi temps réel et notifications. Un ticket pris dans
+/// l'application d'un autre n'est jamais rattachable.
 final class ScannedTicket {
   const ScannedTicket({
     required this.number,
@@ -19,6 +22,9 @@ final class ScannedTicket {
     this.branchName,
     this.counterName,
     this.createdAt,
+    this.qrToken,
+    this.issuedOnPaper = false,
+    this.claimable = false,
   });
 
   final String number;
@@ -36,11 +42,23 @@ final class ScannedTicket {
   final String? counterName;
   final DateTime? createdAt;
 
+  /// Jeton lu dans le QR : c'est lui qui prouve la possession du papier
+  /// lors du rattachement.
+  final String? qrToken;
+
+  /// Ticket imprimé (`source: "paper"`), par opposition à un ticket pris
+  /// dans l'application.
+  final bool issuedOnPaper;
+
+  /// Le serveur accepte de le rattacher à un compte (papier, sans
+  /// propriétaire, encore actif). Faux sur un serveur qui ne le dit pas.
+  final bool claimable;
+
   /// Personnes avant ce ticket.
   int get peopleAhead => position > 1 ? position - 1 : 0;
 
   /// Lit la réponse du backend ; null si elle n'a pas de numéro.
-  static ScannedTicket? fromJson(Object? json) {
+  static ScannedTicket? fromJson(Object? json, {String? qrToken}) {
     if (json is! Map) {
       return null;
     }
@@ -63,6 +81,9 @@ final class ScannedTicket {
       branchName: _text(document['branch_name']),
       counterName: _text(document['counter_name']),
       createdAt: _date(document['created_at']),
+      qrToken: qrToken,
+      issuedOnPaper: document['source'] == 'paper',
+      claimable: document['claimable'] == true,
     );
   }
 

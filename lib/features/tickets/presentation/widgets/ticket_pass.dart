@@ -12,6 +12,7 @@ import 'package:tonde/features/tickets/presentation/controllers/ticket_controlle
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tickets/presentation/widgets/absent_recovery_notice.dart';
+import 'package:tonde/features/tickets/presentation/widgets/agency_message_banner.dart';
 import 'package:tonde/features/tickets/presentation/widgets/qr_fullscreen.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
@@ -303,6 +304,16 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                       ),
                     )
                   else ...[
+                    // Annonce de l'agence à la salle : avant tout le reste,
+                    // c'est ce qui peut changer ce que le client doit faire.
+                    AgencyMessageBanner(
+                      message: agencyMessageFor(ticket, snapshot),
+                      agencyName: ticket.agencyName,
+                    ),
+                    if (ticket.issuedOnPaper) ...[
+                      const SizedBox(height: 12),
+                      _PaperTicketNote(cardColor: cardColor),
+                    ],
                     for (final pause in pauses) ...[
                       const SizedBox(height: 12),
                       _CounterPauseNotice(pause: pause),
@@ -1247,4 +1258,41 @@ class _HeaderWaveClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldDelegate) => false;
+}
+
+/// Rappel discret pour un ticket imprimé puis rattaché au compte.
+class _PaperTicketNote extends StatelessWidget {
+  const _PaperTicketNote({required this.cardColor});
+
+  final Color cardColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: cardColor,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Row(
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                l10n.paperTicketNote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

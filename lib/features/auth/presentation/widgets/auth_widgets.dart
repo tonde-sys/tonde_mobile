@@ -65,6 +65,44 @@ class AuthBrandHeader extends StatelessWidget {
   }
 }
 
+/// Confirmation (mot de passe modifié…), annoncée au lecteur d'écran.
+class AuthSuccessBanner extends StatelessWidget {
+  const AuthSuccessBanner({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(TondeRadius.md),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: scheme.onPrimaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Erreur d'authentification, lisible et annoncée au lecteur d'écran.
 ///
 /// Un texte rouge isolé sous le mot de passe passait inaperçu ; un bandeau

@@ -315,6 +315,110 @@ void main() {
       // ferait croire à un échec de synchronisation côté écran.
       expect(setup.adapter.requests, isEmpty);
     });
+
+    test('le rattachement poste le jeton QR et lit le ticket papier', () async {
+      final setup = _setup(
+        (_) async => _json({
+          ..._ticketPayload(),
+          'number': 'P-042',
+          'source': 'paper',
+          'agency_message': null,
+        }),
+        accessToken: 'jeton',
+      );
+
+      final ticket = await ApiTicketService(
+        client: setup.client,
+      ).claimPaperTicket('qr-papier-123');
+
+      final request = setup.adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.path, '/tickets/claim');
+      expect(request.data, {'qr_token': 'qr-papier-123'});
+      expect(ticket.number, 'P-042');
+      expect(ticket.issuedOnPaper, isTrue);
+      expect(ticket.agencyMessage, isNull);
+    });
+
+    test('un papier non rattachable est un refus, pas une panne', () async {
+      final setup = _setup(
+        (_) async => _json(
+          {
+            'detail': {
+              'code': 'TICKET_NOT_CLAIMABLE',
+              'message': 'Ce ticket ne peut pas être rattaché',
+            },
+          },
+          status: 409,
+        ),
+        accessToken: 'jeton',
+      );
+
+      await expectLater(
+        ApiTicketService(client: setup.client).claimPaperTicket('qr'),
+        throwsA(
+          isA<TicketNotClaimableException>().having(
+            (error) => error.reason,
+            'reason',
+            ClaimRefusal.notClaimable,
+          ),
+        ),
+      );
+    });
+
+    test('un QR inconnu ou expiré au rattachement : notFound', () async {
+      final setup = _setup(
+        (_) async => _json(
+          {
+            'detail': {
+              'code': 'TICKET_NOT_FOUND',
+              'message': 'Ticket introuvable ou expiré',
+            },
+          },
+          status: 404,
+        ),
+        accessToken: 'jeton',
+      );
+
+      await expectLater(
+        ApiTicketService(client: setup.client).claimPaperTicket('qr'),
+        throwsA(
+          isA<TicketNotClaimableException>().having(
+            (error) => error.reason,
+            'reason',
+            ClaimRefusal.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('déjà un ticket actif : le ticket existant est renvoyé', () async {
+      final setup = _setup((options) async {
+        if (options.path == '/tickets/claim') {
+          return _json(
+            {
+              'detail': {
+                'code': 'TICKET_ALREADY_ACTIVE',
+                'message': 'Vous suivez déjà un ticket actif',
+              },
+            },
+            status: 409,
+          );
+        }
+        return _json({'success': true, 'data': _ticketPayload()});
+      }, accessToken: 'jeton');
+
+      await expectLater(
+        ApiTicketService(client: setup.client).claimPaperTicket('qr'),
+        throwsA(
+          isA<TicketAlreadyActiveException>().having(
+            (error) => error.existingTicket.number,
+            'existing',
+            'A-003',
+          ),
+        ),
+      );
+    });
   });
 
   group('ApiAuthService', () {
@@ -519,6 +623,103 @@ void main() {
       // Envoyer l'e-mail donnerait un succès pour un changement non effectué.
       expect(body, {'name': 'Nouveau Nom'});
       expect(updated.name, 'Nouveau Nom');
+    });
+  });
+
+  group('ApiAuthService · mot de passe oublié', () {
+    test('la demande poste l\'adresse sans jeton et sans interprétation',
+        () async {
+      final setup = _setup(
+        (_) async => _json({
+          'success': true,
+          'message': 'Si un compte existe pour cette adresse, un lien de '
+              'réinitialisation vient d\'être envoyé.',
+        }),
+      );
+      final service = ApiAuthService(
+        client: setup.client,
+        tokens: setup.tokens,
+      );
+
+      await service.requestPasswordReset(email: '  jean@example.com ');
+
+      final request = setup.adapter.requests.single;
+      expect(request.path, '/auth/forgot-password');
+      expect(request.method, 'POST');
+      expect(request.data, {'email': 'jean@example.com'});
+      expect(request.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('la réinitialisation envoie token et new_password', () async {
+      final setup = _setup((_) async => _json({'success': true}));
+      final service = ApiAuthService(
+        client: setup.client,
+        tokens: setup.tokens,
+      );
+
+      await service.resetPassword(
+        token: ' abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG ',
+        newPassword: 'nouveau-mdp',
+      );
+
+      final request = setup.adapter.requests.single;
+      expect(request.path, '/auth/reset-password');
+      expect(request.data, {
+        'token': 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG',
+        'new_password': 'nouveau-mdp',
+      });
+    });
+
+    test('INVALID_RESET_TOKEN devient InvalidResetTokenException', () async {
+      final setup = _setup(
+        (_) async => _json(
+          {
+            'detail': {
+              'code': 'INVALID_RESET_TOKEN',
+              'message': 'Ce lien de réinitialisation est invalide ou expiré.',
+            },
+          },
+          status: 400,
+        ),
+      );
+      final service = ApiAuthService(
+        client: setup.client,
+        tokens: setup.tokens,
+      );
+
+      await expectLater(
+        service.resetPassword(
+          token: 'abcdefghijklmnopqrstuvwxyz',
+          newPassword: 'nouveau-mdp',
+        ),
+        throwsA(isA<InvalidResetTokenException>()),
+      );
+    });
+
+    test('PASSWORD_NOT_SET devient PasswordNotSetException', () async {
+      final setup = _setup(
+        (_) async => _json(
+          {
+            'detail': {
+              'code': 'PASSWORD_NOT_SET',
+              'message': 'Ce compte n\'utilise pas de mot de passe.',
+            },
+          },
+          status: 409,
+        ),
+      );
+      final service = ApiAuthService(
+        client: setup.client,
+        tokens: setup.tokens,
+      );
+
+      await expectLater(
+        service.resetPassword(
+          token: 'abcdefghijklmnopqrstuvwxyz',
+          newPassword: 'nouveau-mdp',
+        ),
+        throwsA(isA<PasswordNotSetException>()),
+      );
     });
   });
 

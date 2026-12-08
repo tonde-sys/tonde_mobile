@@ -1360,4 +1360,143 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get absentRecoveryRefused =>
       'Absences répétées : le retour en file n\'est plus possible. Annulez ce ticket pour en prendre un nouveau.';
+
+  @override
+  String get forgotPasswordLink => 'Mot de passe oublié ?';
+
+  @override
+  String get forgotPasswordTitle => 'Mot de passe oublié';
+
+  @override
+  String get forgotPasswordIntro =>
+      'Indiquez l\'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.';
+
+  @override
+  String get forgotPasswordSend => 'Envoyer le lien';
+
+  @override
+  String get forgotPasswordHaveLink => 'J\'ai reçu le lien';
+
+  @override
+  String get forgotPasswordSentTitle => 'Vérifiez vos e-mails';
+
+  @override
+  String forgotPasswordSentBody(String email) {
+    return 'Si un compte existe pour $email, un lien vient d\'y être envoyé. Il est valable 30 minutes. Pensez à vérifier vos indésirables, puis copiez le lien et collez-le ici.';
+  }
+
+  @override
+  String get forgotPasswordResend => 'Renvoyer ou changer d\'adresse';
+
+  @override
+  String get backToLogin => 'Retour à la connexion';
+
+  @override
+  String get resetPasswordTitle => 'Nouveau mot de passe';
+
+  @override
+  String get resetPasswordIntro =>
+      'Collez le lien reçu par e-mail, puis choisissez votre nouveau mot de passe.';
+
+  @override
+  String get resetPasswordIntroFromLink =>
+      'Choisissez votre nouveau mot de passe.';
+
+  @override
+  String get resetLinkDetected => 'Lien de réinitialisation reconnu';
+
+  @override
+  String get resetTokenLabel => 'Lien reçu par e-mail';
+
+  @override
+  String get resetPasteLink => 'Coller le lien';
+
+  @override
+  String get resetTokenInvalidFormat =>
+      'Ce n\'est pas un lien de réinitialisation Tonde. Copiez le lien entier depuis l\'e-mail.';
+
+  @override
+  String get newPasswordLabel => 'Nouveau mot de passe';
+
+  @override
+  String get newPasswordHelper => '8 caractères au minimum.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirmer le mot de passe';
+
+  @override
+  String get passwordsDoNotMatch =>
+      'Les deux mots de passe ne correspondent pas.';
+
+  @override
+  String get passwordTooLong =>
+      'Mot de passe trop long : 72 octets au maximum.';
+
+  @override
+  String get resetTokenExpired =>
+      'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il reste valable 30 minutes.';
+
+  @override
+  String get resetPasswordNotSet =>
+      'Ce compte se connecte sans mot de passe (code reçu par SMS). Utilisez votre numéro de téléphone pour vous connecter.';
+
+  @override
+  String get resetRequestNewLink => 'Demander un nouveau lien';
+
+  @override
+  String get resetPasswordSubmit => 'Enregistrer le mot de passe';
+
+  @override
+  String get passwordResetDone =>
+      'Mot de passe modifié. Connectez-vous avec le nouveau ; vos autres appareils ont été déconnectés.';
+
+  @override
+  String get agencyMessageTitle => 'Message de l\'agence';
+
+  @override
+  String agencyMessageFrom(String agency) {
+    return 'Message · $agency';
+  }
+
+  @override
+  String get paperTicketNote =>
+      'Ticket papier ajouté à votre compte. Gardez le papier : le guichet peut vous le demander.';
+
+  @override
+  String get scannedPaperNotClaimable =>
+      'Ticket papier déjà lié à un compte, ou clos. Lecture seule : vous ne recevrez pas d\'alerte pour ce ticket.';
+
+  @override
+  String scannedIsYours(String number) {
+    return 'C\'est votre ticket $number : il est déjà suivi dans l\'application.';
+  }
+
+  @override
+  String get claimOpenMyTicket => 'Ouvrir mon ticket';
+
+  @override
+  String get claimDone => 'Ticket ajouté : vous serez alerté à l\'appel.';
+
+  @override
+  String get claimBody =>
+      'Ce ticket papier n\'est lié à aucun compte. Ajoutez-le pour suivre votre place et être alerté à l\'appel, même loin du guichet.';
+
+  @override
+  String get claimButton => 'Ajouter à mon compte';
+
+  @override
+  String claimAlreadyActive(String number) {
+    return 'Vous suivez déjà le ticket $number. Annulez-le d\'abord pour ajouter celui-ci.';
+  }
+
+  @override
+  String get claimNotClaimable =>
+      'Ce ticket ne peut plus être ajouté : il est déjà lié à un compte ou n\'est plus actif.';
+
+  @override
+  String get claimOffline =>
+      'Pas de connexion. L\'ajout au compte demande Internet ; réessayez une fois connecté.';
+
+  @override
+  String get claimFailed => 'L\'ajout a échoué. Réessayez dans un instant.';
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/core/network/api_client.dart';
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
@@ -278,6 +279,19 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
                 : null,
             absentWarning: true,
           );
+        case 'broadcast_message':
+          // Message de l'agence à toute la salle. `message: null` = retiré
+          // par l'agence avant son expiration.
+          final message = AgencyMessage.fromJson(decoded);
+          final base = last;
+          if (base != null) {
+            emit(
+              message == null
+                  ? base.copyWith(clearAgencyMessage: true)
+                  : base.copyWith(agencyMessage: message),
+              QueueFeedSource.live,
+            );
+          }
         case 'ticket_called':
           // Diffusion de salle : le numéro appelé n'est pas forcément le nôtre.
           // On met à jour l'affichage du guichet, jamais notre statut.

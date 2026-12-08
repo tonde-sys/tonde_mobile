@@ -579,5 +579,161 @@
   "absentRecoveryRefused": "Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.",
   "@absentRecoveryRefused": {
     "description": "Absence: the server refuses rejoining the queue (limit reached)."
+  },
+  "forgotPasswordLink": "Forgot password?",
+  "@forgotPasswordLink": {
+    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
+  },
+  "forgotPasswordTitle": "Forgot password",
+  "@forgotPasswordTitle": {
+    "description": "Titre de l'écran de demande de réinitialisation."
+  },
+  "forgotPasswordIntro": "Enter your account's email address. We'll send you a link to choose a new password.",
+  "@forgotPasswordIntro": {
+    "description": "Explication en tête de l'écran de demande."
+  },
+  "forgotPasswordSend": "Send the link",
+  "@forgotPasswordSend": {
+    "description": "Bouton : demander le lien de réinitialisation."
+  },
+  "forgotPasswordHaveLink": "I have the link",
+  "@forgotPasswordHaveLink": {
+    "description": "Passer à la saisie du lien reçu par e-mail."
+  },
+  "forgotPasswordSentTitle": "Check your email",
+  "@forgotPasswordSentTitle": {
+    "description": "Titre de la confirmation neutre après la demande."
+  },
+  "forgotPasswordSentBody": "If an account exists for {email}, a link has just been sent there. It is valid for 30 minutes. Check your spam folder, then copy the link and paste it here.",
+  "@forgotPasswordSentBody": {
+    "description": "Confirmation neutre : ne dit jamais si le compte existe."
+  },
+  "forgotPasswordResend": "Resend or use another address",
+  "@forgotPasswordResend": {
+    "description": "Revenir au formulaire de demande."
+  },
+  "backToLogin": "Back to sign in",
+  "@backToLogin": {
+    "description": "Lien de retour vers l'écran de connexion."
+  },
+  "resetPasswordTitle": "New password",
+  "@resetPasswordTitle": {
+    "description": "Titre de l'écran de réinitialisation."
+  },
+  "resetPasswordIntro": "Paste the link you received by email, then choose your new password.",
+  "@resetPasswordIntro": {
+    "description": "Explication quand le lien doit être collé."
+  },
+  "resetPasswordIntroFromLink": "Choose your new password.",
+  "@resetPasswordIntroFromLink": {
+    "description": "Explication quand le lien a été ouvert directement."
+  },
+  "resetLinkDetected": "Reset link recognised",
+  "@resetLinkDetected": {
+    "description": "Le jeton est venu de l'adresse ouverte."
+  },
+  "resetTokenLabel": "Link received by email",
+  "@resetTokenLabel": {
+    "description": "Champ où coller le lien de réinitialisation."
+  },
+  "resetPasteLink": "Paste the link",
+  "@resetPasteLink": {
+    "description": "Bouton : coller le presse-papiers dans le champ du lien."
+  },
+  "resetTokenInvalidFormat": "This isn't a Tonde reset link. Copy the whole link from the email.",
+  "@resetTokenInvalidFormat": {
+    "description": "Le texte collé ne contient pas de jeton plausible."
+  },
+  "newPasswordLabel": "New password",
+  "@newPasswordLabel": {
+    "description": "Champ du nouveau mot de passe."
+  },
+  "newPasswordHelper": "At least 8 characters.",
+  "@newPasswordHelper": {
+    "description": "Aide sous le champ du nouveau mot de passe."
+  },
+  "confirmPasswordLabel": "Confirm password",
+  "@confirmPasswordLabel": {
+    "description": "Champ de confirmation du nouveau mot de passe."
+  },
+  "passwordsDoNotMatch": "The two passwords don't match.",
+  "@passwordsDoNotMatch": {
+    "description": "Validation : confirmation différente."
+  },
+  "passwordTooLong": "Password too long: 72 bytes at most.",
+  "@passwordTooLong": {
+    "description": "Validation : limite bcrypt du serveur."
+  },
+  "resetTokenExpired": "This link has expired or was already used. Request a new one: it stays valid for 30 minutes.",
+  "@resetTokenExpired": {
+    "description": "Erreur INVALID_RESET_TOKEN."
+  },
+  "resetPasswordNotSet": "This account signs in without a password (SMS code). Use your phone number to sign in.",
+  "@resetPasswordNotSet": {
+    "description": "Erreur PASSWORD_NOT_SET."
+  },
+  "resetRequestNewLink": "Request a new link",
+  "@resetRequestNewLink": {
+    "description": "Après un lien refusé : refaire la demande."
+  },
+  "resetPasswordSubmit": "Save password",
+  "@resetPasswordSubmit": {
+    "description": "Bouton : valider le nouveau mot de passe."
+  },
+  "passwordResetDone": "Password changed. Sign in with the new one; your other devices have been signed out.",
+  "@passwordResetDone": {
+    "description": "Bandeau de connexion après une réinitialisation réussie."
+  },
+  "agencyMessageTitle": "Message from the branch",
+  "@agencyMessageTitle": {
+    "description": "Titre du bandeau de message diffusé par l'agence."
+  },
+  "agencyMessageFrom": "Message · {agency}",
+  "@agencyMessageFrom": {
+    "description": "Titre du bandeau de message, avec le nom de l'agence."
+  },
+  "paperTicketNote": "Paper ticket added to your account. Keep the paper: the counter may ask for it.",
+  "@paperTicketNote": {
+    "description": "Rappel sur le pass d'un ticket papier rattaché."
+  },
+  "scannedPaperNotClaimable": "Paper ticket already linked to an account, or closed. Read-only: you won't get alerts for this ticket.",
+  "@scannedPaperNotClaimable": {
+    "description": "Ticket papier scanné mais non rattachable."
+  },
+  "scannedIsYours": "This is your ticket {number}: it is already tracked in the app.",
+  "@scannedIsYours": {
+    "description": "Le QR scanné est celui du ticket déjà suivi."
+  },
+  "claimOpenMyTicket": "Open my ticket",
+  "@claimOpenMyTicket": {
+    "description": "Ouvrir le suivi du ticket actif."
+  },
+  "claimDone": "Ticket added: you'll be alerted when called.",
+  "@claimDone": {
+    "description": "Confirmation après rattachement d'un ticket papier."
+  },
+  "claimBody": "This paper ticket isn't linked to any account. Add it to follow your place and be alerted when called, even away from the counter.",
+  "@claimBody": {
+    "description": "Explication au-dessus du bouton de rattachement."
+  },
+  "claimButton": "Add to my account",
+  "@claimButton": {
+    "description": "Bouton : rattacher le ticket papier au compte."
+  },
+  "claimAlreadyActive": "You're already following ticket {number}. Cancel it first to add this one.",
+  "@claimAlreadyActive": {
+    "description": "Refus : un ticket est déjà actif."
+  },
+  "claimNotClaimable": "This ticket can no longer be added: it is already linked to an account or no longer active.",
+  "@claimNotClaimable": {
+    "description": "Refus TICKET_NOT_CLAIMABLE."
+  },
+  "claimOffline": "No connection. Adding to your account needs the internet; try again once connected.",
+  "@claimOffline": {
+    "description": "Rattachement impossible hors ligne."
+  },
+  "claimFailed": "Adding failed. Try again in a moment.",
+  "@claimFailed": {
+    "description": "Échec générique du rattachement."
   }
 }

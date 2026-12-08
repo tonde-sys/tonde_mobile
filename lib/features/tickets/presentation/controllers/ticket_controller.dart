@@ -270,6 +270,11 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
       recoveryAllowed: snapshot.recoveryAllowed,
       missedCount: snapshot.missedCount,
       missedLimit: snapshot.missedLimit,
+      // Le message de l'agence suit le flux ; il n'est effacé que si le
+      // serveur a dit « aucun message », pas faute d'en avoir parlé.
+      agencyMessage: snapshot.agencyMessage,
+      clearAgencyMessage:
+          snapshot.agencyMessageKnown && snapshot.agencyMessage == null,
     );
   }
 
@@ -383,6 +388,25 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
     }
     _remembered = null;
     state = AsyncData(resumed);
+  }
+
+  /// Rattache au compte le ticket papier scanné, qui devient le ticket actif.
+  ///
+  /// L'état courant n'est pas mis en chargement : l'accueil garde son
+  /// affichage pendant l'appel, et l'écran de scan montre sa propre attente.
+  /// Les refus du serveur remontent tels quels — ticket déjà suivi, papier
+  /// non rattachable — pour que l'écran dise quoi faire.
+  Future<Ticket> claimPaperTicket(String qrToken) async {
+    final claimed = await ref
+        .read(ticketServiceProvider)
+        .claimPaperTicket(qrToken);
+    if (ref.mounted) {
+      _generation++;
+      _remembered = null;
+      state = AsyncData(claimed);
+      _watchStatus(claimed);
+    }
+    return claimed;
   }
 
   /// Annule le ticket actif : la place est rendue à la file et l'accueil

@@ -10,6 +10,34 @@ abstract final class AppRoutes {
   static const String home = '/';
   static const String login = '/connexion';
   static const String register = '/inscription';
+
+  /// Demande d'un lien de réinitialisation (`?email=` pour pré-remplir).
+  static const String forgotPassword = '/mot-de-passe-oublie';
+
+  /// Choix du nouveau mot de passe (`?token=` quand le lien est ouvert).
+  static const String resetPassword = '/reinitialiser-mot-de-passe';
+
+  /// Chemin du lien envoyé par le serveur (`PASSWORD_RESET_URL`). Déclaré
+  /// aussi dans l'application : le jour où ce domaine ouvre l'application
+  /// (App Links), le lien de l'e-mail arrive directement au bon écran.
+  static const String resetPasswordWeb = '/reset-password';
+
+  /// Connexion juste après une réinitialisation réussie.
+  static const String loginAfterReset = '/connexion?reinitialise=1';
+
+  /// Routes accessibles sans session.
+  static const Set<String> publicAuthRoutes = {
+    login,
+    register,
+    forgotPassword,
+    resetPassword,
+    resetPasswordWeb,
+  };
+
+  static String forgotPasswordPath({String? email}) =>
+      email == null || email.isEmpty
+      ? forgotPassword
+      : Uri(path: forgotPassword, queryParameters: {'email': email}).toString();
   static const String organizations = '/organizations';
   static const String organizationDetail = '/organizations/:id';
 

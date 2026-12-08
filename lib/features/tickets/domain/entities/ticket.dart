@@ -1,3 +1,4 @@
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 
 /// Ticket de l'utilisateur, tel que le serveur le décrit.
@@ -34,7 +35,20 @@ final class Ticket {
     this.calledAt,
     this.servedAt,
     this.doneAt,
+    this.agencyMessage,
+    this.issuedOnPaper = false,
   });
+
+  /// Dernier message de l'agence connu pour la salle d'attente de ce ticket.
+  ///
+  /// Gardé avec le ticket pour être relu instantanément, même hors ligne ;
+  /// [AgencyMessage.isActiveAt] décide s'il est encore à afficher.
+  final AgencyMessage? agencyMessage;
+
+  /// Vrai pour un ticket imprimé à la borne ou au guichet puis rattaché au
+  /// compte (`source: "paper"`) : le client garde son papier, l'application
+  /// le suit en parallèle.
+  final bool issuedOnPaper;
 
   /// Identifiant serveur du ticket.
   ///
@@ -209,6 +223,9 @@ final class Ticket {
     DateTime? calledAt,
     DateTime? servedAt,
     DateTime? doneAt,
+    AgencyMessage? agencyMessage,
+    bool clearAgencyMessage = false,
+    bool? issuedOnPaper,
   }) {
     return Ticket(
       id: id ?? this.id,
@@ -239,6 +256,10 @@ final class Ticket {
       calledAt: calledAt ?? this.calledAt,
       servedAt: servedAt ?? this.servedAt,
       doneAt: doneAt ?? this.doneAt,
+      agencyMessage: clearAgencyMessage
+          ? null
+          : (agencyMessage ?? this.agencyMessage),
+      issuedOnPaper: issuedOnPaper ?? this.issuedOnPaper,
     );
   }
 
@@ -273,7 +294,9 @@ final class Ticket {
         other.queueDegraded == queueDegraded &&
         other.calledAt == calledAt &&
         other.servedAt == servedAt &&
-        other.doneAt == doneAt;
+        other.doneAt == doneAt &&
+        other.agencyMessage == agencyMessage &&
+        other.issuedOnPaper == issuedOnPaper;
   }
 
   @override
@@ -302,5 +325,7 @@ final class Ticket {
     calledAt,
     servedAt,
     doneAt,
+    agencyMessage,
+    issuedOnPaper,
   ]);
 }

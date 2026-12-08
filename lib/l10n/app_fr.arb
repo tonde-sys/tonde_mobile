@@ -1337,5 +1337,181 @@
   "absentRecoveryRefused": "Absences répétées : le retour en file n'est plus possible. Annulez ce ticket pour en prendre un nouveau.",
   "@absentRecoveryRefused": {
     "description": "Absence : le serveur refuse le retour en file (plafond atteint)."
+  },
+  "forgotPasswordLink": "Mot de passe oublié ?",
+  "@forgotPasswordLink": {
+    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
+  },
+  "forgotPasswordTitle": "Mot de passe oublié",
+  "@forgotPasswordTitle": {
+    "description": "Titre de l'écran de demande de réinitialisation."
+  },
+  "forgotPasswordIntro": "Indiquez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+  "@forgotPasswordIntro": {
+    "description": "Explication en tête de l'écran de demande."
+  },
+  "forgotPasswordSend": "Envoyer le lien",
+  "@forgotPasswordSend": {
+    "description": "Bouton : demander le lien de réinitialisation."
+  },
+  "forgotPasswordHaveLink": "J'ai reçu le lien",
+  "@forgotPasswordHaveLink": {
+    "description": "Passer à la saisie du lien reçu par e-mail."
+  },
+  "forgotPasswordSentTitle": "Vérifiez vos e-mails",
+  "@forgotPasswordSentTitle": {
+    "description": "Titre de la confirmation neutre après la demande."
+  },
+  "forgotPasswordSentBody": "Si un compte existe pour {email}, un lien vient d'y être envoyé. Il est valable 30 minutes. Pensez à vérifier vos indésirables, puis copiez le lien et collez-le ici.",
+  "@forgotPasswordSentBody": {
+    "description": "Confirmation neutre : ne dit jamais si le compte existe.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "forgotPasswordResend": "Renvoyer ou changer d'adresse",
+  "@forgotPasswordResend": {
+    "description": "Revenir au formulaire de demande."
+  },
+  "backToLogin": "Retour à la connexion",
+  "@backToLogin": {
+    "description": "Lien de retour vers l'écran de connexion."
+  },
+  "resetPasswordTitle": "Nouveau mot de passe",
+  "@resetPasswordTitle": {
+    "description": "Titre de l'écran de réinitialisation."
+  },
+  "resetPasswordIntro": "Collez le lien reçu par e-mail, puis choisissez votre nouveau mot de passe.",
+  "@resetPasswordIntro": {
+    "description": "Explication quand le lien doit être collé."
+  },
+  "resetPasswordIntroFromLink": "Choisissez votre nouveau mot de passe.",
+  "@resetPasswordIntroFromLink": {
+    "description": "Explication quand le lien a été ouvert directement."
+  },
+  "resetLinkDetected": "Lien de réinitialisation reconnu",
+  "@resetLinkDetected": {
+    "description": "Le jeton est venu de l'adresse ouverte."
+  },
+  "resetTokenLabel": "Lien reçu par e-mail",
+  "@resetTokenLabel": {
+    "description": "Champ où coller le lien de réinitialisation."
+  },
+  "resetPasteLink": "Coller le lien",
+  "@resetPasteLink": {
+    "description": "Bouton : coller le presse-papiers dans le champ du lien."
+  },
+  "resetTokenInvalidFormat": "Ce n'est pas un lien de réinitialisation Tonde. Copiez le lien entier depuis l'e-mail.",
+  "@resetTokenInvalidFormat": {
+    "description": "Le texte collé ne contient pas de jeton plausible."
+  },
+  "newPasswordLabel": "Nouveau mot de passe",
+  "@newPasswordLabel": {
+    "description": "Champ du nouveau mot de passe."
+  },
+  "newPasswordHelper": "8 caractères au minimum.",
+  "@newPasswordHelper": {
+    "description": "Aide sous le champ du nouveau mot de passe."
+  },
+  "confirmPasswordLabel": "Confirmer le mot de passe",
+  "@confirmPasswordLabel": {
+    "description": "Champ de confirmation du nouveau mot de passe."
+  },
+  "passwordsDoNotMatch": "Les deux mots de passe ne correspondent pas.",
+  "@passwordsDoNotMatch": {
+    "description": "Validation : confirmation différente."
+  },
+  "passwordTooLong": "Mot de passe trop long : 72 octets au maximum.",
+  "@passwordTooLong": {
+    "description": "Validation : limite bcrypt du serveur."
+  },
+  "resetTokenExpired": "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il reste valable 30 minutes.",
+  "@resetTokenExpired": {
+    "description": "Erreur INVALID_RESET_TOKEN."
+  },
+  "resetPasswordNotSet": "Ce compte se connecte sans mot de passe (code reçu par SMS). Utilisez votre numéro de téléphone pour vous connecter.",
+  "@resetPasswordNotSet": {
+    "description": "Erreur PASSWORD_NOT_SET."
+  },
+  "resetRequestNewLink": "Demander un nouveau lien",
+  "@resetRequestNewLink": {
+    "description": "Après un lien refusé : refaire la demande."
+  },
+  "resetPasswordSubmit": "Enregistrer le mot de passe",
+  "@resetPasswordSubmit": {
+    "description": "Bouton : valider le nouveau mot de passe."
+  },
+  "passwordResetDone": "Mot de passe modifié. Connectez-vous avec le nouveau ; vos autres appareils ont été déconnectés.",
+  "@passwordResetDone": {
+    "description": "Bandeau de connexion après une réinitialisation réussie."
+  },
+  "agencyMessageTitle": "Message de l'agence",
+  "@agencyMessageTitle": {
+    "description": "Titre du bandeau de message diffusé par l'agence."
+  },
+  "agencyMessageFrom": "Message · {agency}",
+  "@agencyMessageFrom": {
+    "description": "Titre du bandeau de message, avec le nom de l'agence.",
+    "placeholders": {
+      "agency": {
+        "type": "String"
+      }
+    }
+  },
+  "paperTicketNote": "Ticket papier ajouté à votre compte. Gardez le papier : le guichet peut vous le demander.",
+  "@paperTicketNote": {
+    "description": "Rappel sur le pass d'un ticket papier rattaché."
+  },
+  "scannedPaperNotClaimable": "Ticket papier déjà lié à un compte, ou clos. Lecture seule : vous ne recevrez pas d'alerte pour ce ticket.",
+  "@scannedPaperNotClaimable": {
+    "description": "Ticket papier scanné mais non rattachable."
+  },
+  "scannedIsYours": "C'est votre ticket {number} : il est déjà suivi dans l'application.",
+  "@scannedIsYours": {
+    "description": "Le QR scanné est celui du ticket déjà suivi.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "claimOpenMyTicket": "Ouvrir mon ticket",
+  "@claimOpenMyTicket": {
+    "description": "Ouvrir le suivi du ticket actif."
+  },
+  "claimDone": "Ticket ajouté : vous serez alerté à l'appel.",
+  "@claimDone": {
+    "description": "Confirmation après rattachement d'un ticket papier."
+  },
+  "claimBody": "Ce ticket papier n'est lié à aucun compte. Ajoutez-le pour suivre votre place et être alerté à l'appel, même loin du guichet.",
+  "@claimBody": {
+    "description": "Explication au-dessus du bouton de rattachement."
+  },
+  "claimButton": "Ajouter à mon compte",
+  "@claimButton": {
+    "description": "Bouton : rattacher le ticket papier au compte."
+  },
+  "claimAlreadyActive": "Vous suivez déjà le ticket {number}. Annulez-le d'abord pour ajouter celui-ci.",
+  "@claimAlreadyActive": {
+    "description": "Refus : un ticket est déjà actif.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "claimNotClaimable": "Ce ticket ne peut plus être ajouté : il est déjà lié à un compte ou n'est plus actif.",
+  "@claimNotClaimable": {
+    "description": "Refus TICKET_NOT_CLAIMABLE."
+  },
+  "claimOffline": "Pas de connexion. L'ajout au compte demande Internet ; réessayez une fois connecté.",
+  "@claimOffline": {
+    "description": "Rattachement impossible hors ligne."
+  },
+  "claimFailed": "L'ajout a échoué. Réessayez dans un instant.",
+  "@claimFailed": {
+    "description": "Échec générique du rattachement."
   }
 }

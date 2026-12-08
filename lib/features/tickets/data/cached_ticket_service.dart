@@ -182,6 +182,26 @@ final class CachedTicketService implements TicketService {
     return pending;
   }
 
+  @override
+  Future<Ticket> claimPaperTicket(String qrToken) async {
+    if (!_isOnline()) {
+      // Le serveur seul décide qu'un papier change de main : pas de
+      // rattachement « en attente », qui pourrait être refusé plus tard.
+      throw const NetworkException();
+    }
+    final existing = await _readActive();
+    if (existing != null && existing.pendingSync) {
+      // Un ticket pris hors ligne attend sa synchronisation : le serveur ne
+      // le connaît pas encore, il accepterait le papier et laisserait deux
+      // tickets au client.
+      throw TicketAlreadyActiveException(existing);
+    }
+    final claimed = await _remote.claimPaperTicket(qrToken);
+    final ticket = claimed.copyWith(issuedOnPaper: true);
+    await _writeActive(ticket);
+    return ticket;
+  }
+
   /// Rejoue la prise de ticket mise en attente.
   ///
   /// Retourne le ticket confirmé par le serveur, ou null s'il n'y avait rien

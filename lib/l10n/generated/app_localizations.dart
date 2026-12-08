@@ -2451,6 +2451,240 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Absences répétées : le retour en file n\'est plus possible. Annulez ce ticket pour en prendre un nouveau.'**
   String get absentRecoveryRefused;
+
+  /// Lien vers la réinitialisation, sur l'écran de connexion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe oublié ?'**
+  String get forgotPasswordLink;
+
+  /// Titre de l'écran de demande de réinitialisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe oublié'**
+  String get forgotPasswordTitle;
+
+  /// Explication en tête de l'écran de demande.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez l\'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.'**
+  String get forgotPasswordIntro;
+
+  /// Bouton : demander le lien de réinitialisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le lien'**
+  String get forgotPasswordSend;
+
+  /// Passer à la saisie du lien reçu par e-mail.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai reçu le lien'**
+  String get forgotPasswordHaveLink;
+
+  /// Titre de la confirmation neutre après la demande.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez vos e-mails'**
+  String get forgotPasswordSentTitle;
+
+  /// Confirmation neutre : ne dit jamais si le compte existe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si un compte existe pour {email}, un lien vient d\'y être envoyé. Il est valable 30 minutes. Pensez à vérifier vos indésirables, puis copiez le lien et collez-le ici.'**
+  String forgotPasswordSentBody(String email);
+
+  /// Revenir au formulaire de demande.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer ou changer d\'adresse'**
+  String get forgotPasswordResend;
+
+  /// Lien de retour vers l'écran de connexion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour à la connexion'**
+  String get backToLogin;
+
+  /// Titre de l'écran de réinitialisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get resetPasswordTitle;
+
+  /// Explication quand le lien doit être collé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Collez le lien reçu par e-mail, puis choisissez votre nouveau mot de passe.'**
+  String get resetPasswordIntro;
+
+  /// Explication quand le lien a été ouvert directement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez votre nouveau mot de passe.'**
+  String get resetPasswordIntroFromLink;
+
+  /// Le jeton est venu de l'adresse ouverte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien de réinitialisation reconnu'**
+  String get resetLinkDetected;
+
+  /// Champ où coller le lien de réinitialisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien reçu par e-mail'**
+  String get resetTokenLabel;
+
+  /// Bouton : coller le presse-papiers dans le champ du lien.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coller le lien'**
+  String get resetPasteLink;
+
+  /// Le texte collé ne contient pas de jeton plausible.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n\'est pas un lien de réinitialisation Tonde. Copiez le lien entier depuis l\'e-mail.'**
+  String get resetTokenInvalidFormat;
+
+  /// Champ du nouveau mot de passe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get newPasswordLabel;
+
+  /// Aide sous le champ du nouveau mot de passe.
+  ///
+  /// In fr, this message translates to:
+  /// **'8 caractères au minimum.'**
+  String get newPasswordHelper;
+
+  /// Champ de confirmation du nouveau mot de passe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer le mot de passe'**
+  String get confirmPasswordLabel;
+
+  /// Validation : confirmation différente.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux mots de passe ne correspondent pas.'**
+  String get passwordsDoNotMatch;
+
+  /// Validation : limite bcrypt du serveur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe trop long : 72 octets au maximum.'**
+  String get passwordTooLong;
+
+  /// Erreur INVALID_RESET_TOKEN.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il reste valable 30 minutes.'**
+  String get resetTokenExpired;
+
+  /// Erreur PASSWORD_NOT_SET.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte se connecte sans mot de passe (code reçu par SMS). Utilisez votre numéro de téléphone pour vous connecter.'**
+  String get resetPasswordNotSet;
+
+  /// Après un lien refusé : refaire la demande.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander un nouveau lien'**
+  String get resetRequestNewLink;
+
+  /// Bouton : valider le nouveau mot de passe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le mot de passe'**
+  String get resetPasswordSubmit;
+
+  /// Bandeau de connexion après une réinitialisation réussie.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe modifié. Connectez-vous avec le nouveau ; vos autres appareils ont été déconnectés.'**
+  String get passwordResetDone;
+
+  /// Titre du bandeau de message diffusé par l'agence.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message de l\'agence'**
+  String get agencyMessageTitle;
+
+  /// Titre du bandeau de message, avec le nom de l'agence.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message · {agency}'**
+  String agencyMessageFrom(String agency);
+
+  /// Rappel sur le pass d'un ticket papier rattaché.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket papier ajouté à votre compte. Gardez le papier : le guichet peut vous le demander.'**
+  String get paperTicketNote;
+
+  /// Ticket papier scanné mais non rattachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket papier déjà lié à un compte, ou clos. Lecture seule : vous ne recevrez pas d\'alerte pour ce ticket.'**
+  String get scannedPaperNotClaimable;
+
+  /// Le QR scanné est celui du ticket déjà suivi.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est votre ticket {number} : il est déjà suivi dans l\'application.'**
+  String scannedIsYours(String number);
+
+  /// Ouvrir le suivi du ticket actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir mon ticket'**
+  String get claimOpenMyTicket;
+
+  /// Confirmation après rattachement d'un ticket papier.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket ajouté : vous serez alerté à l\'appel.'**
+  String get claimDone;
+
+  /// Explication au-dessus du bouton de rattachement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket papier n\'est lié à aucun compte. Ajoutez-le pour suivre votre place et être alerté à l\'appel, même loin du guichet.'**
+  String get claimBody;
+
+  /// Bouton : rattacher le ticket papier au compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter à mon compte'**
+  String get claimButton;
+
+  /// Refus : un ticket est déjà actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous suivez déjà le ticket {number}. Annulez-le d\'abord pour ajouter celui-ci.'**
+  String claimAlreadyActive(String number);
+
+  /// Refus TICKET_NOT_CLAIMABLE.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket ne peut plus être ajouté : il est déjà lié à un compte ou n\'est plus actif.'**
+  String get claimNotClaimable;
+
+  /// Rattachement impossible hors ligne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion. L\'ajout au compte demande Internet ; réessayez une fois connecté.'**
+  String get claimOffline;
+
+  /// Échec générique du rattachement.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'ajout a échoué. Réessayez dans un instant.'**
+  String get claimFailed;
 }
 
 class _AppLocalizationsDelegate

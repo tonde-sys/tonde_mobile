@@ -1,3 +1,5 @@
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
+
 /// Statut d'un ticket dans la file d'attente, tel que rapporté par le backend.
 ///
 /// Le mobile n'arbitre jamais ce statut : il affiche ce que le serveur envoie.
@@ -90,6 +92,8 @@ final class QueueSnapshot {
     this.missedCount,
     this.missedLimit,
     this.cancelled = false,
+    this.agencyMessage,
+    this.agencyMessageKnown = false,
   });
 
   /// Lit un message du flux.
@@ -188,6 +192,15 @@ final class QueueSnapshot {
       cancelled: hasStatus
           ? _isCancelledWire(json['status'])
           : (previous?.cancelled ?? false),
+      // Le snapshot de connexion et le polling portent toujours la clé
+      // `agency_message` (null = aucun message). Un `queue_update` partiel ne
+      // la porte pas : le message connu reste affiché.
+      agencyMessage: json.containsKey('agency_message')
+          ? AgencyMessage.fromJson(json['agency_message'])
+          : previous?.agencyMessage,
+      agencyMessageKnown:
+          json.containsKey('agency_message') ||
+          (previous?.agencyMessageKnown ?? false),
     );
   }
 
@@ -278,6 +291,14 @@ final class QueueSnapshot {
   /// s'afficherait « Merci, passage terminé ».
   final bool cancelled;
 
+  /// Message de l'agence à la salle d'attente, s'il y en a un.
+  final AgencyMessage? agencyMessage;
+
+  /// Vrai dès que le serveur s'est prononcé sur le message de l'agence, même
+  /// pour dire « aucun ». Tant qu'il ne l'a pas fait (serveur ancien, premier
+  /// message partiel), le message gardé en cache n'est pas effacé.
+  final bool agencyMessageKnown;
+
   /// Nombre de personnes devant le client.
   int get peopleAhead => position > 1 ? position - 1 : 0;
 
@@ -311,6 +332,8 @@ final class QueueSnapshot {
     int? missedCount,
     int? missedLimit,
     bool? cancelled,
+    AgencyMessage? agencyMessage,
+    bool clearAgencyMessage = false,
   }) {
     // La fenêtre de reprise n'a de sens que pendant l'absence : tout autre
     // statut l'efface, comme l'échéance d'appel hors de l'appel.
@@ -346,6 +369,13 @@ final class QueueSnapshot {
       missedCount: missedCount ?? this.missedCount,
       missedLimit: missedLimit ?? this.missedLimit,
       cancelled: cancelled ?? this.cancelled,
+      agencyMessage: clearAgencyMessage
+          ? null
+          : (agencyMessage ?? this.agencyMessage),
+      agencyMessageKnown:
+          agencyMessageKnown ||
+          clearAgencyMessage ||
+          agencyMessage != null,
     );
   }
 

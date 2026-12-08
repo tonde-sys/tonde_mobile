@@ -26,7 +26,7 @@ final class ApiTicketLookupService implements TicketLookupService {
         // Route publique : un ticket papier se lit même sans session.
         authenticated: false,
       );
-      final ticket = ScannedTicket.fromJson(payload);
+      final ticket = ScannedTicket.fromJson(payload, qrToken: qrToken);
       if (ticket == null) {
         throw const ScannedTicketNotFound();
       }
@@ -43,7 +43,8 @@ final class ApiTicketLookupService implements TicketLookupService {
 /// Démonstration sans backend : un état plausible et stable par jeton.
 ///
 /// Même jeton, même réponse — l'écran ne « saute » pas d'un affichage à
-/// l'autre. Un jeton commençant par `expired` simule un ticket expiré.
+/// l'autre. Un jeton commençant par `expired` simule un ticket expiré, un
+/// jeton commençant par `paper` un ticket papier libre, rattachable.
 final class MockTicketLookupService implements TicketLookupService {
   const MockTicketLookupService({
     this.latency = const Duration(milliseconds: 300),
@@ -68,6 +69,9 @@ final class MockTicketLookupService implements TicketLookupService {
       etaCalculatedAt: DateTime.now(),
       serviceName: 'Retrait & dépôt',
       branchName: 'Agence Bujumbura Centre',
+      qrToken: qrToken,
+      issuedOnPaper: qrToken.startsWith('paper'),
+      claimable: qrToken.startsWith('paper'),
     );
   }
 }
