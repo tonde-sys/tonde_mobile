@@ -83,7 +83,10 @@ class TondeApp extends ConsumerWidget {
       // même plafond de police.
       builder: (context, child) => clampTextScale(
         context,
-        CallTakeoverHost(child: child ?? const SizedBox.shrink()),
+        CallTakeoverHost(
+          backButtonDispatcher: router.backButtonDispatcher,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       debugShowCheckedModeBanner: false,
     );

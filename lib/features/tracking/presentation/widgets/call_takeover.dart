@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,9 +24,21 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 /// « appelé » — pris en charge, terminé, absent ou annulé. Un client qui
 /// pourrait le masquer par mégarde risquerait justement de rater son tour.
 class CallTakeoverHost extends ConsumerWidget {
-  const CallTakeoverHost({required this.child, super.key});
+  const CallTakeoverHost({
+    required this.child,
+    this.backButtonDispatcher,
+    super.key,
+  });
 
   final Widget child;
+
+  /// Dispatcher du bouton retour du routeur de l'application.
+  ///
+  /// L'hôte vit au-dessus du routeur : sans ce lien, le bouton retour Android
+  /// dépilerait la page cachée sous l'écran d'appel — ou fermerait
+  /// l'application depuis l'accueil — pendant que le client cherche son
+  /// guichet. Null dans les tests qui n'ont pas de routeur.
+  final BackButtonDispatcher? backButtonDispatcher;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,6 +69,7 @@ class CallTakeoverHost extends ConsumerWidget {
               : CallTakeover(
                   key: const ValueKey('call-takeover'),
                   snapshot: snapshot,
+                  backButtonDispatcher: backButtonDispatcher,
                 ),
         ),
       ],
@@ -88,21 +102,52 @@ class CallTakeoverHost extends ConsumerWidget {
 /// guichet, QR prêt à être scanné, et le temps restant pour se présenter
 /// quand le serveur l'a donné.
 class CallTakeover extends StatefulWidget {
-  const CallTakeover({required this.snapshot, super.key});
+  const CallTakeover({
+    required this.snapshot,
+    this.backButtonDispatcher,
+    super.key,
+  });
 
   final QueueSnapshot snapshot;
+
+  /// Voir [CallTakeoverHost.backButtonDispatcher].
+  final BackButtonDispatcher? backButtonDispatcher;
 
   @override
   State<CallTakeover> createState() => _CallTakeoverState();
 }
 
 class _CallTakeoverState extends State<CallTakeover> {
+  ChildBackButtonDispatcher? _back;
+
   @override
   void initState() {
     super.initState();
+    // Écran non dissipable (D-b) : le bouton retour est absorbé tant qu'il est
+    // affiché. Le dispatcher enfant prend la priorité sur celui du routeur, qui
+    // ne voit donc jamais l'appui ; il la rend à la fermeture.
+    final parent = widget.backButtonDispatcher;
+    if (parent != null) {
+      _back = parent.createChildBackButtonDispatcher()
+        ..addCallback(_absorbBack)
+        ..takePriority();
+    }
     // Une vibration franche à l'apparition : le téléphone est souvent dans
     // une poche ou un sac, le son peut être coupé.
     unawaited(HapticFeedback.heavyImpact());
+  }
+
+  @override
+  void dispose() {
+    // Retirer le dernier rappel fait aussi oublier l'enfant par son parent.
+    _back?.removeCallback(_absorbBack);
+    super.dispose();
+  }
+
+  Future<bool> _absorbBack() {
+    // Un petit rappel physique plutôt qu'un retour silencieusement ignoré.
+    unawaited(HapticFeedback.selectionClick());
+    return SynchronousFuture<bool>(true);
   }
 
   @override
