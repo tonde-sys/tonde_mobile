@@ -6,8 +6,10 @@ import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/tickets/data/ticket_codec.dart';
+import 'package:tonde/features/tickets/data/visit_history_repository.dart';
 import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
+import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/domain/ticket_service.dart';
 
 /// Vrai quand l'échec vient du transport : le serveur n'a pas répondu.
@@ -107,6 +109,9 @@ final class CachedTicketService implements TicketService {
             'ticket': ticketToJson(cached),
             'closed_at': DateTime.now().toUtc().toIso8601String(),
           });
+          // Et il entre dans « Mes passages », sur le téléphone, tout de
+          // suite : le journal ne dépend pas d'un aller-retour serveur.
+          await VisitHistoryRepository.record(_cache, cached);
         }
         await _cache.write(activeKey, null);
         return null;
@@ -290,6 +295,16 @@ final class CachedTicketService implements TicketService {
         // Le serveur reconciliera à la prochaine ouverture de session.
       }
     }
+    final cancelled = await _readActive();
+    if (cancelled != null && !cancelled.pendingSync) {
+      await VisitHistoryRepository.record(
+        _cache,
+        cancelled.copyWith(
+          status: TicketStatus.cancelled,
+          doneAt: DateTime.now(),
+        ),
+      );
+    }
     await _cache.write(activeKey, null);
     await _cache.write(pendingKey, null);
     await _cache.write(lastClosedKey, null);
@@ -362,6 +377,12 @@ final class CachedTicketService implements TicketService {
       calledAt: remote.calledAt ?? local.calledAt,
       servedAt: remote.servedAt ?? local.servedAt,
       doneAt: remote.doneAt ?? local.doneAt,
+      // Droit de reprise reçu en direct (`ticket_absent`) : un serveur qui ne
+      // le renvoie pas encore ne doit pas l'effacer tant que l'absence dure.
+      recoveryAllowed:
+          remote.recoveryAllowed ??
+          (remote.status == local.status ? local.recoveryAllowed : null),
+      missedLimit: remote.missedLimit > 0 ? null : local.missedLimit,
     );
   }
 

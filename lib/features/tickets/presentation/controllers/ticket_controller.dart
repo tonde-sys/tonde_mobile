@@ -78,11 +78,15 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
   /// Dernière copie enregistrée localement, pour n'écrire que les changements.
   Ticket? _remembered;
 
+  /// Dernier nouveau numéro annoncé par le flux (transfert), déjà relu.
+  String? _renumberedTo;
+
   @override
   Future<Ticket?> build() async {
     final generation = ++_generation;
     _watched = null;
     _remembered = null;
+    _renumberedTo = null;
 
     // Dès que le réseau revient, on rejoue la prise de ticket mise en attente
     // hors ligne. L'écoute vit et se coupe avec le provider.
@@ -217,13 +221,25 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
       if (snapshot == null) {
         return;
       }
-      final status = _statusOf(snapshot.status);
+      final status = _statusOf(snapshot);
       // L'écoute d'un ancien ticket peut survivre à un changement de ticket :
       // on ne met à jour que celui qui est réellement courant.
       final current = state.value;
       if (current == null ||
           current.number != ticket.number ||
           current.isClosed) {
+        return;
+      }
+      // Le serveur annonce un autre numéro pour CE ticket : il a été
+      // transféré vers un autre service. Le flux ne porte ni le nouveau
+      // service ni le nouveau QR ; on relit le ticket complet, une seule fois
+      // par numéro annoncé, et le pass bascule sur le nouveau numéro.
+      final announced = snapshot.ticketNumber;
+      if (announced.isNotEmpty && announced != current.number) {
+        if (_renumberedTo != announced) {
+          _renumberedTo = announced;
+          unawaited(refreshFromServer());
+        }
         return;
       }
       final live = _withLive(_remembered ?? current, snapshot);
@@ -250,6 +266,10 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
       calledAt: snapshot.calledAt,
       servedAt: snapshot.servedAt,
       doneAt: snapshot.doneAt,
+      recoveryExpiresAt: snapshot.recoveryExpiresAt,
+      recoveryAllowed: snapshot.recoveryAllowed,
+      missedCount: snapshot.missedCount,
+      missedLimit: snapshot.missedLimit,
     );
   }
 
@@ -276,15 +296,18 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
 
   /// Traduit un statut du flux vers le statut persistant.
   ///
-  /// [QueueStatus.done] couvre à la fois « service rendu » et « annulé » : le
-  /// flux ne distingue pas les deux, et le prochain `GET /tickets/active`
-  /// tranchera. Les deux ferment le ticket, ce qui est le seul effet attendu.
-  TicketStatus _statusOf(QueueStatus status) => switch (status) {
+  /// [QueueStatus.done] couvre à la fois « service rendu » et « annulé » ;
+  /// [QueueSnapshot.cancelled] les départage quand le serveur l'a dit.
+  TicketStatus _statusOf(QueueSnapshot snapshot) => switch (snapshot.status) {
     QueueStatus.waiting => TicketStatus.waiting,
     QueueStatus.called => TicketStatus.called,
     QueueStatus.inService => TicketStatus.serving,
     QueueStatus.absent => TicketStatus.absent,
-    QueueStatus.done => TicketStatus.done,
+    // Une relecture complète distingue l'annulation du service rendu : le
+    // client ne doit pas lire « Merci » pour un ticket que le système a
+    // annulé.
+    QueueStatus.done =>
+      snapshot.cancelled ? TicketStatus.cancelled : TicketStatus.done,
   };
 
   Future<void> takeTicket({

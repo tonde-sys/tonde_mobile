@@ -198,3 +198,17 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
 - Livraison : la session n'ayant pas les droits d'écriture sur `tonde-backend` (403), le patch a été appliqué par le mainteneur (`git am`) et poussé sur `main` le 2026-12-08 — commit `9af4d39`, CI backend verte (run 48052022821). Le fichier du patch reste dans `docs/backend-patches/` comme trace.
 - Date : 2026-12-08. Approbateur : porteur produit.
 
+
+### Lot UX-D7 : « Mes passages », absence lisible, transferts et annulations système
+
+- Contexte : derniers points ouverts de l'audit (`docs/UX-DESIGN.md` §2 étapes 6 et 8, §5, décision D-d). Le porteur produit applique lui-même les correctifs backend (`git am`), la session n'ayant pas les droits d'écriture sur `tonde-backend`.
+- Décision backend (patch `docs/backend-patches/0002-historique-reprise-expiration.patch`, sur `9af4d39` ; 5 nouveaux tests, suite complète : 853 réussis, seuls échouent les 6 tests du limiteur QAPE qui exigent un vrai Redis) :
+  - `GET /tickets/history` remplit les noms d'organisation, d'agence et de service en **une** requête pour toute la page (pas de N+1) ;
+  - `TicketResponse.recovery_allowed` (ticket ABSENT seulement) et `missed_limit` ; mêmes valeurs dans le snapshot WebSocket (avec `recovery_expires_at`, `missed_count`) et dans `ticket_absent` ;
+  - `ticket_expired` ajouté aux événements personnels : publié depuis longtemps, il n'était jamais routé vers le client.
+- Décision mobile :
+  - **D-d tranchée : historique dans l'onglet Tickets.** `VisitHistoryRepository` (`ticket.history`, 50 passages) : journal local écrit à la clôture constatée et à l'annulation, fusionné avec `/tickets/history` (le serveur fait foi sur le statut et les heures, la copie locale comble les noms). Affiché sous l'invitation à prendre un ticket : numéro, service, agence, date, attente réelle, moyenne si au moins deux passages servis datés.
+  - **Absence** : `AbsentRecoveryNotice` (accueil et pass) — heure limite, temps restant à la seconde, « dernière chance » quand une absence de plus atteindrait le plafond, et retour refusé si le serveur le dit (le bouton « Reprendre » disparaît, l'annulation reste). Rien n'est déduit côté mobile : sans `recovery_allowed` / `missed_limit` (serveur antérieur), seul l'ancien message s'affiche.
+  - **Transfert, annulation système, priorité** : `ticket_transferred`, `ticket_expired`, `priority_updated` déclenchent une relecture immédiate du ticket. Un numéro différent annoncé pour le même ticket relit le ticket actif (une fois par numéro) : le pass bascule sur le nouveau numéro et le nouveau service. `QueueSnapshot.cancelled` distingue une annulation d'un service rendu — un ticket annulé par le système ne s'affiche plus « Merci ».
+- Tests : `test/features/tickets/visit_history_test.dart`, `test/features/tickets/absence_recovery_test.dart`.
+- Date : 2026-12-08. Approbateur : porteur produit (délégation explicite).

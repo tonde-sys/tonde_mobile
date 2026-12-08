@@ -85,6 +85,11 @@ final class QueueSnapshot {
     this.calledAt,
     this.servedAt,
     this.doneAt,
+    this.recoveryExpiresAt,
+    this.recoveryAllowed,
+    this.missedCount,
+    this.missedLimit,
+    this.cancelled = false,
   });
 
   /// Lit un message du flux.
@@ -131,6 +136,11 @@ final class QueueSnapshot {
     // ticket reste appelé ; tout autre statut l'efface.
     final stillCalled = status == QueueStatus.called;
     final serverDeadline = _asDate(json['present_before']);
+    // Fenêtre et droit de reprise : seulement pendant l'absence. Ils viennent
+    // de `ticket_absent` en direct ou du snapshot de reconnexion ; un message
+    // partiel garde les valeurs connues tant que le ticket reste absent.
+    final stillAbsent = status == QueueStatus.absent;
+    final rawAllowed = json['recovery_allowed'];
     return QueueSnapshot(
       ticketNumber: (json['ticket_number'] ?? json['number'] ?? '').toString(),
       // La position 0 est une information, pas une absence : le backend la
@@ -166,8 +176,28 @@ final class QueueSnapshot {
       calledAt: _asDate(json['called_at']) ?? previous?.calledAt,
       servedAt: _asDate(json['served_at']) ?? previous?.servedAt,
       doneAt: _asDate(json['done_at']) ?? previous?.doneAt,
+      recoveryExpiresAt: stillAbsent
+          ? (_asDate(json['recovery_expires_at']) ??
+                previous?.recoveryExpiresAt)
+          : null,
+      recoveryAllowed: stillAbsent
+          ? (rawAllowed is bool ? rawAllowed : previous?.recoveryAllowed)
+          : null,
+      missedCount: _asInt(json['missed_count']) ?? previous?.missedCount,
+      missedLimit: _asInt(json['missed_limit']) ?? previous?.missedLimit,
+      cancelled: hasStatus
+          ? _isCancelledWire(json['status'])
+          : (previous?.cancelled ?? false),
     );
   }
+
+  /// Statuts serveur qui ferment le ticket SANS service rendu.
+  static bool _isCancelledWire(Object? raw) => switch (raw
+      ?.toString()
+      .toLowerCase()) {
+    'cancelled' || 'canceled' || 'expired' => true,
+    _ => false,
+  };
 
   final String ticketNumber;
 
@@ -231,6 +261,23 @@ final class QueueSnapshot {
   final DateTime? servedAt;
   final DateTime? doneAt;
 
+  /// Fin de la fenêtre de reprise d'un ticket absent (serveur).
+  final DateTime? recoveryExpiresAt;
+
+  /// Le serveur autorise-t-il le retour en file ? Null s'il ne le dit pas.
+  final bool? recoveryAllowed;
+
+  /// Absences enregistrées, et plafond du serveur, quand ils sont transmis.
+  final int? missedCount;
+  final int? missedLimit;
+
+  /// Vrai quand [QueueStatus.done] veut dire « annulé », pas « servi ».
+  ///
+  /// [QueueStatus] regroupe les deux fins ; sans cette nuance, un ticket
+  /// annulé par le système (fenêtre de reprise écoulée, agence fermée)
+  /// s'afficherait « Merci, passage terminé ».
+  final bool cancelled;
+
   /// Nombre de personnes devant le client.
   int get peopleAhead => position > 1 ? position - 1 : 0;
 
@@ -259,7 +306,15 @@ final class QueueSnapshot {
     DateTime? calledAt,
     DateTime? servedAt,
     DateTime? doneAt,
+    DateTime? recoveryExpiresAt,
+    bool? recoveryAllowed,
+    int? missedCount,
+    int? missedLimit,
+    bool? cancelled,
   }) {
+    // La fenêtre de reprise n'a de sens que pendant l'absence : tout autre
+    // statut l'efface, comme l'échéance d'appel hors de l'appel.
+    final absent = (status ?? this.status) == QueueStatus.absent;
     return QueueSnapshot(
       ticketNumber: ticketNumber,
       position: position ?? this.position,
@@ -282,6 +337,15 @@ final class QueueSnapshot {
       calledAt: calledAt ?? this.calledAt,
       servedAt: servedAt ?? this.servedAt,
       doneAt: doneAt ?? this.doneAt,
+      recoveryExpiresAt: absent
+          ? (recoveryExpiresAt ?? this.recoveryExpiresAt)
+          : null,
+      recoveryAllowed: absent
+          ? (recoveryAllowed ?? this.recoveryAllowed)
+          : null,
+      missedCount: missedCount ?? this.missedCount,
+      missedLimit: missedLimit ?? this.missedLimit,
+      cancelled: cancelled ?? this.cancelled,
     );
   }
 

@@ -20,6 +20,7 @@ import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/cancel_ticket_dialog.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
+import 'package:tonde/features/tickets/presentation/widgets/absent_recovery_notice.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass_card.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -97,9 +98,9 @@ class HomeTab extends ConsumerWidget {
                           // Un client absent doit savoir jusqu'à quand il peut
                           // revenir : sans cette échéance, il découvre le refus
                           // au moment où il appuie sur « Reprendre ».
-                          if (ticket.canResume) ...[
+                          if (ticket.canResume || ticket.recoveryRefused) ...[
                             const SizedBox(height: 8),
-                            _AbsentNotice(ticket: ticket),
+                            AbsentRecoveryNotice(ticket: ticket),
                           ],
                           const SizedBox(height: 6),
                           // Un ticket clos ne bloque plus : c'est la bannière
@@ -340,53 +341,6 @@ class _HeroBannerState extends ConsumerState<_HeroBanner> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Rappel de la fenêtre de reprise d'un ticket absent.
-class _AbsentNotice extends StatelessWidget {
-  const _AbsentNotice({required this.ticket});
-
-  final Ticket ticket;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final deadline = ticket.recoveryExpiresAt;
-    // L'échéance arrive en UTC : sans conversion, un client de Bujumbura
-    // lirait une heure décalée de deux heures et se présenterait trop tard.
-    final text = deadline == null
-        ? l10n.trackingStatusAbsent
-        : l10n.ticketAbsentNote(
-            MaterialLocalizations.of(
-              context,
-            ).formatTimeOfDay(TimeOfDay.fromDateTime(deadline.toLocal())),
-          );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.errorContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.error.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.person_off_outlined, size: 18, color: scheme.error),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: scheme.onErrorContainer,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

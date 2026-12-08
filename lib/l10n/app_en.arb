@@ -551,5 +551,33 @@
   "closureAtCounter": "{minutes} min at the counter",
   "@closureAtCounter": {
     "description": "After-visit summary: actual service time at the counter."
+  },
+  "historyTitle": "My visits",
+  "@historyTitle": {
+    "description": "Title of the finished tickets log (Tickets tab)."
+  },
+  "historyAverageWait": "Average wait: {minutes} min",
+  "@historyAverageWait": {
+    "description": "Visit log: actual average wait over served visits."
+  },
+  "historyServed": "Served",
+  "@historyServed": {
+    "description": "Visit log: served ticket, duration unknown."
+  },
+  "historyCancelled": "Cancelled",
+  "@historyCancelled": {
+    "description": "Visit log: cancelled or expired ticket."
+  },
+  "absentTimeLeft": "{remaining} left to get back in line",
+  "@absentTimeLeft": {
+    "description": "Absence: time left in the recovery window, to the second."
+  },
+  "absentLastChance": "Last chance: missing your turn again will cancel your ticket.",
+  "@absentLastChance": {
+    "description": "Absence: another absence would close the ticket."
+  },
+  "absentRecoveryRefused": "Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.",
+  "@absentRecoveryRefused": {
+    "description": "Absence: the server refuses rejoining the queue (limit reached)."
   }
 }

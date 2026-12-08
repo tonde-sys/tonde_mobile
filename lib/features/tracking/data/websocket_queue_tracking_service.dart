@@ -143,6 +143,10 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
       DateTime? calledAt,
       DateTime? servedAt,
       DateTime? doneAt,
+      DateTime? recoveryExpiresAt,
+      bool? recoveryAllowed,
+      int? missedCount,
+      int? missedLimit,
     }) {
       final previous = last;
       final base =
@@ -173,15 +177,24 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
               : (base.calledAt ?? calledAt),
           servedAt: servedAt,
           doneAt: doneAt,
+          recoveryExpiresAt: recoveryExpiresAt,
+          recoveryAllowed: recoveryAllowed,
+          missedCount: missedCount,
+          missedLimit: missedLimit,
+          // Les événements en direct ne signalent jamais une annulation :
+          // celle-ci n'arrive que par une relecture complète.
+          cancelled: false,
         ),
         QueueFeedSource.live,
       );
     }
 
-    Future<void> pollOnce() async {
+    Future<void> pollOnce({
+      QueueFeedSource source = QueueFeedSource.polling,
+    }) async {
       try {
         final json = await _poll(ticket);
-        emitFrom(json, QueueFeedSource.polling);
+        emitFrom(json, source);
       } on Object {
         // Un échec de polling ne doit pas vider l'écran : on réémet la dernière
         // position connue en signalant qu'elle vient du mode secours.
@@ -279,7 +292,25 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
             );
           }
         case 'ticket_absent':
-          emitStatus(QueueStatus.absent);
+          // L'événement dit tout ce que le client doit savoir pour agir :
+          // jusqu'à quand revenir, et s'il en a encore le droit.
+          final allowed = decoded['recovery_allowed'];
+          emitStatus(
+            QueueStatus.absent,
+            recoveryExpiresAt: parseServerDate(decoded['recovery_expires_at']),
+            recoveryAllowed: allowed is bool ? allowed : null,
+            missedCount: _asInt(decoded['missed_count']),
+            missedLimit: _asInt(decoded['missed_limit']),
+          );
+        case 'ticket_transferred':
+        case 'ticket_expired':
+        case 'priority_updated':
+          // Le ticket a changé de file, de numéro, de priorité, ou a été
+          // annulé par le système : l'événement n'en donne qu'une partie.
+          // On relit l'état complet tout de suite plutôt que d'attendre le
+          // prochain cycle — le client voit son nouveau numéro ou la
+          // clôture dans la seconde.
+          unawaited(pollOnce(source: QueueFeedSource.live));
         case 'ticket_done':
           // Le serveur joint les horodatages du passage ; à défaut, la
           // réception en direct date la fin du service.

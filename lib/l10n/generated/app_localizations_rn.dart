@@ -1323,4 +1323,31 @@ class AppLocalizationsRn extends AppLocalizations {
   String closureAtCounter(int minutes) {
     return 'Iminota $minutes ku idirishya';
   }
+
+  @override
+  String get historyTitle => 'Ingendo zanje';
+
+  @override
+  String historyAverageWait(int minutes) {
+    return 'Ugutegereza kwa misi yose: iminota $minutes';
+  }
+
+  @override
+  String get historyServed => 'Wakiriwe';
+
+  @override
+  String get historyCancelled => 'Yahagaritswe';
+
+  @override
+  String absentTimeLeft(String remaining) {
+    return 'Hasigaye $remaining ngo usubire ku murongo';
+  }
+
+  @override
+  String get absentLastChance =>
+      'Ubwa nyuma: nimba utabonetse kandi, itike yawe izohagarikwa.';
+
+  @override
+  String get absentRecoveryRefused =>
+      'Ntiwabonetse incuro nyinshi: ntushobora gusubira ku murongo. Hagarika iyi tike ufate iyindi.';
 }

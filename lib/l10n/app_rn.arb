@@ -551,5 +551,33 @@
   "closureAtCounter": "Iminota {minutes} ku idirishya",
   "@closureAtCounter": {
     "description": "Bilan après passage : durée réelle du service au guichet."
+  },
+  "historyTitle": "Ingendo zanje",
+  "@historyTitle": {
+    "description": "Titre du journal des tickets terminés (onglet Tickets)."
+  },
+  "historyAverageWait": "Ugutegereza kwa misi yose: iminota {minutes}",
+  "@historyAverageWait": {
+    "description": "Journal des passages : attente moyenne réelle sur les passages servis."
+  },
+  "historyServed": "Wakiriwe",
+  "@historyServed": {
+    "description": "Journal des passages : ticket servi, sans durée connue."
+  },
+  "historyCancelled": "Yahagaritswe",
+  "@historyCancelled": {
+    "description": "Journal des passages : ticket annulé ou expiré."
+  },
+  "absentTimeLeft": "Hasigaye {remaining} ngo usubire ku murongo",
+  "@absentTimeLeft": {
+    "description": "Absence : temps restant de la fenêtre de reprise, à la seconde."
+  },
+  "absentLastChance": "Ubwa nyuma: nimba utabonetse kandi, itike yawe izohagarikwa.",
+  "@absentLastChance": {
+    "description": "Absence : une nouvelle absence clôturerait le ticket."
+  },
+  "absentRecoveryRefused": "Ntiwabonetse incuro nyinshi: ntushobora gusubira ku murongo. Hagarika iyi tike ufate iyindi.",
+  "@absentRecoveryRefused": {
+    "description": "Absence : le serveur refuse le retour en file (plafond atteint)."
   }
 }

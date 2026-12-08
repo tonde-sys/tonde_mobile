@@ -355,7 +355,7 @@ principalement de l'affichage, pas du contrat.
 | D-a | Slide onboarding « Scannez-le » | (1) retirer · (2) reformuler « bientôt » · (3) construire le scan (contrat backend absent) | **(2)** : honnête, zéro dépendance | **Tranchée : (3) construire le scan** — constat contractuel ci-dessous |
 | D-b | Takeover d'appel plein écran | (1) overlay non dissipable · (2) améliorer le bandeau seul | **(1)** : le moment critique mérite l'exception | **Tranchée : (1) takeover plein écran** (lot D3) |
 | D-c | Police Inter | (1) bundler · (2) assumer Roboto | (2) pour l'instant — zéro poids ajout, retirer le leurre | À trancher |
-| D-d | Historique de tickets | (1) écran derrière l'onglet Tickets · (2) différer | (1) après confirmation du contrat `GET /tickets/history` | À trancher (contrat existe, cf. §5) |
+| D-d | Historique de tickets | (1) écran derrière l'onglet Tickets · (2) différer | (1) après confirmation du contrat `GET /tickets/history` | **Tranchée : (1)** — « Mes passages », lot D7 |
 | D-e | Raccourci dernière agence sur l'accueil | (1) oui · (2) non | (1) : objectif « 3 taps » de `PRODUCT_CONTEXT.md` | À trancher |
 | D-f | Feedback post-service | (1) déclencher à `ticket_done` · (2) laisser dans Assistance | (1) : le formulaire existe déjà | À trancher |
 | D-g | « Mot de passe oublié » | (1) attendre contrat OTP/reset · (2) rien | (2) tant que le backend ne confirme pas l'endpoint | À trancher |
@@ -497,6 +497,22 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   - **Connexion / inscription** : en-tête aux couleurs TONDE (dégradé de
     l'accueil, logo, slogan) ; erreur dans un bandeau avec icône, annoncé au
     lecteur d'écran.
+- **D7 — livré (2026-12-08).** Décision D-d : (1) historique.
+  - **« Mes passages »** dans l'onglet Tickets : journal enregistré sur le
+    téléphone (clôture, annulation) et complété par `GET /tickets/history`.
+    Chaque passage : numéro, service, agence, date, attente réelle ; en tête,
+    l'attente moyenne quand deux passages servis au moins sont datés.
+  - **Absence (étape 6)** : le temps restant pour revenir défile à la seconde
+    sous l'heure limite ; « Dernière chance » quand une nouvelle absence
+    annulerait le ticket ; retour refusé expliqué, bouton « Reprendre » retiré.
+  - **Contrat sous-exploité (§5)** : `ticket_transferred`, `ticket_expired` et
+    `priority_updated` relisent le ticket aussitôt ; un transfert fait glisser
+    le pass sur le nouveau numéro. Une annulation système n'est plus présentée
+    comme un passage servi. `broadcast_message` reste sans usage : aucune
+    route backend ne le publie.
+  - Backend : `docs/backend-patches/0002-historique-reprise-expiration.patch`
+    (noms dans l'historique, `recovery_allowed` / `missed_limit`, routage de
+    `ticket_expired`).
 
 ### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
 

@@ -1321,4 +1321,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String closureAtCounter(int minutes) {
     return '$minutes min at the counter';
   }
+
+  @override
+  String get historyTitle => 'My visits';
+
+  @override
+  String historyAverageWait(int minutes) {
+    return 'Average wait: $minutes min';
+  }
+
+  @override
+  String get historyServed => 'Served';
+
+  @override
+  String get historyCancelled => 'Cancelled';
+
+  @override
+  String absentTimeLeft(String remaining) {
+    return '$remaining left to get back in line';
+  }
+
+  @override
+  String get absentLastChance =>
+      'Last chance: missing your turn again will cancel your ticket.';
+
+  @override
+  String get absentRecoveryRefused =>
+      'Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.';
 }

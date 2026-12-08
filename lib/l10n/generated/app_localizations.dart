@@ -2409,6 +2409,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{minutes} min au guichet'**
   String closureAtCounter(int minutes);
+
+  /// Titre du journal des tickets terminés (onglet Tickets).
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes passages'**
+  String get historyTitle;
+
+  /// Journal des passages : attente moyenne réelle sur les passages servis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attente moyenne : {minutes} min'**
+  String historyAverageWait(int minutes);
+
+  /// Journal des passages : ticket servi, sans durée connue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Servi'**
+  String get historyServed;
+
+  /// Journal des passages : ticket annulé ou expiré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulé'**
+  String get historyCancelled;
+
+  /// Absence : temps restant de la fenêtre de reprise, à la seconde.
+  ///
+  /// In fr, this message translates to:
+  /// **'Encore {remaining} pour reprendre votre place'**
+  String absentTimeLeft(String remaining);
+
+  /// Absence : une nouvelle absence clôturerait le ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière chance : une nouvelle absence annulera votre ticket.'**
+  String get absentLastChance;
+
+  /// Absence : le serveur refuse le retour en file (plafond atteint).
+  ///
+  /// In fr, this message translates to:
+  /// **'Absences répétées : le retour en file n\'est plus possible. Annulez ce ticket pour en prendre un nouveau.'**
+  String get absentRecoveryRefused;
 }
 
 class _AppLocalizationsDelegate

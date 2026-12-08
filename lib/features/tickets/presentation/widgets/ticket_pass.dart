@@ -11,6 +11,7 @@ import 'package:tonde/features/tickets/presentation/cancel_ticket_dialog.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
+import 'package:tonde/features/tickets/presentation/widgets/absent_recovery_notice.dart';
 import 'package:tonde/features/tickets/presentation/widgets/qr_fullscreen.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
@@ -325,6 +326,12 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                     ),
                   ],
                   const SizedBox(height: 16),
+                  // L'absence se lit avant le bouton : jusqu'à quand revenir,
+                  // dernière chance, ou retour refusé par le serveur.
+                  if (ticket.canResume || ticket.recoveryRefused) ...[
+                    AbsentRecoveryNotice(ticket: ticket),
+                    const SizedBox(height: 10),
+                  ],
                   if (ticket.canResume) ...[
                     FilledButton.icon(
                       onPressed: _resuming ? null : _resume,

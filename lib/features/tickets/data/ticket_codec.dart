@@ -25,6 +25,8 @@ Map<String, Object?> ticketToJson(Ticket ticket) {
     'totalInQueue': ticket.totalInQueue,
     'recoveryExpiresAt': ticket.recoveryExpiresAt?.toIso8601String(),
     'missedCount': ticket.missedCount,
+    'recoveryAllowed': ticket.recoveryAllowed,
+    'missedLimit': ticket.missedLimit,
     'queueDegraded': ticket.queueDegraded,
     'issuedAt': ticket.issuedAt?.toIso8601String(),
     'calledAt': ticket.calledAt?.toIso8601String(),
@@ -63,6 +65,10 @@ Ticket? ticketFromJson(Object? document) {
     totalInQueue: _asNullableInt(document['totalInQueue']),
     recoveryExpiresAt: _asDate(document['recoveryExpiresAt']),
     missedCount: _asInt(document['missedCount']),
+    recoveryAllowed: document['recoveryAllowed'] is bool
+        ? document['recoveryAllowed'] as bool
+        : null,
+    missedLimit: _asInt(document['missedLimit']),
     queueDegraded: document['queueDegraded'] == true,
     issuedAt: _asDate(document['issuedAt']),
     calledAt: _asDate(document['calledAt']),

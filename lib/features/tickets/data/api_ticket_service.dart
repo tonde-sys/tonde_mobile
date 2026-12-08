@@ -175,6 +175,10 @@ Ticket? ticketFromBackend(Object? document) {
     totalInQueue: _asNullableInt(document['total_in_queue']),
     recoveryExpiresAt: _asDate(document['recovery_expires_at']),
     missedCount: _asInt(document['missed_count']),
+    recoveryAllowed: document['recovery_allowed'] is bool
+        ? document['recovery_allowed'] as bool
+        : null,
+    missedLimit: _asInt(document['missed_limit']),
     queueDegraded: document['queue_degraded'] == true,
     issuedAt: _asDate(document['created_at']),
     // Horodatages du cycle de vie : de quoi résumer le passage (« 23 min

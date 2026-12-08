@@ -1299,5 +1299,43 @@
         "type": "int"
       }
     }
+  },
+  "historyTitle": "Mes passages",
+  "@historyTitle": {
+    "description": "Titre du journal des tickets terminés (onglet Tickets)."
+  },
+  "historyAverageWait": "Attente moyenne : {minutes} min",
+  "@historyAverageWait": {
+    "description": "Journal des passages : attente moyenne réelle sur les passages servis.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "historyServed": "Servi",
+  "@historyServed": {
+    "description": "Journal des passages : ticket servi, sans durée connue."
+  },
+  "historyCancelled": "Annulé",
+  "@historyCancelled": {
+    "description": "Journal des passages : ticket annulé ou expiré."
+  },
+  "absentTimeLeft": "Encore {remaining} pour reprendre votre place",
+  "@absentTimeLeft": {
+    "description": "Absence : temps restant de la fenêtre de reprise, à la seconde.",
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "absentLastChance": "Dernière chance : une nouvelle absence annulera votre ticket.",
+  "@absentLastChance": {
+    "description": "Absence : une nouvelle absence clôturerait le ticket."
+  },
+  "absentRecoveryRefused": "Absences répétées : le retour en file n'est plus possible. Annulez ce ticket pour en prendre un nouveau.",
+  "@absentRecoveryRefused": {
+    "description": "Absence : le serveur refuse le retour en file (plafond atteint)."
   }
 }

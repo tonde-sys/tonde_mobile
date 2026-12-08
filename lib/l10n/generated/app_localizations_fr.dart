@@ -1333,4 +1333,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String closureAtCounter(int minutes) {
     return '$minutes min au guichet';
   }
+
+  @override
+  String get historyTitle => 'Mes passages';
+
+  @override
+  String historyAverageWait(int minutes) {
+    return 'Attente moyenne : $minutes min';
+  }
+
+  @override
+  String get historyServed => 'Servi';
+
+  @override
+  String get historyCancelled => 'Annulé';
+
+  @override
+  String absentTimeLeft(String remaining) {
+    return 'Encore $remaining pour reprendre votre place';
+  }
+
+  @override
+  String get absentLastChance =>
+      'Dernière chance : une nouvelle absence annulera votre ticket.';
+
+  @override
+  String get absentRecoveryRefused =>
+      'Absences répétées : le retour en file n\'est plus possible. Annulez ce ticket pour en prendre un nouveau.';
 }
