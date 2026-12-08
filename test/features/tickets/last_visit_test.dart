@@ -151,6 +151,7 @@ void main() {
       );
 
       await tester.ensureVisible(inHome(find.text('Same as last time')));
+      await tester.pumpAndSettle();
       await tester.tap(inHome(find.text('Same as last time')));
       await tester.pumpAndSettle();
 
