@@ -675,10 +675,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('T-9999'), findsOneWidget);
-      expect(find.text('Waiting'), findsOneWidget);
+      expect(find.text('WAITING'), findsOneWidget);
       expect(find.text('T-9997'), findsOneWidget);
       expect(find.text('Guichet 3'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
+      // C'est l'ecran de detail : ni marque TONDE, ni bouton vers lui-meme,
+      // mais une fleche de retour.
+      expect(find.text('TONDE'), findsNothing);
+      expect(find.text('View details'), findsNothing);
+      expect(find.byType(BackButtonIcon), findsOneWidget);
     });
 
     testWidgets('sans prévision fiable, annonce l’attente au lieu de 0 min', (

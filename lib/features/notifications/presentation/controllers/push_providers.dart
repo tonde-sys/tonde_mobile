@@ -89,8 +89,11 @@ Future<void> _open(Ref ref, PushTap tap) async {
 
   // Le ticket a pu être pris depuis un autre appareil, ou le cache est en
   // retard sur le serveur : on redemande avant de décider.
-  ref.invalidate(activeTicketProvider);
-  final refreshed = await ref.read(activeTicketProvider.future);
+  // Lecture locale d'abord ne suffit pas ici : il faut la réponse serveur
+  // avant de choisir l'écran.
+  final refreshed = await ref
+      .read(activeTicketProvider.notifier)
+      .refreshFromServer();
   if (refreshed != null && refreshed.id == tap.ticketId) {
     router.go(AppRoutes.queueTracking);
   } else {

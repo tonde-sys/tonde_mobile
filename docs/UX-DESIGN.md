@@ -421,7 +421,27 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   Android agit sur la page dessous ; l'écran reste affiché. Tests :
   `test/features/tracking/call_takeover_test.dart` + extensions de
   `queue_tracking_test.dart`.
-- **D1, D2, D4 → D6** : non démarrés.
+- **D2a — livré (2026-12-06), demande produit** : l'écran « Détails du ticket »
+  est remplacé par le pass (variante `details` de `TicketPass` : flèche de retour
+  sans marque, pas de bouton « Voir les détails », numéro appelé, guichets en
+  pause, heure de mise à jour, tirer pour rafraîchir). Fonctionnement **local
+  d'abord** : le ticket s'affiche depuis le téléphone sans attendre le réseau,
+  le serveur confirme en arrière-plan, et le flux en direct est persisté
+  localement. Détails et justification : `docs/DECISIONS.md`, « Lot UX-D2a ».
+- **D1, D2 (reste : ETA « vers HH:mm », QR plein écran), D4 → D6** : non démarrés.
+
+### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
+
+1. **Compte à rebours de présentation après redémarrage (D3).** Le snapshot de
+   connexion WebSocket (`get_ws_snapshot`) ne transporte pas l'échéance
+   d'absence : relancée pendant l'appel, l'application affiche l'écran d'appel
+   sans compte à rebours. Correctif proposé côté backend : exposer
+   `present_before` (ou `called_at` + `timeout_seconds`) dans `get_ws_snapshot`
+   et dans `TicketResponse`, puis l'utiliser dans `QueueSnapshot.fromJson`.
+2. **Bouton retour Android pendant l'appel (D3).** Il agit sur la page
+   dessous ; l'écran d'appel reste affiché. Le bloquer demande d'intercepter le
+   retour au niveau du routeur (`PopScope` sur une route dédiée ou
+   `BackButtonDispatcher`) — à concevoir avec le lot D1 (transitions GoRouter).
 
 **Honnêteté d'exécution :** Flutter/Dart ne sont pas installés dans cet environnement — aucun lot ne peut
 y être validé par `flutter analyze` / `flutter test` ici. La validation se fera par la CI

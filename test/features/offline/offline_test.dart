@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -302,10 +304,23 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final ticket = await container.read(activeTicketProvider.future);
+      // Local d'abord : le ticket en attente s'affiche immédiatement, sans
+      // attendre le serveur…
+      final first = await container.read(activeTicketProvider.future);
+      expect(first?.number, pending.number);
 
-      expect(ticket, isNotNull);
-      expect(ticket!.pendingSync, isFalse);
+      // … puis la reprise part en arrière-plan et le remplace par le ticket
+      // confirmé.
+      final confirmed = Completer<Ticket>();
+      container.listen(activeTicketProvider, (_, next) {
+        final value = next.value;
+        if (value != null && !value.pendingSync && !confirmed.isCompleted) {
+          confirmed.complete(value);
+        }
+      }, fireImmediately: true);
+      final ticket = await confirmed.future.timeout(const Duration(seconds: 5));
+
+      expect(ticket.pendingSync, isFalse);
       expect(ticket.number, startsWith('T-'));
       expect(await restarted.service.pendingCount(), 0);
     });

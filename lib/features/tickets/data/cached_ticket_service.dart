@@ -24,10 +24,15 @@ bool _isTransportFailure(Object error) =>
 
 /// Service de tickets qui survit à la perte du réseau.
 ///
-/// Principe : le réseau est la source de vérité quand il répond, le cache
-/// prend le relais sinon, et une prise de ticket hors ligne est mise en
-/// attente puis rejouée au retour de la connexion. Aucun de ces chemins ne
-/// produit d'écran d'erreur réseau pour une action critique.
+/// Principe : le téléphone garde en permanence une copie complète du ticket
+/// actif — établissement, service, numéro, QR, dernière position connue — et
+/// l'écran s'affiche **depuis cette copie**, sans attendre le réseau
+/// ([cachedActiveTicket]). Le serveur reste l'arbitre des transitions (appel,
+/// absence, clôture) : sa réponse remplace la copie dès qu'elle arrive
+/// ([activeTicket]), mais un champ qu'il omet ne vient jamais effacer une
+/// valeur locale connue. Une prise de ticket hors ligne est mise en attente
+/// puis rejouée au retour de la connexion. Aucun de ces chemins ne produit
+/// d'écran d'erreur réseau pour une action critique.
 final class CachedTicketService implements TicketService {
   CachedTicketService({
     required TicketService remote,
@@ -51,12 +56,26 @@ final class CachedTicketService implements TicketService {
   final LocalCache _cache;
   final bool Function() _isOnline;
 
+  /// Ticket actif tel qu'enregistré sur le téléphone, sans réseau.
+  ///
+  /// C'est la lecture du premier affichage : quelques millisecondes de disque,
+  /// jamais d'attente réseau. [activeTicket] se charge ensuite de confirmer.
+  Future<Ticket?> cachedActiveTicket() => _readActive();
+
+  /// Enregistre localement l'état reçu en direct (position, ETA, guichet…).
+  ///
+  /// Sans appel réseau : le flux temps réel vient déjà du serveur. Le but est
+  /// que la réouverture de l'application, même hors ligne, montre la dernière
+  /// position connue et non celle du moment de la prise de ticket.
+  Future<void> rememberLocally(Ticket ticket) => _writeActive(ticket);
+
   @override
   Future<Ticket?> activeTicket() async {
     if (_isOnline()) {
       try {
-        final ticket = await _remote.activeTicket();
-        if (ticket != null) {
+        final remote = await _remote.activeTicket();
+        if (remote != null) {
+          final ticket = _withLocalDetails(remote, await _readActive());
           await _writeActive(ticket);
           return ticket;
         }
@@ -95,11 +114,15 @@ final class CachedTicketService implements TicketService {
   }) async {
     if (_isOnline()) {
       try {
-        final ticket = await _remote.createTicket(
+        final created = await _remote.createTicket(
           organization: organization,
           agency: agency,
           service: service,
         );
+        // Le client vient de choisir l'établissement, l'agence et le service :
+        // ces noms sont déjà sur le téléphone. Ils comblent tout champ que la
+        // réponse du serveur n'aurait pas renseigné.
+        final ticket = _withChoice(created, organization, agency, service);
         await _writeActive(ticket);
         return ticket;
       } on TicketAlreadyActiveException {
@@ -300,6 +323,52 @@ final class CachedTicketService implements TicketService {
 
   Future<Ticket?> _readActive() async =>
       ticketFromJson(await _cache.read(activeKey));
+
+  /// Complète la réponse du serveur avec ce que le téléphone sait déjà.
+  ///
+  /// Le serveur fait foi sur ce qu'il envoie (statut, position, QR…), mais un
+  /// champ vide dans sa réponse n'efface pas une valeur locale : le nom de
+  /// l'établissement ou du service, l'heure de prise, le guichet connu. Seul
+  /// le même ticket est fusionné — un ticket différent (pris depuis un autre
+  /// appareil) remplace la copie locale tel quel.
+  static Ticket _withLocalDetails(Ticket remote, Ticket? local) {
+    if (local == null ||
+        local.number != remote.number ||
+        (local.id != null && remote.id != null && local.id != remote.id)) {
+      return remote;
+    }
+    return remote.copyWith(
+      organizationName: remote.organizationName.isEmpty
+          ? local.organizationName
+          : null,
+      agencyName: remote.agencyName.isEmpty ? local.agencyName : null,
+      serviceId: remote.serviceId ?? local.serviceId,
+      serviceName: remote.serviceName ?? local.serviceName,
+      issuedAt: remote.issuedAt ?? local.issuedAt,
+      qrToken: remote.qrToken ?? local.qrToken,
+      counterLabel: remote.counterLabel ?? local.counterLabel,
+      totalInQueue: remote.totalInQueue ?? local.totalInQueue,
+    );
+  }
+
+  /// Complète un ticket fraîchement créé avec le choix fait sur le téléphone.
+  static Ticket _withChoice(
+    Ticket created,
+    Organization organization,
+    Agency agency,
+    AgencyService service,
+  ) {
+    return created.copyWith(
+      organizationName: created.organizationName.isEmpty
+          ? organization.name
+          : null,
+      agencyName: created.agencyName.isEmpty ? agency.name : null,
+      serviceId: created.serviceId ?? service.id,
+      serviceName:
+          created.serviceName ?? (service.name.isEmpty ? null : service.name),
+      issuedAt: created.issuedAt ?? DateTime.now(),
+    );
+  }
 
   /// Écrit le ticket courant, et efface l'avis de clôture.
   ///

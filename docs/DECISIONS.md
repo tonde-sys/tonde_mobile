@@ -153,3 +153,21 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
   - La préférence de langue ne modifie pas `supportedLocales` : fr, rn et en restent les seules langues de l'application.
 - Conséquences : aucune dépendance ajoutée (`flutter_localizations` était déjà déclarée). Le kirundi hérite des libellés Material/Cupertino français, ce qui est visible dans les feuilles et dialogues ; à remplacer par une traduction kirundi dédiée si un relecteur est disponible. Les tests couvrent la navigation vers le profil, le changement de langue (y compris retour au système), le changement de thème et la restauration après redémarrage. Défaut d'affichage connu : sur une largeur de 360 dp, le libellé « Notifications » de la barre de navigation passe sur deux lignes.
 - Date : 2026-11-13. Approbateur : à valider par Vizane.
+
+### Lot UX-D2a : local d'abord (« comme WhatsApp ») et détail du ticket = pass
+
+- Contexte : demande produit du 2026-12-06. Deux priorités affichées : **latence perçue sous 100 ms** et **accès total sans connexion**, sur le modèle de WhatsApp — l'application garde en permanence l'état courant sur le téléphone et s'affiche depuis cette copie ; « le local et le serveur, c'est la même chose ». Constat : `CachedTicketService.activeTicket()` interrogeait le réseau **avant** le cache dès que le téléphone se disait en ligne (règle du Lot 15) — sur une 3G lente, l'accueil, le pass et le détail attendaient le serveur. Le flux temps réel n'était pas persisté : seul le statut l'était, position/ETA/guichet repartaient de la valeur de la prise de ticket à chaque réouverture.
+- Options étudiées :
+  - garder « réseau d'abord » avec un délai court — rejetée : le délai minimal reste celui du réseau, jamais 100 ms ;
+  - local d'abord, confirmation serveur en arrière-plan (stale-while-revalidate) — retenue ;
+  - base locale complète synchronisée (type Drift/Isar) — rejetée pour ce lot : le cache Hive JSON couvre le ticket actif ; à reconsidérer pour l'historique.
+- Décision (remplace la règle « le réseau fait foi quand il répond, le cache prend le relais sinon » du Lot 15) :
+  - `TicketNotifier.build()` sert `CachedTicketService.cachedActiveTicket()` (disque seul), puis lance `_revalidate` en arrière-plan. La réponse serveur remplace la copie si elle diffère (égalité par valeur de `Ticket`) et si aucune écriture plus récente — action du client, statut reçu en direct — n'est arrivée entre-temps (`_generation`).
+  - `refreshFromServer()` attend explicitement le serveur pour les gestes qui en ont besoin : glisser pour rafraîchir, ouverture depuis une notification push.
+  - Le serveur reste l'arbitre des **transitions** (appel, absence, clôture), mais un champ qu'il omet n'efface jamais une valeur locale connue : nom d'établissement/agence/service, heure de prise, QR, guichet (`_withLocalDetails`, `_withChoice` à la création). Un ticket différent (pris depuis un autre appareil) remplace la copie tel quel.
+  - Chaque message du flux temps réel est écrit localement (`rememberLocally`) sans republier l'état Riverpod : la réouverture, même hors ligne, montre la dernière position connue.
+  - Le pass n'ouvre plus de flux pour un ticket `pendingSync` : il s'affiche entièrement depuis le ticket local.
+  - L'ancien écran « Détails du ticket » est supprimé ; la route `/queue-tracking` affiche le même `TicketPass` en variante `details` (flèche de retour sans logo/nom/slogan, sans bouton « Voir les détails », avec numéro appelé, guichets en pause, heure de mise à jour et tirer-pour-rafraîchir).
+- Écarts assumés : au premier lancement après connexion (cache vide), l'accueil affiche « aucun ticket » le temps de la réponse serveur ; si un ticket existe côté serveur, il apparaît dès la réponse. Les services sans cache (démo, tests) gardent le chemin direct.
+- Tests : `test/features/tickets/local_first_test.dart`, `ticket_pass_test.dart` (variantes), `offline_test.dart` (reprise au démarrage en deux temps), `queue_tracking_test.dart` (écran de détail).
+- Date : 2026-12-06. Approbateur : demande du porteur produit.
