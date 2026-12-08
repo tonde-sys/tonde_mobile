@@ -474,7 +474,7 @@ class _NoTicketCard extends StatelessWidget {
             ),
             // Le bilan du passage, seulement avec de vraies heures (serveur
             // ou événement reçu en direct) : jamais de durée estimée ici.
-            if (wasServed && closed != null) _VisitSummary(ticket: closed),
+            if (wasServed) _VisitSummary(ticket: closed),
             // Juste après le guichet : le meilleur moment pour un avis, le
             // passage est encore frais. Le formulaire existant s'ouvre sur la
             // catégorie « avis ».
