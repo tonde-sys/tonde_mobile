@@ -95,3 +95,43 @@ const PageTransitionsTheme tondePageTransitions = PageTransitionsTheme(
     TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
   },
 );
+
+/// Apparition douce d'un bloc : fondu + montée de 8 dp (M8).
+///
+/// Joué une seule fois, à la première construction. [order] décale chaque
+/// bloc de 40 ms pour une cascade légère (au plus 5 crans, donc 200 ms de
+/// décalage maximum : l'écran est complet en moins de 450 ms). Sans
+/// animation si le système demande de les réduire.
+class FadeSlideIn extends StatelessWidget {
+  const FadeSlideIn({super.key, required this.child, this.order = 0});
+
+  final Widget child;
+  final int order;
+
+  static const Duration _base = Duration(milliseconds: 250);
+  static const Duration _step = Duration(milliseconds: 40);
+
+  @override
+  Widget build(BuildContext context) {
+    if (TondeMotion.reduced(context)) {
+      return child;
+    }
+    final steps = order.clamp(0, 5);
+    final delay = _step * steps;
+    final total = _base + delay;
+    final start = delay.inMicroseconds / total.inMicroseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: total,
+      curve: Interval(start, 1, curve: TondeMotion.enter),
+      child: child,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, 8 * (1 - value)),
+          child: child,
+        ),
+      ),
+    );
+  }
+}

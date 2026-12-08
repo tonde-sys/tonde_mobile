@@ -452,7 +452,24 @@ Chaque lot est petit, testable, réversible — conformément à `AGENTS.md` §1
   (jusqu'à 360 px, numéro en clair dessous), avec une animation Hero ; un
   toucher ou le retour le ferme. Pas de luminosité forcée : aucune dépendance
   ajoutée pour cela.
-- **D4 → D6** : non démarrés.
+- **D4 — livré (2026-12-08).** Copie citoyenne : « Prenez votre ticket,
+  suivez votre tour » (fr/en/rn) et un texte d'accroche orienté bénéfice. La
+  pastille de la cloche disparaît (le compteur reste sur l'onglet
+  Notifications), le slogan n'est plus répété en bas de l'accueil. Raccourci
+  **« Comme la dernière fois »** (décision D-e : oui) : le dernier établissement
+  / agence / service est retenu sur le téléphone à chaque ticket
+  (`ticket.last_visit`, sans expiration, survit à l'annulation) ; une carte
+  sous « Aucun ticket » mène directement à la confirmation du service — deux
+  touchers au lieu de cinq. Entrée en cascade de l'accueil (M8 : fondu + 8 dp,
+  250 ms, décalage 40 ms).
+- **D5 — livré en partie (2026-12-08).** Décision D-f : (1) déclencher l'avis.
+  Après un passage servi, la carte de clôture affiche une coche verte qui
+  apparaît en s'agrandissant (M6) et un bouton « Donner mon avis » qui ouvre le
+  formulaire existant sur la catégorie « avis ». **Bilan d'attente non
+  affiché** : le mobile ne connaît ni l'heure d'appel ni l'heure de service
+  (seulement l'heure à laquelle il a constaté la clôture) — l'afficher serait
+  inventer. Il faut `called_at` / `served_at` dans `TicketResponse`.
+- **D6** : non démarré.
 
 ### Limites ouvertes (à régler plus tard, notées le 2026-12-06)
 

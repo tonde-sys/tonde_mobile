@@ -202,17 +202,21 @@
   "@tagline": {
     "description": "Slogan affiché sous le nom de l'application."
   },
-  "heroTitle": "Gérez votre file d'attente facilement",
+  "heroTitle": "Prenez votre ticket, suivez votre tour",
   "@heroTitle": {
     "description": "Titre de la bannière d'accueil."
   },
-  "heroBody": "Prenez un ticket, suivez votre position en temps réel et gagnez du temps.",
+  "heroBody": "Plus besoin d'attendre debout : votre téléphone vous prévient quand votre tour approche.",
   "@heroBody": {
     "description": "Texte de la bannière d'accueil."
   },
   "heroCta": "Prendre un ticket",
   "@heroCta": {
     "description": "Bouton principal de la bannière d'accueil."
+  },
+  "homeQuickReturnTitle": "Comme la dernière fois",
+  "@homeQuickReturnTitle": {
+    "description": "Titre du raccourci d'accueil qui reprend un ticket dans la dernière agence et le dernier service utilisés."
   },
   "peopleAhead": "personnes avant vous",
   "@peopleAhead": {

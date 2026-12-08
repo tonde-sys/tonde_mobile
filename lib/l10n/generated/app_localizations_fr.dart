@@ -170,14 +170,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tagline => 'Votre temps a de la valeur';
 
   @override
-  String get heroTitle => 'Gérez votre file d\'attente facilement';
+  String get heroTitle => 'Prenez votre ticket, suivez votre tour';
 
   @override
   String get heroBody =>
-      'Prenez un ticket, suivez votre position en temps réel et gagnez du temps.';
+      'Plus besoin d\'attendre debout : votre téléphone vous prévient quand votre tour approche.';
 
   @override
   String get heroCta => 'Prendre un ticket';
+
+  @override
+  String get homeQuickReturnTitle => 'Comme la dernière fois';
 
   @override
   String get peopleAhead => 'personnes avant vous';

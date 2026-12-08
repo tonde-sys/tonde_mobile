@@ -169,14 +169,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagline => 'Your time matters';
 
   @override
-  String get heroTitle => 'Manage your queue easily';
+  String get heroTitle => 'Take a ticket, follow your turn';
 
   @override
   String get heroBody =>
-      'Take a ticket, track your position in real time and save time.';
+      'No more standing in line: your phone tells you when your turn is near.';
 
   @override
   String get heroCta => 'Take a ticket';
+
+  @override
+  String get homeQuickReturnTitle => 'Same as last time';
 
   @override
   String get peopleAhead => 'people ahead of you';

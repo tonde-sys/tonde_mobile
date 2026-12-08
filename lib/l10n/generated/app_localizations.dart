@@ -391,13 +391,13 @@ abstract class AppLocalizations {
   /// Titre de la bannière d'accueil.
   ///
   /// In fr, this message translates to:
-  /// **'Gérez votre file d\'attente facilement'**
+  /// **'Prenez votre ticket, suivez votre tour'**
   String get heroTitle;
 
   /// Texte de la bannière d'accueil.
   ///
   /// In fr, this message translates to:
-  /// **'Prenez un ticket, suivez votre position en temps réel et gagnez du temps.'**
+  /// **'Plus besoin d\'attendre debout : votre téléphone vous prévient quand votre tour approche.'**
   String get heroBody;
 
   /// Bouton principal de la bannière d'accueil.
@@ -405,6 +405,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Prendre un ticket'**
   String get heroCta;
+
+  /// Titre du raccourci d'accueil qui reprend un ticket dans la dernière agence et le dernier service utilisés.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comme la dernière fois'**
+  String get homeQuickReturnTitle;
 
   /// Légende sous l'indicateur de position.
   ///

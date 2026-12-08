@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/core/connectivity/connectivity_provider.dart';
+import 'package:tonde/core/offline/local_cache_provider.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/tickets/data/cached_ticket_service.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
+import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/domain/ticket_service.dart';
@@ -29,6 +31,15 @@ final activeTicketProvider = AsyncNotifierProvider<TicketNotifier, Ticket?>(
 /// La valeur est lue dans le cache local, donc elle survit à un redémarrage
 /// de l'application. Elle est effacée dès qu'un ticket redevient actif ou que
 /// le client annule lui-même le sien.
+/// Dernier établissement / agence / service utilisé, lu sur le téléphone.
+///
+/// Relu quand le ticket actif change de numéro : un nouveau ticket met le
+/// raccourci « Comme la dernière fois » à jour sans redémarrage.
+final lastVisitProvider = FutureProvider<LastVisit?>((ref) async {
+  ref.watch(activeTicketProvider.select((ticket) => ticket.value?.number));
+  return CachedTicketService.readLastVisit(ref.watch(localCacheProvider));
+});
+
 final lastClosedTicketProvider = FutureProvider<Ticket?>((ref) async {
   final active = ref.watch(activeTicketProvider);
   // Tant qu'un ticket est actif, il n'y a rien à expliquer.

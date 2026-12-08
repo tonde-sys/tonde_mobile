@@ -6,6 +6,7 @@ import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/tickets/data/ticket_codec.dart';
+import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/ticket_service.dart';
 
@@ -43,6 +44,16 @@ final class CachedTicketService implements TicketService {
        _isOnline = isOnline;
 
   static const String activeKey = 'ticket.active';
+
+  /// Dernier établissement / agence / service utilisé — voir [LastVisit].
+  ///
+  /// Contrairement à l'avis de clôture, il n'expire pas et survit à la
+  /// clôture du ticket : c'est justement après qu'il sert.
+  static const String lastVisitKey = 'ticket.last_visit';
+
+  /// Lit le dernier passage enregistré, sans réseau.
+  static Future<LastVisit?> readLastVisit(LocalCache cache) async =>
+      LastVisit.fromJson(await cache.read(lastVisitKey));
   static const String pendingKey = 'ticket.pending';
 
   /// Ticket dont l'activité vient de se terminer côté serveur.
@@ -379,7 +390,32 @@ final class CachedTicketService implements TicketService {
   Future<void> _writeActive(Ticket? ticket) async {
     if (ticket != null) {
       await _cache.write(lastClosedKey, null);
+      await _rememberVisit(ticket);
     }
     await _cache.write(activeKey, ticket == null ? null : ticketToJson(ticket));
+  }
+
+  /// Retient l'établissement, l'agence et le service du ticket.
+  ///
+  /// Un ticket sans identifiants (cache très ancien) ne remplace pas un
+  /// passage connu.
+  Future<void> _rememberVisit(Ticket ticket) async {
+    if (ticket.organizationId.isEmpty ||
+        ticket.agencyId.isEmpty ||
+        ticket.agencyName.isEmpty) {
+      return;
+    }
+    final visit = LastVisit(
+      organizationId: ticket.organizationId,
+      organizationName: ticket.organizationName,
+      agencyId: ticket.agencyId,
+      agencyName: ticket.agencyName,
+      serviceId: ticket.serviceId,
+      serviceName: ticket.serviceName,
+    );
+    if (await readLastVisit(_cache) == visit) {
+      return;
+    }
+    await _cache.write(lastVisitKey, visit.toJson());
   }
 }

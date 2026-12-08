@@ -171,7 +171,7 @@ class AppLocalizationsRn extends AppLocalizations {
   String get tagline => 'Igihe cawe ni ngirakamaro';
 
   @override
-  String get heroTitle => 'Tunganya umurongo wawe n\'ukwegeranye';
+  String get heroTitle => 'Fata itike, kurikira umwanya wawe';
 
   @override
   String get heroBody =>
@@ -179,6 +179,9 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get heroCta => 'Fata itike';
+
+  @override
+  String get homeQuickReturnTitle => 'Nk\'ubushize';
 
   @override
   String get peopleAhead => 'bantu imbere yawe';

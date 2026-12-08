@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/animated_sphere.dart';
-import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/profile/presentation/widgets/profile_avatar.dart';
+import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
@@ -30,10 +33,7 @@ class HomeTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
     final ticketAsync = ref.watch(activeTicketProvider);
-    final unread = ref.watch(unreadNotificationsProvider);
 
     return SafeArea(
       child: Column(
@@ -43,69 +43,77 @@ class HomeTab extends ConsumerWidget {
           // de pouce quelle que soit la position dans la page.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: _Header(
-              onNotifications: onNotifications,
-              unreadNotifications: unread,
-            ),
+            child: _Header(onNotifications: onNotifications),
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                _HeroBanner(
-                  onTakeTicket: () => context.push(AppRoutes.organizations),
-                  onViewPosition: () => context.push(AppRoutes.queueTracking),
+                FadeSlideIn(
+                  child: _HeroBanner(
+                    onTakeTicket: () => context.push(AppRoutes.organizations),
+                    onViewPosition: () =>
+                        context.push(AppRoutes.queueTracking),
+                  ),
                 ),
                 const SizedBox(height: 20),
-                ticketAsync.when(
-                  loading: () => const SkeletonTicketCard(),
-                  error: (error, stackTrace) => AsyncErrorView(
-                    error: error,
-                    onRetry: () => ref.invalidate(activeTicketProvider),
-                  ),
-                  data: (ticket) {
-                    if (ticket == null) {
-                      // La note de clôture n'existe qu'après la disparition
-                      // d'un ticket ; le service l'efface dès qu'un nouveau
-                      // ticket est actif, et au bout d'un jour.
-                      return _NoTicketCard(
-                        closed: ref.watch(lastClosedTicketProvider).value,
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TicketPassCard(
-                          ticket: ticket,
-                          onTap: () => context.push(AppRoutes.queueTracking),
-                        ),
-                        // Un client absent doit savoir jusqu'à quand il peut
-                        // revenir : sans cette échéance, il découvre le refus
-                        // au moment où il appuie sur « Reprendre ».
-                        if (ticket.canResume) ...[
-                          const SizedBox(height: 8),
-                          _AbsentNotice(ticket: ticket),
+                FadeSlideIn(
+                  order: 1,
+                  child: ticketAsync.when(
+                    loading: () => const SkeletonTicketCard(),
+                    error: (error, stackTrace) => AsyncErrorView(
+                      error: error,
+                      onRetry: () => ref.invalidate(activeTicketProvider),
+                    ),
+                    data: (ticket) {
+                      if (ticket == null) {
+                        // La note de clôture n'existe qu'après la disparition
+                        // d'un ticket ; le service l'efface dès qu'un nouveau
+                        // ticket est actif, et au bout d'un jour.
+                        final visit = ref.watch(lastVisitProvider).value;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _NoTicketCard(
+                              closed: ref.watch(lastClosedTicketProvider).value,
+                            ),
+                            if (visit != null) ...[
+                              const SizedBox(height: 12),
+                              _QuickReturnCard(visit: visit),
+                            ],
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TicketPassCard(
+                            ticket: ticket,
+                            onTap: () => context.push(AppRoutes.queueTracking),
+                          ),
+                          // Un client absent doit savoir jusqu'à quand il peut
+                          // revenir : sans cette échéance, il découvre le refus
+                          // au moment où il appuie sur « Reprendre ».
+                          if (ticket.canResume) ...[
+                            const SizedBox(height: 8),
+                            _AbsentNotice(ticket: ticket),
+                          ],
+                          const SizedBox(height: 6),
+                          // Un ticket clos ne bloque plus : c'est la bannière
+                          // qui propose d'en reprendre un, un seul bouton suffit.
+                          if (!ticket.isClosed)
+                            _CancelTicketButton(ticket: ticket),
                         ],
-                        const SizedBox(height: 6),
-                        // Un ticket clos ne bloque plus : c'est la bannière
-                        // qui propose d'en reprendre un, un seul bouton suffit.
-                        if (!ticket.isClosed)
-                          _CancelTicketButton(ticket: ticket),
-                      ],
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 24),
-                const _OrganizationsSection(),
+                const FadeSlideIn(order: 2, child: _OrganizationsSection()),
                 const SizedBox(height: 24),
-                _HelpBanner(onContact: onAssistance),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.tagline,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                FadeSlideIn(
+                  order: 3,
+                  child: _HelpBanner(onContact: onAssistance),
                 ),
               ],
             ),
@@ -117,13 +125,9 @@ class HomeTab extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.onNotifications,
-    required this.unreadNotifications,
-  });
+  const _Header({required this.onNotifications});
 
   final VoidCallback onNotifications;
-  final int unreadNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -161,14 +165,12 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
+        // Raccourci vers les notifications, sans compteur : la pastille vit
+        // sur l'onglet Notifications, un seul endroit suffit.
         IconButton(
           tooltip: l10n.tabNotifications,
           onPressed: onNotifications,
-          icon: Badge(
-            isLabelVisible: unreadNotifications > 0,
-            label: Text('$unreadNotifications'),
-            child: const Icon(Icons.notifications_outlined),
-          ),
+          icon: const Icon(Icons.notifications_outlined),
         ),
         const SizedBox(width: 4),
         const _Avatar(),
@@ -432,16 +434,23 @@ class _NoTicketCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            Icon(
-              closed == null
-                  ? Icons.confirmation_number_outlined
-                  : wasServed
-                  ? Icons.task_alt
-                  : Icons.hourglass_disabled_outlined,
-              size: 40,
-              color: closed == null
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant,
+            _PopIn(
+              // Un passage servi mérite un petit moment : la coche apparaît
+              // en s'agrandissant (M6), une seule fois.
+              enabled: wasServed,
+              child: Icon(
+                closed == null
+                    ? Icons.confirmation_number_outlined
+                    : wasServed
+                    ? Icons.task_alt
+                    : Icons.hourglass_disabled_outlined,
+                size: 40,
+                color: closed == null
+                    ? colorScheme.primary
+                    : wasServed
+                    ? TondeColors.success
+                    : colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -459,7 +468,137 @@ class _NoTicketCard extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
+            // Juste après le guichet : le meilleur moment pour un avis, le
+            // passage est encore frais. Le formulaire existant s'ouvre sur la
+            // catégorie « avis ».
+            if (wasServed) ...[
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    context.push('${AppRoutes.feedbackNew}?categorie=review'),
+                icon: const Icon(Icons.star_outline_rounded),
+                label: Text(l10n.feedbackReviewTitle),
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fait apparaître [child] en s'agrandissant légèrement, une seule fois.
+class _PopIn extends StatelessWidget {
+  const _PopIn({required this.child, required this.enabled});
+
+  final Widget child;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled || TondeMotion.reduced(context)) {
+      return child;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.6, end: 1),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutBack,
+      child: child,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+    );
+  }
+}
+
+/// Raccourci « Comme la dernière fois » : le dernier service utilisé, en un
+/// toucher.
+///
+/// Mène directement à la confirmation de la prise de ticket pour ce service
+/// (deux touchers au total au lieu de cinq), ou à la liste des services de
+/// l'agence quand le service n'est pas connu.
+class _QuickReturnCard extends StatelessWidget {
+  const _QuickReturnCard({required this.visit});
+
+  final LastVisit visit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final serviceId = visit.serviceId;
+    final title = visit.serviceName ?? visit.agencyName;
+    final subtitle = [
+      if (visit.organizationName.isNotEmpty) visit.organizationName,
+      if (visit.serviceName != null) visit.agencyName,
+    ].join(' · ');
+
+    return Material(
+      color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(TondeRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(
+          serviceId == null
+              ? AppRoutes.agencyServicesPath(
+                  organizationId: visit.organizationId,
+                  agencyId: visit.agencyId,
+                )
+              : AppRoutes.agencyTicketPath(
+                  organizationId: visit.organizationId,
+                  agencyId: visit.agencyId,
+                  serviceId: serviceId,
+                ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  borderRadius: BorderRadius.circular(TondeRadius.md),
+                ),
+                child: Icon(Icons.replay_rounded, color: colorScheme.onPrimary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.homeQuickReturnTitle,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
+            ],
+          ),
         ),
       ),
     );
