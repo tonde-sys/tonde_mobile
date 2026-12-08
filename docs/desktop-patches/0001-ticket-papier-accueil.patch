@@ -1,0 +1,1209 @@
+From 2399e8c6d5f7dc6ad8bedd21957ada7e83ded2f2 Mon Sep 17 00:00:00 2001
+From: TONDE Mobile <mobile@tonde.app>
+Date: Tue, 8 Dec 2026 13:17:10 +0000
+Subject: [PATCH] =?UTF-8?q?feat(accueil):=20=C3=A9mettre=20et=20imprimer?=
+ =?UTF-8?q?=20un=20ticket=20papier=20rattachable?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Pour le client sans smartphone, sans réseau ou sans compte : bouton
+« Ticket papier » dans l'en-tête du guichet.
+
+- POST /tickets/paper (agence du poste, service, priorité demandée) : le
+  ticket entre dans la même file que les tickets mobiles, sans propriétaire.
+- Le ticket s'affiche avec son QR (jeton seul, généré localement par
+  qrcode) ; « Imprimer » produit un ticket 80 mm pour imprimante thermique
+  dans un cadre isolé, textes serveur échappés.
+- Le client scanne ensuite ce QR avec l'application TONDE et le rattache à
+  son compte (POST /tickets/claim) pour suivre son tour sur son téléphone.
+- Hors ligne : émission bloquée et expliquée (le numéro vient du serveur).
+- Mode démo : jeton préfixé « paper », reconnu par l'application mobile démo.
+- Tests : document d'impression (contenu, échappement, attente absente).
+---
+ package-lock.json                             | 320 +++++++++++++++++-
+ package.json                                  |   2 +
+ src/components/layout/CounterHeader.tsx       |  12 +-
+ src/components/ticket/PaperTicketModal.tsx    | 220 ++++++++++++
+ .../ticket/paperTicketPrint.test.ts           |  50 +++
+ src/components/ticket/paperTicketPrint.ts     |  91 +++++
+ src/locales/en.json                           |  22 ++
+ src/locales/fr.json                           |  22 ++
+ src/pages/AgentDashboard.tsx                  |   3 +
+ src/services/api/apiService.ts                |  80 +++++
+ src/store/app.store.ts                        |   7 +
+ 11 files changed, 823 insertions(+), 6 deletions(-)
+ create mode 100644 src/components/ticket/PaperTicketModal.tsx
+ create mode 100644 src/components/ticket/paperTicketPrint.test.ts
+ create mode 100644 src/components/ticket/paperTicketPrint.ts
+
+diff --git a/package-lock.json b/package-lock.json
+index afed79e..c677812 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "tonde-desktop",
+-  "version": "0.1.0",
++  "version": "0.3.3",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "tonde-desktop",
+-      "version": "0.1.0",
++      "version": "0.3.3",
+       "dependencies": {
+         "@hookform/resolvers": "^5.4.0",
+         "@tanstack/react-query": "^5.101.0",
+@@ -15,10 +15,12 @@
+         "@tauri-apps/plugin-opener": "^2",
+         "@tauri-apps/plugin-process": "^2.4.0",
+         "@tauri-apps/plugin-updater": "^2.14.1",
++        "@types/qrcode": "^1.5.6",
+         "date-fns": "^4.4.0",
+         "i18next": "^26.3.1",
+         "lucide-react": "^1.18.0",
+         "nanoid": "^5.1.11",
++        "qrcode": "^1.5.4",
+         "react": "^19.1.0",
+         "react-dom": "^19.1.0",
+         "react-hook-form": "^7.79.0",
+@@ -2210,6 +2212,24 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/@types/node": {
++      "version": "26.6.11",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
++      "integrity": "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==",
++      "license": "MIT",
++      "dependencies": {
++        "undici-types": "~8.9.0"
++      }
++    },
++    "node_modules/@types/qrcode": {
++      "version": "1.5.6",
++      "resolved": "https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz",
++      "integrity": "sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==",
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      }
++    },
+     "node_modules/@types/react": {
+       "version": "19.2.17",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.17.tgz",
+@@ -2548,9 +2568,7 @@
+       "version": "5.0.1",
+       "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
+       "integrity": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
+-      "dev": true,
+       "license": "MIT",
+-      "peer": true,
+       "engines": {
+         "node": ">=8"
+       }
+@@ -2787,6 +2805,15 @@
+         "qified": "^0.10.1"
+       }
+     },
++    "node_modules/camelcase": {
++      "version": "5.3.1",
++      "resolved": "https://registry.npmjs.org/camelcase/-/camelcase-5.3.1.tgz",
++      "integrity": "sha512-L28STB170nwWS63UjtlEOE3dldQApaJXZkOI1uMFfzf3rRuPegHaHesyee+YxQ+W6SvRDQV6UrdOdRiR153wJg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/camelcase-css": {
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/camelcase-css/-/camelcase-css-2.0.1.tgz",
+@@ -2866,6 +2893,35 @@
+         "node": ">= 6"
+       }
+     },
++    "node_modules/cliui": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/cliui/-/cliui-6.0.0.tgz",
++      "integrity": "sha512-t6wbgtoCXvAzst7QgXxJYqPt0usEfbgQdftEPbLL/cvv6HPE5VgvqCuAIDR0NgU52ds6rFwqrgakNLrHEjCbrQ==",
++      "license": "ISC",
++      "dependencies": {
++        "string-width": "^4.2.0",
++        "strip-ansi": "^6.0.0",
++        "wrap-ansi": "^6.2.0"
++      }
++    },
++    "node_modules/color-convert": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
++      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
++      "license": "MIT",
++      "dependencies": {
++        "color-name": "~1.1.4"
++      },
++      "engines": {
++        "node": ">=7.0.0"
++      }
++    },
++    "node_modules/color-name": {
++      "version": "1.1.4",
++      "resolved": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
++      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
++      "license": "MIT"
++    },
+     "node_modules/commander": {
+       "version": "4.1.1",
+       "resolved": "https://registry.npmjs.org/commander/-/commander-4.1.1.tgz",
+@@ -2968,6 +3024,15 @@
+         }
+       }
+     },
++    "node_modules/decamelize": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/decamelize/-/decamelize-1.2.0.tgz",
++      "integrity": "sha512-z2S+W9X73hAUUki+N+9Za2lBlun89zigOyGrsax+KUQ6wKW4ZoWpEYBkGhQjwAjjDCkWxhY0VKEhk8wzY7F5cA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/decimal.js": {
+       "version": "10.6.0",
+       "resolved": "https://registry.npmjs.org/decimal.js/-/decimal.js-10.6.0.tgz",
+@@ -2999,6 +3064,12 @@
+       "dev": true,
+       "license": "Apache-2.0"
+     },
++    "node_modules/dijkstrajs": {
++      "version": "1.0.3",
++      "resolved": "https://registry.npmjs.org/dijkstrajs/-/dijkstrajs-1.0.3.tgz",
++      "integrity": "sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==",
++      "license": "MIT"
++    },
+     "node_modules/dlv": {
+       "version": "1.1.3",
+       "resolved": "https://registry.npmjs.org/dlv/-/dlv-1.1.3.tgz",
+@@ -3021,6 +3092,12 @@
+       "dev": true,
+       "license": "ISC"
+     },
++    "node_modules/emoji-regex": {
++      "version": "8.0.0",
++      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
++      "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
++      "license": "MIT"
++    },
+     "node_modules/entities": {
+       "version": "9.0.0",
+       "resolved": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
+@@ -3508,6 +3585,15 @@
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/get-caller-file": {
++      "version": "2.0.5",
++      "resolved": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
++      "integrity": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
++      "license": "ISC",
++      "engines": {
++        "node": "6.* || 8.* || >= 10.*"
++      }
++    },
+     "node_modules/glob-parent": {
+       "version": "6.0.2",
+       "resolved": "https://registry.npmjs.org/glob-parent/-/glob-parent-6.0.2.tgz",
+@@ -3703,6 +3789,15 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/is-fullwidth-code-point": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
++      "integrity": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/is-glob": {
+       "version": "4.0.3",
+       "resolved": "https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz",
+@@ -4166,6 +4261,15 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/p-try": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/p-try/-/p-try-2.2.0.tgz",
++      "integrity": "sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/parse5": {
+       "version": "8.1.1",
+       "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
+@@ -4183,7 +4287,6 @@
+       "version": "4.0.0",
+       "resolved": "https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz",
+       "integrity": "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==",
+-      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=8"
+@@ -4246,6 +4349,15 @@
+         "node": ">= 6"
+       }
+     },
++    "node_modules/pngjs": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/pngjs/-/pngjs-5.0.0.tgz",
++      "integrity": "sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/postcss": {
+       "version": "8.5.32",
+       "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
+@@ -4499,6 +4611,23 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/qrcode": {
++      "version": "1.5.4",
++      "resolved": "https://registry.npmjs.org/qrcode/-/qrcode-1.5.4.tgz",
++      "integrity": "sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==",
++      "license": "MIT",
++      "dependencies": {
++        "dijkstrajs": "^1.0.1",
++        "pngjs": "^5.0.0",
++        "yargs": "^15.3.1"
++      },
++      "bin": {
++        "qrcode": "bin/qrcode"
++      },
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/queue-microtask": {
+       "version": "1.2.3",
+       "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
+@@ -4652,6 +4781,15 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/require-directory": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
++      "integrity": "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/require-from-string": {
+       "version": "2.0.2",
+       "resolved": "https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz",
+@@ -4662,6 +4800,12 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/require-main-filename": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/require-main-filename/-/require-main-filename-2.0.0.tgz",
++      "integrity": "sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==",
++      "license": "ISC"
++    },
+     "node_modules/resolve": {
+       "version": "1.22.12",
+       "resolved": "https://registry.npmjs.org/resolve/-/resolve-1.22.12.tgz",
+@@ -4793,6 +4937,12 @@
+         "semver": "bin/semver.js"
+       }
+     },
++    "node_modules/set-blocking": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/set-blocking/-/set-blocking-2.0.0.tgz",
++      "integrity": "sha512-KiKBS8AnWGEyLzofFfmvKwpdPzqiy16LvQfK3yv/fVH7Bj13/wl3JSR1J+rfgRE9q7xUJK4qvgS8raSOeLUehw==",
++      "license": "ISC"
++    },
+     "node_modules/shebang-command": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz",
+@@ -4833,6 +4983,32 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/string-width": {
++      "version": "4.2.3",
++      "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
++      "integrity": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
++      "license": "MIT",
++      "dependencies": {
++        "emoji-regex": "^8.0.0",
++        "is-fullwidth-code-point": "^3.0.0",
++        "strip-ansi": "^6.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/strip-ansi": {
++      "version": "6.0.1",
++      "resolved": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
++      "integrity": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-regex": "^5.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/strip-indent": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/strip-indent/-/strip-indent-3.0.0.tgz",
+@@ -5127,6 +5303,12 @@
+         "node": ">=20.18.1"
+       }
+     },
++    "node_modules/undici-types": {
++      "version": "8.9.0",
++      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
++      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
++      "license": "MIT"
++    },
+     "node_modules/update-browserslist-db": {
+       "version": "1.3.4",
+       "resolved": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.3.4.tgz",
+@@ -5443,6 +5625,12 @@
+         "node": ">= 8"
+       }
+     },
++    "node_modules/which-module": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/which-module/-/which-module-2.0.1.tgz",
++      "integrity": "sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ==",
++      "license": "ISC"
++    },
+     "node_modules/why-is-node-running": {
+       "version": "3.2.1",
+       "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz",
+@@ -5466,6 +5654,35 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/wrap-ansi": {
++      "version": "6.2.0",
++      "resolved": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-6.2.0.tgz",
++      "integrity": "sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-styles": "^4.0.0",
++        "string-width": "^4.1.0",
++        "strip-ansi": "^6.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/wrap-ansi/node_modules/ansi-styles": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
++      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
++      "license": "MIT",
++      "dependencies": {
++        "color-convert": "^2.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
++      }
++    },
+     "node_modules/xml-name-validator": {
+       "version": "5.0.0",
+       "resolved": "https://registry.npmjs.org/xml-name-validator/-/xml-name-validator-5.0.0.tgz",
+@@ -5483,6 +5700,12 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/y18n": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/y18n/-/y18n-4.0.3.tgz",
++      "integrity": "sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==",
++      "license": "ISC"
++    },
+     "node_modules/yallist": {
+       "version": "3.1.1",
+       "resolved": "https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz",
+@@ -5490,6 +5713,93 @@
+       "dev": true,
+       "license": "ISC"
+     },
++    "node_modules/yargs": {
++      "version": "15.4.1",
++      "resolved": "https://registry.npmjs.org/yargs/-/yargs-15.4.1.tgz",
++      "integrity": "sha512-aePbxDmcYW++PaqBsJ+HYUFwCdv4LVvdnhBy78E57PIor8/OVvhMrADFFEDh8DHDFRv/O9i3lPhsENjO7QX0+A==",
++      "license": "MIT",
++      "dependencies": {
++        "cliui": "^6.0.0",
++        "decamelize": "^1.2.0",
++        "find-up": "^4.1.0",
++        "get-caller-file": "^2.0.1",
++        "require-directory": "^2.1.1",
++        "require-main-filename": "^2.0.0",
++        "set-blocking": "^2.0.0",
++        "string-width": "^4.2.0",
++        "which-module": "^2.0.0",
++        "y18n": "^4.0.0",
++        "yargs-parser": "^18.1.2"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/yargs-parser": {
++      "version": "18.1.3",
++      "resolved": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-18.1.3.tgz",
++      "integrity": "sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ==",
++      "license": "ISC",
++      "dependencies": {
++        "camelcase": "^5.0.0",
++        "decamelize": "^1.2.0"
++      },
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/yargs/node_modules/find-up": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/find-up/-/find-up-4.1.0.tgz",
++      "integrity": "sha512-PpOwAdQ/YlXQ2vj8a3h8IipDuYRi3wceVQQGYWxNINccq40Anw7BlsEXCMbt1Zt+OLA6Fq9suIpIWD0OsnISlw==",
++      "license": "MIT",
++      "dependencies": {
++        "locate-path": "^5.0.0",
++        "path-exists": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/yargs/node_modules/locate-path": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/locate-path/-/locate-path-5.0.0.tgz",
++      "integrity": "sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==",
++      "license": "MIT",
++      "dependencies": {
++        "p-locate": "^4.1.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/yargs/node_modules/p-limit": {
++      "version": "2.3.0",
++      "resolved": "https://registry.npmjs.org/p-limit/-/p-limit-2.3.0.tgz",
++      "integrity": "sha512-//88mFWSJx8lxCzwdAABTJL2MyWB12+eIY7MDL2SqLmAkeKU9qxRvWuSyTjm3FUmpBEMuFfckAIqEaVGUDxb6w==",
++      "license": "MIT",
++      "dependencies": {
++        "p-try": "^2.0.0"
++      },
++      "engines": {
++        "node": ">=6"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/yargs/node_modules/p-locate": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/p-locate/-/p-locate-4.1.0.tgz",
++      "integrity": "sha512-R79ZZ/0wAxKGu3oYMlz8jy/kbhsNrS7SKZ7PxEHBgJ5+F2mtFW2fK2cOtBh1cHYkQsbzFV7I+EoRKe6Yt0oK7A==",
++      "license": "MIT",
++      "dependencies": {
++        "p-limit": "^2.2.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/yocto-queue": {
+       "version": "0.1.0",
+       "resolved": "https://registry.npmjs.org/yocto-queue/-/yocto-queue-0.1.0.tgz",
+diff --git a/package.json b/package.json
+index ed4a7d2..3d83173 100644
+--- a/package.json
++++ b/package.json
+@@ -21,10 +21,12 @@
+     "@tauri-apps/plugin-opener": "^2",
+     "@tauri-apps/plugin-process": "^2.4.0",
+     "@tauri-apps/plugin-updater": "^2.14.1",
++    "@types/qrcode": "^1.5.6",
+     "date-fns": "^4.4.0",
+     "i18next": "^26.3.1",
+     "lucide-react": "^1.18.0",
+     "nanoid": "^5.1.11",
++    "qrcode": "^1.5.4",
+     "react": "^19.1.0",
+     "react-dom": "^19.1.0",
+     "react-hook-form": "^7.79.0",
+diff --git a/src/components/layout/CounterHeader.tsx b/src/components/layout/CounterHeader.tsx
+index 67f6620..a916cc5 100644
+--- a/src/components/layout/CounterHeader.tsx
++++ b/src/components/layout/CounterHeader.tsx
+@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
+ import { useAuthStore } from "../../store/authStore";
+ import { useCounterStore } from "../../store/counterStore";
+ import { useAppStore } from "../../store/app.store";
+-import { MessageSquare, Pause, Play, Power, QrCode, User } from "lucide-react";
++import { MessageSquare, Pause, Play, Power, QrCode, Ticket, User } from "lucide-react";
+ import { FeedbackPanel } from "../feedback/FeedbackPanel";
+ 
+ interface CounterHeaderProps {
+@@ -31,6 +31,7 @@ export function CounterHeader({ onPause, onLogout }: CounterHeaderProps) {
+     user?.role === "BranchAdmin" || user?.role === "OrgAdmin";
+   const myCounter = useCounterStore((s) => s.myCounter);
+   const openLookupModal = useAppStore((s) => s.openLookupModal);
++  const openPaperModal = useAppStore((s) => s.openPaperModal);
+   // Les retours clients sont une file de traitement, pas un écran du guichet :
+   // un panneau superposé évite de quitter la file en cours pour les consulter.
+   const [feedbackOpen, setFeedbackOpen] = useState(false);
+@@ -87,6 +88,15 @@ export function CounterHeader({ onPause, onLogout }: CounterHeaderProps) {
+           <span className="kbd">F</span>
+         </button>
+ 
++        <button
++          onClick={openPaperModal}
++          className="btn-ghost text-sm flex items-center gap-1.5"
++          title={t("paper.title")}
++        >
++          <Ticket size={14} />
++          <span className="hidden md:inline">{t("paper.button")}</span>
++        </button>
++
+         {canManageFeedback && (
+           <button
+             onClick={() => setFeedbackOpen(true)}
+diff --git a/src/components/ticket/PaperTicketModal.tsx b/src/components/ticket/PaperTicketModal.tsx
+new file mode 100644
+index 0000000..2fe0263
+--- /dev/null
++++ b/src/components/ticket/PaperTicketModal.tsx
+@@ -0,0 +1,220 @@
++// ============================================================
++// TONDE DESKTOP — PaperTicketModal
++// Accueil : émettre un ticket papier (POST /tickets/paper) pour
++// le client sans smartphone, l'afficher avec son QR et l'imprimer.
++// ============================================================
++
++import { useMemo, useState } from "react";
++import { useTranslation } from "react-i18next";
++import QRCode from "qrcode";
++import { Loader2, Printer, RotateCcw, Ticket as TicketIcon, X } from "lucide-react";
++
++import { useAppStore } from "../../store/app.store";
++import { useOfflineStore } from "../../store/offlineStore";
++import { useQueueStore } from "../../store/queueStore";
++import {
++  apiService,
++  type PaperPriority,
++  type PaperTicket,
++} from "../../services/api/apiService";
++import { formatTicketNumber } from "../../utils/formatters";
++import { paperTicketHtml, printHtml } from "./paperTicketPrint";
++
++export function PaperTicketModal() {
++  const { t } = useTranslation();
++  const { isPaperModalOpen, closePaperModal } = useAppStore();
++  const isOnline = useOfflineStore((s) => s.isOnline);
++  const { queues, services } = useQueueStore();
++
++  // Services ouverts de l'agence : ceux de la file, à défaut le catalogue.
++  const choices = useMemo(() => {
++    const fromQueues = queues.map((q) => ({ id: q.service_id, name: q.service_name }));
++    if (fromQueues.length > 0) return fromQueues;
++    return services.filter((s) => s.is_active).map((s) => ({ id: s.id, name: s.name }));
++  }, [queues, services]);
++
++  const [serviceId, setServiceId] = useState("");
++  const [priority, setPriority] = useState<PaperPriority>("standard");
++  const [busy, setBusy] = useState(false);
++  const [error, setError] = useState<string | null>(null);
++  const [issued, setIssued] = useState<PaperTicket | null>(null);
++  const [qrSvg, setQrSvg] = useState<string>("");
++
++  // Service retenu : le choix de l'agent, à défaut le premier proposé.
++  const selectedServiceId = serviceId || choices[0]?.id || "";
++
++  if (!isPaperModalOpen) return null;
++
++  const handleClose = () => {
++    setIssued(null);
++    setQrSvg("");
++    setError(null);
++    setPriority("standard");
++    closePaperModal();
++  };
++
++  const labels = (ticket: PaperTicket) => ({
++    title: t("paper.printTitle"),
++    position: t("paper.position", { position: ticket.position, total: ticket.total_in_queue }),
++    wait:
++      ticket.estimated_wait_minutes != null
++        ? t("paper.wait", { minutes: ticket.estimated_wait_minutes })
++        : null,
++    scan: t("paper.printScan"),
++    footer: t("paper.printFooter"),
++  });
++
++  const handleIssue = async () => {
++    if (!selectedServiceId) return;
++    setBusy(true);
++    setError(null);
++    try {
++      const ticket = await apiService.issuePaperTicket(selectedServiceId, priority);
++      // Le QR porte le jeton seul : l'application TONDE le reconnaît et
++      // propose « C'est mon ticket » (POST /tickets/claim).
++      const svg = await QRCode.toString(ticket.qr_token, {
++        type: "svg",
++        margin: 1,
++        errorCorrectionLevel: "M",
++      }).catch(() => "");
++      setQrSvg(svg);
++      setIssued(ticket);
++    } catch (err) {
++      setError(t("paper.error", { message: err instanceof Error ? err.message : "—" }));
++    } finally {
++      setBusy(false);
++    }
++  };
++
++  const handlePrint = () => {
++    if (!issued || !qrSvg) return;
++    printHtml(paperTicketHtml(issued, qrSvg, labels(issued)));
++  };
++
++  return (
++    <div
++      className="fixed inset-0 bg-midnight/80 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in"
++      onClick={handleClose}
++    >
++      <div
++        role="dialog"
++        aria-modal="true"
++        aria-label={t("paper.title")}
++        className="card w-full max-w-md mx-4 shadow-2xl"
++        onClick={(e) => e.stopPropagation()}
++      >
++        <div className="flex items-center justify-between mb-2">
++          <div className="flex items-center gap-2 text-text-primary font-semibold">
++            <TicketIcon size={18} className="text-violet" />
++            <span>{t("paper.title")}</span>
++          </div>
++          <button onClick={handleClose} className="btn-ghost p-1" aria-label={t("common.close")}>
++            <X size={16} />
++          </button>
++        </div>
++
++        {issued ? (
++          <div className="text-center">
++            <p className="text-text-muted text-xs">{issued.service_name ?? "—"}</p>
++            <p className="font-mono font-bold text-5xl text-text-primary my-2 tracking-wider">
++              {formatTicketNumber(issued.number)}
++            </p>
++            <p className="text-text-secondary text-sm">
++              {labels(issued).position}
++              {labels(issued).wait ? ` · ${labels(issued).wait}` : ""}
++            </p>
++            <div className="mx-auto my-4 w-44 h-44 rounded-btn bg-white p-2">
++              {qrSvg ? (
++                <div
++                  className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
++                  // SVG produit localement par la bibliothèque qrcode à partir du jeton.
++                  dangerouslySetInnerHTML={{ __html: qrSvg }}
++                />
++              ) : (
++                <p className="font-mono text-[10px] break-all text-midnight pt-14">
++                  {issued.qr_token}
++                </p>
++              )}
++            </div>
++            <p className="text-text-muted text-xs mb-4">{t("paper.claimHint")}</p>
++            <div className="flex gap-2 justify-center">
++              <button
++                onClick={handlePrint}
++                disabled={!qrSvg}
++                className="btn-primary px-4 py-2 text-sm flex items-center gap-1.5"
++              >
++                <Printer size={15} />
++                {t("paper.print")}
++              </button>
++              <button
++                onClick={() => {
++                  setIssued(null);
++                  setQrSvg("");
++                }}
++                className="btn-ghost px-4 py-2 text-sm flex items-center gap-1.5"
++              >
++                <RotateCcw size={15} />
++                {t("paper.another")}
++              </button>
++            </div>
++          </div>
++        ) : (
++          <>
++            <p className="text-text-muted text-xs mb-4">{t("paper.subtitle")}</p>
++            {choices.length === 0 ? (
++              <p className="text-text-muted text-sm">{t("paper.noService")}</p>
++            ) : (
++              <>
++                <label className="block text-xs text-text-secondary mb-1" htmlFor="paper-service">
++                  {t("paper.service")}
++                </label>
++                <select
++                  id="paper-service"
++                  value={selectedServiceId}
++                  onChange={(e) => setServiceId(e.target.value)}
++                  className="w-full bg-obsidian border border-border-subtle rounded-btn px-3 py-2 text-sm text-text-primary mb-3 focus:outline-none focus:border-violet"
++                >
++                  {choices.map((c) => (
++                    <option key={c.id} value={c.id}>
++                      {c.name}
++                    </option>
++                  ))}
++                </select>
++                <label className="block text-xs text-text-secondary mb-1" htmlFor="paper-priority">
++                  {t("paper.priority")}
++                </label>
++                <select
++                  id="paper-priority"
++                  value={priority}
++                  onChange={(e) => setPriority(e.target.value as PaperPriority)}
++                  className="w-full bg-obsidian border border-border-subtle rounded-btn px-3 py-2 text-sm text-text-primary mb-4 focus:outline-none focus:border-violet"
++                >
++                  <option value="standard">{t("paper.priorityStandard")}</option>
++                  <option value="priority">{t("paper.priorityPriority")}</option>
++                </select>
++              </>
++            )}
++            {!isOnline && (
++              <div className="mb-3 px-3 py-2 rounded-btn bg-amber/10 border border-amber/30 text-amber text-xs">
++                {t("paper.offline")}
++              </div>
++            )}
++            {error && (
++              <div className="mb-3 px-3 py-2 rounded-btn bg-rose/10 border border-rose/30 text-rose text-xs">
++                {error}
++              </div>
++            )}
++            <button
++              onClick={handleIssue}
++              disabled={busy || !selectedServiceId || !isOnline}
++              className="btn-primary w-full px-4 py-2.5 text-sm flex items-center justify-center gap-1.5"
++            >
++              {busy ? <Loader2 size={15} className="animate-spin" /> : <TicketIcon size={15} />}
++              {busy ? t("paper.issuing") : t("paper.issue")}
++            </button>
++          </>
++        )}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/ticket/paperTicketPrint.test.ts b/src/components/ticket/paperTicketPrint.test.ts
+new file mode 100644
+index 0000000..f0a4a78
+--- /dev/null
++++ b/src/components/ticket/paperTicketPrint.test.ts
+@@ -0,0 +1,50 @@
++import { describe, expect, it } from "vitest";
++
++import { paperTicketHtml } from "./paperTicketPrint";
++
++const ticket = {
++  id: "t-1",
++  number: "A-042",
++  qr_token: "5f0c2c1e-1111-4222-8333-444455556666",
++  service_name: "Dépôts <& Retraits>",
++  agency_name: "Agence Gitega",
++  position: 4,
++  total_in_queue: 9,
++  estimated_wait_minutes: 12,
++  created_at: "2026-12-08T09:30:00Z",
++};
++
++const labels = {
++  title: "Votre ticket",
++  position: "Position 4 sur 9",
++  wait: "Attente estimée : ~12 min",
++  scan: "Scannez ce code avec l'application TONDE.",
++  footer: "Gardez ce ticket.",
++};
++
++describe("paperTicketHtml", () => {
++  it("imprime le numéro, le service, la position et le QR", () => {
++    const html = paperTicketHtml(ticket, "<svg id=\"qr\"></svg>", labels);
++    expect(html).toContain("A-042");
++    expect(html).toContain("Agence Gitega");
++    expect(html).toContain("Position 4 sur 9");
++    expect(html).toContain("~12 min");
++    expect(html).toContain('<svg id="qr"></svg>');
++  });
++
++  it("échappe les textes venus du serveur", () => {
++    const html = paperTicketHtml(ticket, "<svg></svg>", labels);
++    expect(html).toContain("Dépôts &lt;&amp; Retraits&gt;");
++    expect(html).not.toContain("<& Retraits>");
++    expect(html).toContain("l&#39;application");
++  });
++
++  it("omet l'attente quand le serveur ne l'estime pas", () => {
++    const html = paperTicketHtml(
++      { ...ticket, estimated_wait_minutes: null },
++      "<svg></svg>",
++      { ...labels, wait: null }
++    );
++    expect(html).not.toContain("Attente estimée");
++  });
++});
+diff --git a/src/components/ticket/paperTicketPrint.ts b/src/components/ticket/paperTicketPrint.ts
+new file mode 100644
+index 0000000..6b4f66e
+--- /dev/null
++++ b/src/components/ticket/paperTicketPrint.ts
+@@ -0,0 +1,91 @@
++// ============================================================
++// TONDE DESKTOP — Impression d'un ticket papier
++// Ticket 80 mm (imprimante thermique d'accueil), imprimé dans un
++// cadre isolé : les styles de l'application ne s'y appliquent pas.
++// ============================================================
++
++import type { PaperTicket } from "../../services/api/apiService";
++
++export interface PaperTicketLabels {
++  title: string;
++  position: string;
++  wait: string | null;
++  scan: string;
++  footer: string;
++}
++
++const escapeHtml = (value: string): string =>
++  value.replace(/[&<>"']/g, (c) =>
++    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c
++  );
++
++/** Document HTML autonome du ticket (testable sans imprimante). */
++export function paperTicketHtml(
++  ticket: PaperTicket,
++  qrSvg: string,
++  labels: PaperTicketLabels
++): string {
++  const issued = new Date(ticket.created_at).toLocaleString("fr-FR", {
++    day: "2-digit",
++    month: "2-digit",
++    year: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++  });
++  const line = (text: string | null, cls = "") =>
++    text ? `<p class="${cls}">${escapeHtml(text)}</p>` : "";
++  return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
++<title>${escapeHtml(ticket.number)}</title>
++<style>
++  @page { size: 80mm auto; margin: 4mm; }
++  * { box-sizing: border-box; }
++  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; text-align: center; width: 72mm; }
++  .brand { font-weight: 700; letter-spacing: 4px; font-size: 14px; margin: 0 0 2px; }
++  .muted { font-size: 11px; margin: 2px 0; }
++  .number { font-size: 44px; font-weight: 800; letter-spacing: 2px; margin: 6px 0 2px; }
++  .service { font-size: 14px; font-weight: 700; margin: 0 0 6px; }
++  .qr { width: 44mm; height: 44mm; margin: 6px auto 2px; }
++  .qr svg { width: 100%; height: 100%; }
++  hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
++</style></head><body>
++${line("TONDE", "brand")}
++${line(ticket.agency_name, "muted")}
++<hr>
++${line(labels.title, "muted")}
++<p class="number">${escapeHtml(ticket.number)}</p>
++${line(ticket.service_name, "service")}
++${line(labels.position, "muted")}
++${line(labels.wait, "muted")}
++<div class="qr">${qrSvg}</div>
++${line(labels.scan, "muted")}
++<hr>
++${line(labels.footer, "muted")}
++${line(issued, "muted")}
++</body></html>`;
++}
++
++/** Imprime le document dans un iframe caché, puis le retire. */
++export function printHtml(html: string): void {
++  const frame = document.createElement("iframe");
++  frame.setAttribute("aria-hidden", "true");
++  frame.style.position = "fixed";
++  frame.style.width = "0";
++  frame.style.height = "0";
++  frame.style.border = "0";
++  document.body.appendChild(frame);
++  const doc = frame.contentDocument;
++  const win = frame.contentWindow;
++  if (!doc || !win) {
++    frame.remove();
++    return;
++  }
++  doc.open();
++  doc.write(html);
++  doc.close();
++  // Laisser le SVG se mettre en page avant d'ouvrir la boîte d'impression.
++  window.setTimeout(() => {
++    win.focus();
++    win.print();
++    window.setTimeout(() => frame.remove(), 1000);
++  }, 50);
++}
+diff --git a/src/locales/en.json b/src/locales/en.json
+index b7a50a2..87d5cc3 100644
+--- a/src/locales/en.json
++++ b/src/locales/en.json
+@@ -171,5 +171,27 @@
+     "errorTitle": "Update failed",
+     "errorHint": "Check the workstation connection and try again.",
+     "retry": "Retry"
++  },
++  "paper": {
++    "button": "Paper ticket",
++    "title": "Issue a paper ticket",
++    "subtitle": "For clients without a smartphone or network: they join the same queue as mobile tickets.",
++    "service": "Service",
++    "priority": "Requested priority",
++    "priorityStandard": "Standard",
++    "priorityPriority": "Priority (confirmed at the counter)",
++    "issue": "Issue ticket",
++    "issuing": "Issuing…",
++    "print": "Print",
++    "another": "New ticket",
++    "position": "Position {{position}} of {{total}}",
++    "wait": "Estimated wait: ~{{minutes}} min",
++    "claimHint": "The client can scan this QR with the TONDE app to follow their turn on their phone.",
++    "offline": "Cannot issue offline: the number must come from the server to keep the queue order.",
++    "noService": "No service available in this branch.",
++    "error": "Issuing failed: {{message}}",
++    "printTitle": "Your ticket",
++    "printFooter": "Keep this ticket and show it at the counter when called.",
++    "printScan": "Follow your turn: scan this code with the TONDE app."
+   }
+ }
+diff --git a/src/locales/fr.json b/src/locales/fr.json
+index 30003f2..bf7bc5a 100644
+--- a/src/locales/fr.json
++++ b/src/locales/fr.json
+@@ -171,5 +171,27 @@
+     "errorTitle": "Mise à jour impossible",
+     "errorHint": "Vérifiez la connexion du poste puis réessayez.",
+     "retry": "Réessayer"
++  },
++  "paper": {
++    "button": "Ticket papier",
++    "title": "Émettre un ticket papier",
++    "subtitle": "Pour le client sans smartphone ou sans réseau : il prend sa place dans la même file que les tickets mobiles.",
++    "service": "Service",
++    "priority": "Priorité demandée",
++    "priorityStandard": "Standard",
++    "priorityPriority": "Prioritaire (à confirmer au guichet)",
++    "issue": "Émettre le ticket",
++    "issuing": "Émission…",
++    "print": "Imprimer",
++    "another": "Nouveau ticket",
++    "position": "Position {{position}} sur {{total}}",
++    "wait": "Attente estimée : ~{{minutes}} min",
++    "claimHint": "Le client peut scanner ce QR avec l'application TONDE pour suivre son tour sur son téléphone.",
++    "offline": "Émission impossible hors ligne : le numéro doit venir du serveur pour respecter l'ordre de la file.",
++    "noService": "Aucun service disponible dans cette agence.",
++    "error": "L'émission a échoué : {{message}}",
++    "printTitle": "Votre ticket",
++    "printFooter": "Gardez ce ticket : présentez-le au guichet appelé.",
++    "printScan": "Suivez votre tour : scannez ce code avec l'application TONDE."
+   }
+ }
+diff --git a/src/pages/AgentDashboard.tsx b/src/pages/AgentDashboard.tsx
+index af33b3a..4aad3f8 100644
+--- a/src/pages/AgentDashboard.tsx
++++ b/src/pages/AgentDashboard.tsx
+@@ -10,6 +10,7 @@ import { AgentLayout } from "../components/layout/AgentLayout";
+ import { ShortcutsHelp } from "../components/shortcuts/ShortcutsHelp";
+ import { TransferModal } from "../components/ticket/TransferModal";
+ import { TicketLookupModal } from "../components/ticket/TicketLookupModal";
++import { PaperTicketModal } from "../components/ticket/PaperTicketModal";
+ import { useAppStore } from "../store/app.store";
+ import { useCounterStore } from "../store/counterStore";
+ import { useTicketStore } from "../store/ticketStore";
+@@ -556,6 +557,8 @@ export function AgentDashboard() {
+       <TransferModal />
+       {/* Modale de recherche / scan QR / priorité */}
+       <TicketLookupModal />
++      {/* Modale ticket papier (accueil) */}
++      <PaperTicketModal />
+     </AgentLayout>
+   );
+ }
+diff --git a/src/services/api/apiService.ts b/src/services/api/apiService.ts
+index 2b22910..6df6670 100644
+--- a/src/services/api/apiService.ts
++++ b/src/services/api/apiService.ts
+@@ -26,6 +26,23 @@ import {
+ } from "../../config/api";
+ import { appFetch } from "./nativeFetch";
+ 
++// ---- Ticket papier (accueil / borne) ----
++
++/** Ticket papier émis par l'agence (`POST /tickets/paper`). */
++export interface PaperTicket {
++  id: string;
++  number: string;
++  qr_token: string;
++  service_name: string | null;
++  agency_name: string | null;
++  position: number;
++  total_in_queue: number;
++  estimated_wait_minutes: number | null;
++  created_at: string;
++}
++
++export type PaperPriority = "standard" | "priority";
++
+ // ---- Mock Data ----
+ 
+ const MOCK_BRANCH_ID = "branch-mock-001";
+@@ -216,6 +233,40 @@ const mockApi = {
+     ticket.requested_priority = undefined;
+   },
+ 
++  async issuePaperTicket(serviceId: string, _priority: PaperPriority): Promise<PaperTicket> {
++    await delay(250);
++    const service = MOCK_SERVICES.find((s) => s.id === serviceId) ?? MOCK_SERVICES[0];
++    const sameService = mockTickets.filter((t) => t.service_id === service.id);
++    const letter = service.code.charAt(0);
++    const number = `${letter}-${String(sameService.length + 1).padStart(3, "0")}`;
++    const ticket: Ticket = {
++      id: `paper-${Date.now()}`,
++      number,
++      status: "WAITING",
++      priority: 0,
++      service_id: service.id,
++      branch_id: MOCK_BRANCH_ID,
++      created_at: new Date().toISOString(),
++    };
++    mockTickets.push(ticket);
++    const waiting = mockTickets.filter(
++      (t) => t.service_id === service.id && t.status === "WAITING"
++    ).length;
++    return {
++      id: ticket.id,
++      number,
++      // Préfixe « paper » : l'application mobile en mode démo le reconnaît
++      // comme un ticket papier rattachable.
++      qr_token: `paper-${crypto.randomUUID()}`,
++      service_name: service.name,
++      agency_name: MOCK_BRANCH_NAME,
++      position: waiting,
++      total_in_queue: waiting,
++      estimated_wait_minutes: waiting * 4,
++      created_at: ticket.created_at,
++    };
++  },
++
+   async lookupTicket(codeOrId: string): Promise<Ticket> {
+     await delay(150);
+     const q = codeOrId.trim().toLowerCase();
+@@ -1412,6 +1463,35 @@ export const apiService = {
+     await httpClient.post(`/tickets/${ticketId}/priority`, options);
+   },
+ 
++  async issuePaperTicket(serviceId: string, priority: PaperPriority): Promise<PaperTicket> {
++    if (apiImpl) return apiImpl.issuePaperTicket(serviceId, priority);
++    const { branchId } = requireApiContext();
++    // Pas de `client_action_id` : le serveur ne déduplique pas les tickets
++    // papier (pas de propriétaire) — en cas de doute, on réimprime celui reçu.
++    const dto = await httpClient.post<{
++      id: string;
++      number: string;
++      qr_token: string;
++      service_name?: string | null;
++      agency_name?: string | null;
++      position?: number | null;
++      total_in_queue?: number | null;
++      estimated_wait_minutes?: number | null;
++      created_at: string;
++    }>("/tickets/paper", { agency_id: branchId, service_id: serviceId, priority });
++    return {
++      id: dto.id,
++      number: dto.number,
++      qr_token: dto.qr_token,
++      service_name: dto.service_name ?? null,
++      agency_name: dto.agency_name ?? null,
++      position: dto.position ?? 0,
++      total_in_queue: dto.total_in_queue ?? 0,
++      estimated_wait_minutes: dto.estimated_wait_minutes ?? null,
++      created_at: dto.created_at,
++    };
++  },
++
+   async lookupTicket(codeOrId: string): Promise<Ticket> {
+     const trimmed = codeOrId.trim();
+     if (!trimmed) {
+diff --git a/src/store/app.store.ts b/src/store/app.store.ts
+index b6f979c..bafda3c 100644
+--- a/src/store/app.store.ts
++++ b/src/store/app.store.ts
+@@ -12,6 +12,7 @@ interface AppState {
+   isShortcutsHelpOpen: boolean;
+   isTransferModalOpen: boolean;
+   isLookupModalOpen: boolean;
++  isPaperModalOpen: boolean;
+ 
+   // Notifications toast
+   addNotification: (n: Omit<Notification, "id" | "created_at">) => void;
+@@ -24,6 +25,8 @@ interface AppState {
+   closeTransferModal: () => void;
+   openLookupModal: () => void;
+   closeLookupModal: () => void;
++  openPaperModal: () => void;
++  closePaperModal: () => void;
+   closeAllDialogs: () => void;
+ }
+ 
+@@ -32,6 +35,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
+   isShortcutsHelpOpen: false,
+   isTransferModalOpen: false,
+   isLookupModalOpen: false,
++  isPaperModalOpen: false,
+ 
+   addNotification: (n) => {
+     const notification: Notification = {
+@@ -60,10 +64,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
+   closeTransferModal: () => set({ isTransferModalOpen: false }),
+   openLookupModal: () => set({ isLookupModalOpen: true }),
+   closeLookupModal: () => set({ isLookupModalOpen: false }),
++  openPaperModal: () => set({ isPaperModalOpen: true }),
++  closePaperModal: () => set({ isPaperModalOpen: false }),
+   closeAllDialogs: () =>
+     set({
+       isShortcutsHelpOpen: false,
+       isTransferModalOpen: false,
+       isLookupModalOpen: false,
++      isPaperModalOpen: false,
+     }),
+ }));
+-- 
+2.39.5
+
