@@ -751,7 +751,10 @@ class _OrganizationsSection extends ConsumerWidget {
             onRetry: () => ref.invalidate(organizationsProvider),
           ),
           data: (organizations) => SizedBox(
-            height: 116,
+            // Partie fixe (marges, icône) + partie texte qui suit la taille
+            // de police choisie : deux lignes de nom ne débordent jamais,
+            // même à 130 %.
+            height: 62 + MediaQuery.textScalerOf(context).scale(60),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: organizations.length,
