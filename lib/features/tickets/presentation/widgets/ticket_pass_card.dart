@@ -161,7 +161,7 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                               const SizedBox(height: 2),
                               Text(
                                 place,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall,
                               ),
