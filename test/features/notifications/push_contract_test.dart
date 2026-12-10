@@ -32,4 +32,32 @@ void main() {
     expect(pattern.length.isEven, isTrue);
     expect(pattern.any((value) => value > 0), isTrue);
   });
+
+  test('une seule entrée par ticket : même étiquette que les push', () {
+    // Miroir de `fcm_gateway.build_message` : `tag = f"ticket-{ticket_id}"`,
+    // et Firebase affiche un push étiqueté sous l'identifiant 0. Une alerte
+    // locale du même ticket prend donc sa place au lieu de s'y ajouter.
+    expect(
+      LocalNotificationService.ticketTag(ticketNumber: 'A-012', ticketId: 'tk-1'),
+      'ticket-tk-1',
+    );
+    expect(LocalNotificationService.ticketSlotId, 0);
+    // Ticket pris hors ligne, pas encore d'identifiant serveur.
+    expect(
+      LocalNotificationService.ticketTag(ticketNumber: 'A-012'),
+      'ticket-A-012',
+    );
+  });
+
+  test('le canal intermédiaire ne se confond pas avec l’appel', () {
+    expect(LocalNotificationService.alertChannelId, 'tonde_queue_alerts_v1');
+    expect(
+      LocalNotificationService.alertChannelId,
+      isNot(LocalNotificationService.urgentChannelId),
+    );
+    expect(
+      LocalNotificationService.alertVibrationPattern.length,
+      lessThan(LocalNotificationService.urgentVibrationPattern.length),
+    );
+  });
 }

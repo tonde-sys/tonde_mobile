@@ -21,8 +21,11 @@ import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/cancel_ticket_dialog.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
+import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tickets/presentation/widgets/absent_recovery_notice.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass_card.dart';
+import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
+import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Accueil du tableau de bord.
@@ -103,10 +106,7 @@ class HomeTab extends ConsumerWidget {
                           if (!ticket.isClosed) ...[
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: Text(
-                                l10n.heroTitleActive,
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
+                              child: _ActiveTicketHeadline(ticket: ticket),
                             ),
                           ],
                           TicketPassCard(
@@ -365,6 +365,20 @@ class _TicketActionState extends ConsumerState<_TicketAction> {
 
     final canResume = ticket != null && ticket.canResume;
     final hasActive = ticket != null && !ticket.isClosed;
+    // Appelé ou au guichet, le client n'a plus de « position » à voir : il
+    // doit montrer son ticket. Même flux que la carte, donc même vérité.
+    final snapshot = ticket == null
+        ? null
+        : ref
+              .watch(queueTrackingProvider(QueueTrackingKey(ticket)))
+              .value
+              ?.snapshot;
+    final atCounter =
+        ticket != null &&
+        switch (effectiveQueueStatusOf(ticket, snapshot)) {
+          QueueStatus.called || QueueStatus.inService => true,
+          _ => false,
+        };
 
     final String label;
     final IconData icon;
@@ -374,7 +388,7 @@ class _TicketActionState extends ConsumerState<_TicketAction> {
       icon = Icons.restart_alt_rounded;
       onPressed = _resume;
     } else if (hasActive) {
-      label = l10n.seePosition;
+      label = atCounter ? l10n.showMyTicket : l10n.seePosition;
       icon = Icons.qr_code_2_rounded;
       onPressed = widget.onViewPosition;
     } else {
@@ -405,6 +419,37 @@ class _TicketActionState extends ConsumerState<_TicketAction> {
             )
           : Icon(icon),
       label: Text(label),
+    );
+  }
+}
+
+/// Titre au-dessus du ticket : l'état exact, mis à jour par le flux.
+///
+/// « Vous êtes dans la file » ne vaut que pour un ticket qui attend. Appelé,
+/// au guichet ou absent, le client lit ce qui lui arrive vraiment.
+class _ActiveTicketHeadline extends ConsumerWidget {
+  const _ActiveTicketHeadline({required this.ticket});
+
+  final Ticket ticket;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final snapshot = ref
+        .watch(queueTrackingProvider(QueueTrackingKey(ticket)))
+        .value
+        ?.snapshot;
+    final status = effectiveQueueStatusOf(ticket, snapshot);
+    final position = ticket.pendingSync
+        ? 0
+        : snapshot?.position ?? ticket.position;
+    final text = activeTicketHeadlineOf(l10n, status, position: position);
+    return TondeValueSwitcher(
+      child: Text(
+        text,
+        key: ValueKey(text),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
     );
   }
 }

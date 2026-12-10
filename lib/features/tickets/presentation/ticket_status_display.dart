@@ -1,3 +1,4 @@
+import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -32,3 +33,88 @@ String queueStatusLabelOf(AppLocalizations l10n, QueueStatus status) =>
       QueueStatus.absent => l10n.trackingStatusAbsent,
       QueueStatus.done => l10n.trackingStatusDone,
     };
+
+/// Statut à afficher pour [ticket], le flux temps réel primant sur
+/// l'enregistrement local — sauf pour un ticket clos.
+///
+/// Un ticket clos fait foi même si un dernier message de file arrive encore :
+/// sinon un ticket déjà servi se réafficherait « En attente ». Toutes les
+/// surfaces (carte d'accueil, pass, notifications) passent par ici, pour
+/// qu'aucune ne dise autre chose que les autres.
+QueueStatus effectiveQueueStatusOf(Ticket ticket, QueueSnapshot? snapshot) {
+  if (ticket.isClosed) {
+    return QueueStatus.done;
+  }
+  return snapshot?.status ?? queueStatusOf(ticket.status);
+}
+
+/// Vrai quand le client attend et que personne n'est devant lui.
+///
+/// La position 0 veut dire « inconnue » (file dégradée) : elle ne fait pas de
+/// lui le prochain, et l'annoncer serait la pire erreur possible.
+bool isNextInLine(QueueStatus status, int position) =>
+    status == QueueStatus.waiting && position == 1;
+
+/// Titre au-dessus du ticket sur l'accueil : l'état exact, en une phrase.
+///
+/// « Vous êtes dans la file » ne vaut que pour un ticket qui attend : un
+/// client appelé, au guichet ou absent doit lire *ce qui lui arrive*.
+String activeTicketHeadlineOf(
+  AppLocalizations l10n,
+  QueueStatus status, {
+  required int position,
+}) => switch (status) {
+  QueueStatus.waiting when isNextInLine(status, position) => l10n.stateNext,
+  QueueStatus.waiting => l10n.heroTitleActive,
+  QueueStatus.called => l10n.trackingCalledBanner,
+  QueueStatus.inService => l10n.stateAtCounterTitle,
+  QueueStatus.absent => l10n.notifAbsentTitle,
+  QueueStatus.done => l10n.notifServedTitle,
+};
+
+/// Valeur courte de la ligne « État » quand le ticket n'attend plus.
+///
+/// `null` pour un ticket en attente : ses mesures (personnes devant, attente)
+/// disent déjà tout.
+String? ticketStateValueOf(
+  AppLocalizations l10n,
+  QueueStatus status, {
+  TicketStatus? closedAs,
+}) => switch (status) {
+  QueueStatus.waiting => null,
+  QueueStatus.called => l10n.stateCalledValue,
+  QueueStatus.inService => l10n.stateAtCounterValue,
+  QueueStatus.absent => l10n.trackingStatusAbsent,
+  QueueStatus.done =>
+    closedAs == TicketStatus.cancelled
+        ? l10n.historyCancelled
+        : l10n.ticketServed,
+};
+
+/// Phrase d'explication sous l'état, quand elle apprend quelque chose.
+String? ticketStateDetailOf(
+  AppLocalizations l10n,
+  QueueStatus status, {
+  String? counter,
+  TicketStatus? closedAs,
+}) {
+  final desk = counter == null || counter.isEmpty ? null : counter;
+  switch (status) {
+    case QueueStatus.waiting:
+      return null;
+    case QueueStatus.called:
+      return desk == null
+          ? l10n.trackingCalledBannerBody
+          : l10n.stateCalledBody(desk);
+    case QueueStatus.inService:
+      return desk == null
+          ? l10n.stateAtCounterBodyNoCounter
+          : l10n.stateAtCounterBody(desk);
+    case QueueStatus.absent:
+      return l10n.stateAbsentBody;
+    case QueueStatus.done:
+      return closedAs == TicketStatus.cancelled
+          ? l10n.stateCancelledBody
+          : l10n.stateDoneBody;
+  }
+}

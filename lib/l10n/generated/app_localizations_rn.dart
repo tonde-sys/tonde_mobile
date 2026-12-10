@@ -1499,4 +1499,93 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get organizationsTitle => 'Ibigo';
+
+  @override
+  String get stateLabel => 'Uko bimeze';
+
+  @override
+  String get stateNext => 'Ni wewe ukurikira';
+
+  @override
+  String get stateCalledValue => 'Wahamagawe ubu';
+
+  @override
+  String stateCalledBody(String counter) {
+    return 'Ja kuri $counter witwaje itike yawe.';
+  }
+
+  @override
+  String get stateCounterOnScreen => 'Raba kuri ekarani y\'ihamagara';
+
+  @override
+  String get stateAtCounterTitle => 'Uri ku idirishya';
+
+  @override
+  String get stateAtCounterValue => 'Ku idirishya';
+
+  @override
+  String stateAtCounterBody(String counter) {
+    return 'Uriko urakirwa kuri $counter.';
+  }
+
+  @override
+  String get stateAtCounterBodyNoCounter => 'Uriko urakirwa.';
+
+  @override
+  String get stateAbsentBody => 'Inomero yawe yahamagawe udahari.';
+
+  @override
+  String get stateDoneBody =>
+      'Murakoze kutugendera. Ushobora gufata iyindi itike igihe cose.';
+
+  @override
+  String get stateCancelledBody => 'Iyi tike ntikiri mu murongo.';
+
+  @override
+  String get showMyTicket => 'Erekana itike yanje';
+
+  @override
+  String get notifNextTitle => 'Ni wewe ukurikira!';
+
+  @override
+  String notifNextBody(String number) {
+    return 'Itike $number niyo izokurikira guhamagarwa. Guma hafi y\'amadirishya.';
+  }
+
+  @override
+  String get notifCounterChangedTitle => 'Idirishya ryahindutse';
+
+  @override
+  String notifCounterChangedBody(String number, String counter) {
+    return 'Itike $number ubu irindiriwe kuri $counter.';
+  }
+
+  @override
+  String get notifCancelledTitle => 'Itike yawe yahagaritswe';
+
+  @override
+  String notifCancelledBody(String number) {
+    return 'Itike $number ntikiri mu murongo. Fata iyindi itike nibiba ngombwa.';
+  }
+
+  @override
+  String liveAheadTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Abantu $count imbere yawe',
+      one: 'Umuntu 1 imbere yawe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveTicketLine(String number, String detail) {
+    return 'Itike $number · $detail';
+  }
+
+  @override
+  String liveEta(int minutes) {
+    return 'nk\'iminota $minutes yo gutegereza';
+  }
 }

@@ -16,7 +16,20 @@ abstract interface class NotificationService {
   Future<bool> requestPermission();
 
   /// Affiche [notification] sur l'appareil.
+  ///
+  /// Elle prend la place du suivi en direct du même ticket : une seule entrée
+  /// par ticket dans le tiroir, toujours à jour.
   Future<void> show(TondeNotification notification);
+
+  /// Met à jour en place le suivi en direct du ticket, sans son ni bannière.
+  ///
+  /// N'ouvre jamais la demande d'autorisation : un suivi silencieux ne
+  /// justifie pas d'interrompre l'usager.
+  Future<void> showLive(LiveTicketNotification live);
+
+  /// Retire du tiroir la notification du ticket (ticket annulé par l'usager,
+  /// déconnexion…).
+  Future<void> clearTicket({required String ticketNumber, String? ticketId});
 }
 
 /// Implémentation neutre : n'affiche rien.
@@ -34,4 +47,13 @@ final class NoopNotificationService implements NotificationService {
 
   @override
   Future<void> show(TondeNotification notification) async {}
+
+  @override
+  Future<void> showLive(LiveTicketNotification live) async {}
+
+  @override
+  Future<void> clearTicket({
+    required String ticketNumber,
+    String? ticketId,
+  }) async {}
 }

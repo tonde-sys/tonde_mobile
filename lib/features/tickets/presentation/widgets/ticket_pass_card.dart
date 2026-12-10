@@ -5,6 +5,7 @@ import 'package:tonde/app/theme/app_theme.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
+import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/widgets/agency_message_banner.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
@@ -75,7 +76,7 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
     // ticket, jamais sur « en attente » par défaut — un client absent verrait
     // sa carte lui dire qu'il fait la queue.
     final snapshot = updateAsync.value?.snapshot;
-    final status = snapshot?.status ?? queueStatusOf(ticket.status);
+    final status = effectiveQueueStatusOf(ticket, snapshot);
     final position = snapshot?.position ?? ticket.position;
     final ahead = position > 1 ? position - 1 : 0;
     // Le flux fait foi même sans estimation : pas de retour à une valeur
@@ -83,7 +84,17 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
     final minutes = snapshot != null
         ? snapshot.estimatedMinutes
         : ticket.estimatedMinutes;
-    final counter = snapshot?.counterLabel;
+    final counter = snapshot?.counterLabel ?? ticket.counterLabel;
+    // L'état exact, quand le ticket n'attend plus : appelé, au guichet,
+    // absent, terminé. Jamais « Bientôt votre tour » à un client déjà appelé.
+    final stateValue = ticketStateValueOf(l10n, status, closedAs: ticket.status);
+    final stateDetail =
+        status == QueueStatus.absent || status == QueueStatus.done
+        ? ticketStateDetailOf(l10n, status, closedAs: ticket.status)
+        : null;
+    final stateColor = QueueStatusBadge.colorFor(status);
+    final next = !ticket.pendingSync && isNextInLine(status, position);
+    final nextColor = QueueStatusBadge.colorFor(QueueStatus.called);
 
     ref.listen(queueTrackingProvider(QueueTrackingKey(ticket)), (
       previous,
@@ -172,7 +183,9 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                         if (ticket.pendingSync)
                           const PendingSyncChip()
                         else if (ticket.isClosed)
-                          const _ServedChip()
+                          _ServedChip(
+                            cancelled: ticket.status == TicketStatus.cancelled,
+                          )
                         else
                           QueueStatusBadge(status: status),
                       ],
@@ -208,55 +221,97 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
-                        children: [
-                          _MetricRow(
-                            icon: Icons.groups_2_outlined,
-                            label: l10n.detailsPeopleAhead,
-                            value: Text(
-                              '$ahead',
-                              key: ValueKey(ahead),
-                              style: valueStyle?.copyWith(
-                                color: position <= 1
-                                    ? QueueStatusBadge.colorFor(
-                                        QueueStatus.called,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                          const _MetricSeparator(),
-                          _MetricRow(
-                            icon: Icons.schedule_rounded,
-                            label: l10n.trackingWaitTime,
-                            // Compte à rebours réel, pas un nombre de minutes
-                            // figé. Le widget gère lui-même les cas « pas
-                            // d'estimation » et « bientôt ».
-                            value: snapshot == null
-                                ? Text(
-                                    minutes == null
-                                        ? l10n.trackingEtaUnavailable
-                                        : l10n.trackingMinutesValue(minutes),
-                                    style: valueStyle,
-                                  )
-                                : EtaCountdown(
-                                    minutes: minutes,
-                                    since: snapshot.etaStart,
-                                    style: valueStyle,
+                        children: stateValue == null
+                            ? [
+                                _MetricRow(
+                                  icon: Icons.groups_2_outlined,
+                                  label: l10n.detailsPeopleAhead,
+                                  value: Text(
+                                    '$ahead',
+                                    key: ValueKey(ahead),
+                                    style: valueStyle?.copyWith(
+                                      color: next ? nextColor : null,
+                                    ),
                                   ),
-                          ),
-                          // Le guichet n'apparaît que lorsqu'il est connu :
-                          // une ligne « en attente » n'apprend rien.
-                          if (counter != null) ...[
-                            const _MetricSeparator(),
-                            _MetricRow(
-                              icon: Icons.storefront_outlined,
-                              label: l10n.passDesk,
-                              value: Text(counter, style: valueStyle),
-                            ),
-                          ],
-                        ],
+                                ),
+                                const _MetricSeparator(),
+                                _MetricRow(
+                                  icon: Icons.schedule_rounded,
+                                  label: l10n.trackingWaitTime,
+                                  // Personne devant : on le dit tel quel,
+                                  // plutôt qu'un compte à rebours approximatif.
+                                  value: next
+                                      ? Text(
+                                          l10n.stateNext,
+                                          key: const ValueKey('next'),
+                                          style: valueStyle?.copyWith(
+                                            color: nextColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        )
+                                      : snapshot == null
+                                      ? Text(
+                                          minutes == null
+                                              ? l10n.trackingEtaUnavailable
+                                              : l10n.trackingMinutesValue(
+                                                  minutes,
+                                                ),
+                                          style: valueStyle,
+                                        )
+                                      // Compte à rebours réel, pas un nombre
+                                      // de minutes figé.
+                                      : EtaCountdown(
+                                          minutes: minutes,
+                                          since: snapshot.etaStart,
+                                          style: valueStyle,
+                                        ),
+                                ),
+                                // Le guichet n'apparaît que lorsqu'il est
+                                // connu : une ligne « en attente » n'apprend
+                                // rien.
+                                if (counter != null) ...[
+                                  const _MetricSeparator(),
+                                  _MetricRow(
+                                    icon: Icons.storefront_outlined,
+                                    label: l10n.passDesk,
+                                    value: Text(counter, style: valueStyle),
+                                  ),
+                                ],
+                              ]
+                            : [
+                                _MetricRow(
+                                  icon: _stateIcon(status, ticket.status),
+                                  label: l10n.stateLabel,
+                                  value: Text(
+                                    stateValue,
+                                    key: ValueKey(stateValue),
+                                    style: valueStyle?.copyWith(
+                                      color: stateColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                // Appelé ou au guichet : *lequel* est la seule
+                                // chose qui manque au client.
+                                if (status == QueueStatus.called ||
+                                    status == QueueStatus.inService) ...[
+                                  const _MetricSeparator(),
+                                  _MetricRow(
+                                    icon: Icons.storefront_outlined,
+                                    label: l10n.passDesk,
+                                    value: Text(
+                                      counter ?? l10n.stateCounterOnScreen,
+                                      style: valueStyle,
+                                    ),
+                                  ),
+                                ],
+                              ],
                       ),
                     ),
+                    if (stateDetail != null) ...[
+                      const SizedBox(height: 12),
+                      Text(stateDetail, style: theme.textTheme.bodySmall),
+                    ],
                     if (snapshot?.pausedCounters.isNotEmpty ?? false) ...[
                       const SizedBox(height: 12),
                       _counterPauseLabel(
@@ -363,9 +418,24 @@ class _MetricSeparator extends StatelessWidget {
   }
 }
 
-/// Pastille d'un ticket déjà servi : le client est passé au guichet.
+/// Icône de la ligne « État », selon ce qui arrive au ticket.
+IconData _stateIcon(QueueStatus status, TicketStatus ticketStatus) =>
+    switch (status) {
+      QueueStatus.waiting => Icons.hourglass_top_rounded,
+      QueueStatus.called => Icons.campaign_outlined,
+      QueueStatus.inService => Icons.support_agent_outlined,
+      QueueStatus.absent => Icons.person_off_outlined,
+      QueueStatus.done =>
+        ticketStatus == TicketStatus.cancelled
+            ? Icons.cancel_outlined
+            : Icons.check_circle_outline,
+    };
+
+/// Pastille d'un ticket clos : servi, ou annulé.
 class _ServedChip extends StatelessWidget {
-  const _ServedChip();
+  const _ServedChip({this.cancelled = false});
+
+  final bool cancelled;
 
   @override
   Widget build(BuildContext context) {
@@ -384,10 +454,14 @@ class _ServedChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 13, color: color),
+          Icon(
+            cancelled ? Icons.cancel_outlined : Icons.check_circle_outline,
+            size: 13,
+            color: color,
+          ),
           const SizedBox(width: 5),
           Text(
-            l10n.ticketServed,
+            cancelled ? l10n.historyCancelled : l10n.ticketServed,
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,

@@ -44,7 +44,9 @@ HomeWidgetState homeWidgetStateFor({
   }
 
   final status = snapshot?.status ?? queueStatusOf(ticket.status);
-  final counter = ticket.counterLabel;
+  // Le flux est plus récent que l'enregistrement : un changement de guichet
+  // annoncé en direct doit se lire sur le widget sans attendre.
+  final counter = snapshot?.counterLabel ?? ticket.counterLabel;
   final statusLabel = queueStatusLabelOf(l10n, status);
 
   return HomeWidgetState(

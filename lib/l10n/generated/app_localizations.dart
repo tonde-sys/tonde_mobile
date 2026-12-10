@@ -2703,6 +2703,138 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Organisations'**
   String get organizationsTitle;
+
+  /// Libellé de la ligne qui donne l'état exact du ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'État'**
+  String get stateLabel;
+
+  /// Le client est le prochain à être appelé (personne devant lui).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes le prochain'**
+  String get stateNext;
+
+  /// Valeur de la ligne État quand le ticket est appelé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appelé maintenant'**
+  String get stateCalledValue;
+
+  /// Consigne quand le ticket est appelé à un guichet connu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Présentez-vous au {counter} avec votre ticket.'**
+  String stateCalledBody(String counter);
+
+  /// Guichet pas encore transmis : le client le lit sur l'écran d'appel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l\'écran d\'appel'**
+  String get stateCounterOnScreen;
+
+  /// Le client est pris en charge au guichet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes au guichet'**
+  String get stateAtCounterTitle;
+
+  /// Valeur courte de la ligne État pendant la prise en charge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au guichet'**
+  String get stateAtCounterValue;
+
+  /// Prise en charge en cours à un guichet connu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prise en charge en cours au {counter}.'**
+  String stateAtCounterBody(String counter);
+
+  /// Prise en charge en cours, guichet inconnu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prise en charge en cours.'**
+  String get stateAtCounterBodyNoCounter;
+
+  /// Explication de l'état absent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre numéro a été appelé en votre absence.'**
+  String get stateAbsentBody;
+
+  /// Explication d'un passage terminé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci de votre visite. Vous pouvez reprendre un ticket à tout moment.'**
+  String get stateDoneBody;
+
+  /// Explication d'un ticket annulé ou expiré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket n\'est plus dans la file.'**
+  String get stateCancelledBody;
+
+  /// Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher mon ticket'**
+  String get showMyTicket;
+
+  /// Notification : plus personne devant le client.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes le prochain !'**
+  String get notifNextTitle;
+
+  /// Notification : plus personne devant le client.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le ticket {number} sera appelé au prochain tour. Restez près des guichets.'**
+  String notifNextBody(String number);
+
+  /// Notification : le guichet où se présenter a changé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changement de guichet'**
+  String get notifCounterChangedTitle;
+
+  /// Notification : le guichet où se présenter a changé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le ticket {number} est désormais attendu au {counter}.'**
+  String notifCounterChangedBody(String number, String counter);
+
+  /// Notification : le ticket a été annulé ou a expiré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre ticket a été annulé'**
+  String get notifCancelledTitle;
+
+  /// Notification : le ticket a été annulé ou a expiré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le ticket {number} n\'est plus dans la file. Reprenez un ticket si besoin.'**
+  String notifCancelledBody(String number);
+
+  /// Notification de suivi en direct : personnes devant le client.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 personne devant vous} other{{count} personnes devant vous}}'**
+  String liveAheadTitle(int count);
+
+  /// Notification de suivi en direct : numéro puis détail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket {number} · {detail}'**
+  String liveTicketLine(String number, String detail);
+
+  /// Notification de suivi en direct : attente estimée.
+  ///
+  /// In fr, this message translates to:
+  /// **'environ {minutes} min d\'attente'**
+  String liveEta(int minutes);
 }
 
 class _AppLocalizationsDelegate

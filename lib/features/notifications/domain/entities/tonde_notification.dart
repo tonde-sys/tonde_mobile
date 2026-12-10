@@ -27,6 +27,34 @@ enum TondeNotificationKind {
 
   /// La prise en charge est terminée.
   served,
+
+  /// Plus personne devant le client : il sera appelé au prochain tour.
+  nextInLine,
+
+  /// Le client est pris en charge au guichet.
+  inService,
+
+  /// Le guichet où se présenter a changé (réaffectation par l'agence).
+  counterChanged,
+
+  /// Le ticket a été annulé ou a expiré sans être servi.
+  cancelled,
+}
+
+/// Poids d'une notification pour l'utilisateur, donc son canal Android.
+///
+/// Trois niveaux, pas deux : « vous êtes le prochain » mérite une bannière et
+/// un son, mais pas la sonnerie d'appel — sinon le client croit être appelé
+/// et se présente trop tôt, ou finit par ignorer la vraie sonnerie.
+enum TondeNotificationLevel {
+  /// Suivi silencieux : progression, confirmation, fin de passage.
+  info,
+
+  /// Bannière et son court du système : tour proche, absence, annulation.
+  alert,
+
+  /// Sonnerie d'appel : le numéro est appelé au guichet.
+  urgent,
 }
 
 /// Notification destinée à l'usager, prête à être affichée.
@@ -42,7 +70,10 @@ final class TondeNotification {
     required this.ticketNumber,
     required this.sentAt,
     this.urgent = false,
+    this.important = false,
     this.read = false,
+    this.step,
+    this.ticketId,
   });
 
   final TondeNotificationKind kind;
@@ -58,6 +89,28 @@ final class TondeNotification {
   /// interrompre l'utilisateur, les autres peuvent attendre.
   final bool urgent;
 
+  /// Vrai pour les étapes qui méritent une bannière sans être un appel
+  /// (tour proche, prochain, absence, changement de guichet, annulation).
+  final bool important;
+
+  /// Niveau effectif : l'urgence l'emporte sur l'importance.
+  TondeNotificationLevel get level => urgent
+      ? TondeNotificationLevel.urgent
+      : important
+      ? TondeNotificationLevel.alert
+      : TondeNotificationLevel.info;
+
+  /// Précision d'unicité pour une étape qui peut revenir sur un même ticket
+  /// (palier de progression, nouveau guichet, nouvel appel après une reprise).
+  final String? step;
+
+  /// Identifiant serveur du ticket, quand il est connu.
+  ///
+  /// Sert d'étiquette à la notification système, la même que celle des push
+  /// du backend (`ticket-<id>`) : une alerte locale et un push du même ticket
+  /// se remplacent au lieu de s'empiler.
+  final String? ticketId;
+
   /// Vrai une fois que l'usager a ouvert la notification dans l'application.
   ///
   /// Une alerte non lue se distingue visuellement et compte dans la pastille ;
@@ -72,10 +125,51 @@ final class TondeNotification {
       ticketNumber: ticketNumber,
       sentAt: sentAt,
       urgent: urgent,
+      important: important,
       read: read ?? this.read,
+      step: step,
+      ticketId: ticketId,
     );
   }
 
   /// Clé d'unicité : une même étape ne se répète pas pour un même ticket.
-  String get dedupKey => '${kind.name}:$ticketNumber';
+  String get dedupKey => step == null
+      ? '${kind.name}:$ticketNumber'
+      : '${kind.name}:$ticketNumber:$step';
+}
+
+/// Suivi en direct d'un ticket, affiché dans le tiroir du téléphone.
+///
+/// Une seule notification par ticket, mise à jour en place à chaque
+/// mouvement de la file (position, attente, guichet), sans son ni vibration.
+/// Les étapes importantes, elles, passent par [TondeNotification] et
+/// remplacent ce suivi le temps d'alerter.
+final class LiveTicketNotification {
+  const LiveTicketNotification({
+    required this.ticketNumber,
+    required this.title,
+    required this.body,
+    this.ticketId,
+    this.progress,
+  });
+
+  final String ticketNumber;
+  final String? ticketId;
+  final String title;
+  final String body;
+
+  /// Avancement dans la file, de 0 à 100, ou `null` pour masquer la barre.
+  final int? progress;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiveTicketNotification &&
+      other.ticketNumber == ticketNumber &&
+      other.ticketId == ticketId &&
+      other.title == title &&
+      other.body == body &&
+      other.progress == progress;
+
+  @override
+  int get hashCode => Object.hash(ticketNumber, ticketId, title, body, progress);
 }

@@ -196,6 +196,10 @@ class _NotificationTile extends ConsumerWidget {
       TondeNotificationKind.absent => Icons.person_off_outlined,
       TondeNotificationKind.resumed => Icons.replay,
       TondeNotificationKind.served => Icons.celebration_outlined,
+      TondeNotificationKind.nextInLine => Icons.near_me_outlined,
+      TondeNotificationKind.inService => Icons.support_agent_outlined,
+      TondeNotificationKind.counterChanged => Icons.swap_horiz_rounded,
+      TondeNotificationKind.cancelled => Icons.cancel_outlined,
     };
   }
 }

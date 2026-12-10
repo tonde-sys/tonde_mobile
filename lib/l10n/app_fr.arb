@@ -1530,5 +1530,139 @@
   "organizationsTitle": "Organisations",
   "@organizationsTitle": {
     "description": "Titre de la liste des organisations."
+  },
+  "stateLabel": "État",
+  "@stateLabel": {
+    "description": "Libellé de la ligne qui donne l'état exact du ticket."
+  },
+  "stateNext": "Vous êtes le prochain",
+  "@stateNext": {
+    "description": "Le client est le prochain à être appelé (personne devant lui)."
+  },
+  "stateCalledValue": "Appelé maintenant",
+  "@stateCalledValue": {
+    "description": "Valeur de la ligne État quand le ticket est appelé."
+  },
+  "stateCalledBody": "Présentez-vous au {counter} avec votre ticket.",
+  "@stateCalledBody": {
+    "description": "Consigne quand le ticket est appelé à un guichet connu.",
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "stateCounterOnScreen": "Voir l'écran d'appel",
+  "@stateCounterOnScreen": {
+    "description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."
+  },
+  "stateAtCounterTitle": "Vous êtes au guichet",
+  "@stateAtCounterTitle": {
+    "description": "Le client est pris en charge au guichet."
+  },
+  "stateAtCounterValue": "Au guichet",
+  "@stateAtCounterValue": {
+    "description": "Valeur courte de la ligne État pendant la prise en charge."
+  },
+  "stateAtCounterBody": "Prise en charge en cours au {counter}.",
+  "@stateAtCounterBody": {
+    "description": "Prise en charge en cours à un guichet connu.",
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAtCounterBodyNoCounter": "Prise en charge en cours.",
+  "@stateAtCounterBodyNoCounter": {
+    "description": "Prise en charge en cours, guichet inconnu."
+  },
+  "stateAbsentBody": "Votre numéro a été appelé en votre absence.",
+  "@stateAbsentBody": {
+    "description": "Explication de l'état absent."
+  },
+  "stateDoneBody": "Merci de votre visite. Vous pouvez reprendre un ticket à tout moment.",
+  "@stateDoneBody": {
+    "description": "Explication d'un passage terminé."
+  },
+  "stateCancelledBody": "Ce ticket n'est plus dans la file.",
+  "@stateCancelledBody": {
+    "description": "Explication d'un ticket annulé ou expiré."
+  },
+  "showMyTicket": "Afficher mon ticket",
+  "@showMyTicket": {
+    "description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."
+  },
+  "notifNextTitle": "Vous êtes le prochain !",
+  "@notifNextTitle": {
+    "description": "Notification : plus personne devant le client."
+  },
+  "notifNextBody": "Le ticket {number} sera appelé au prochain tour. Restez près des guichets.",
+  "@notifNextBody": {
+    "description": "Notification : plus personne devant le client.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCounterChangedTitle": "Changement de guichet",
+  "@notifCounterChangedTitle": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
+  "notifCounterChangedBody": "Le ticket {number} est désormais attendu au {counter}.",
+  "@notifCounterChangedBody": {
+    "description": "Notification : le guichet où se présenter a changé.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCancelledTitle": "Votre ticket a été annulé",
+  "@notifCancelledTitle": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
+  "notifCancelledBody": "Le ticket {number} n'est plus dans la file. Reprenez un ticket si besoin.",
+  "@notifCancelledBody": {
+    "description": "Notification : le ticket a été annulé ou a expiré.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAheadTitle": "{count, plural, =1{1 personne devant vous} other{{count} personnes devant vous}}",
+  "@liveAheadTitle": {
+    "description": "Notification de suivi en direct : personnes devant le client.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveTicketLine": "Ticket {number} · {detail}",
+  "@liveTicketLine": {
+    "description": "Notification de suivi en direct : numéro puis détail.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "liveEta": "environ {minutes} min d'attente",
+  "@liveEta": {
+    "description": "Notification de suivi en direct : attente estimée.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

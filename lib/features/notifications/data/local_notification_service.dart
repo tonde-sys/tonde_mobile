@@ -6,9 +6,16 @@ import 'package:tonde/features/notifications/domain/notification_service.dart';
 
 /// Notifications système (bannière, tiroir, son) via Android.
 ///
-/// Deux canaux seulement, parce qu'ils n'ont pas le même poids pour
-/// l'utilisateur : le suivi de file peut attendre, l'appel au guichet non.
-/// Android laisse ensuite le client couper l'un sans perdre l'autre.
+/// Trois canaux, parce qu'ils n'ont pas le même poids pour l'utilisateur : le
+/// suivi de file peut attendre, l'approche du tour mérite une bannière, et
+/// l'appel au guichet sonne. Android laisse ensuite le client couper l'un sans
+/// perdre les autres.
+///
+/// Une seule entrée par ticket dans le tiroir : chaque notification porte
+/// l'étiquette `ticket-<id>` et l'identifiant [ticketSlotId], exactement comme
+/// les push du backend. Le suivi en direct, les alertes locales et les push
+/// reçus application fermée se remplacent donc au lieu de s'empiler — le
+/// tiroir dit toujours l'état *actuel* du ticket.
 final class LocalNotificationService implements NotificationService {
   LocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -23,6 +30,30 @@ final class LocalNotificationService implements NotificationService {
   /// `fcm_gateway.CHANNEL_URGENT` côté backend.
   static const String progressChannelId = 'tonde_queue_progress_v2';
   static const String urgentChannelId = 'tonde_queue_urgent_v2';
+
+  /// Canal intermédiaire : bannière et son court du système, sans la sonnerie
+  /// d'appel. Créé avec la v1.2 — aucun réglage antérieur à préserver.
+  static const String alertChannelId = 'tonde_queue_alerts_v1';
+
+  /// Identifiant de la notification d'un ticket, combiné à [ticketTag].
+  ///
+  /// `0` est celui qu'utilise Firebase pour les push porteurs d'une étiquette :
+  /// c'est ce qui permet à une alerte locale de remplacer le push du même
+  /// ticket, et inversement.
+  static const int ticketSlotId = 0;
+
+  /// Étiquette système d'un ticket, identique au `tag` des push du backend
+  /// (`fcm_gateway.build_message`).
+  static String ticketTag({required String ticketNumber, String? ticketId}) {
+    final id = ticketId == null || ticketId.isEmpty ? ticketNumber : ticketId;
+    return 'ticket-$id';
+  }
+
+  /// Deux impulsions courtes : « regardez votre téléphone », sans se
+  /// confondre avec les trois impulsions longues de l'appel.
+  static final Int64List alertVibrationPattern = Int64List.fromList(
+    <int>[0, 220, 160, 220],
+  );
 
   /// Sonnerie d'appel, livrée en ressource native (`res/raw/ticket_called.mp3`).
   ///
@@ -58,7 +89,6 @@ final class LocalNotificationService implements NotificationService {
   Future<void>? _initialization;
 
   bool _permissionGranted = false;
-  int _nextId = 1000;
 
   /// Prépare les canaux, une seule fois.
   ///
@@ -112,6 +142,19 @@ final class LocalNotificationService implements NotificationService {
           audioAttributesUsage: AudioAttributesUsage.notification,
         ),
       );
+      await android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          alertChannelId,
+          'Votre tour approche',
+          description:
+              'Vous êtes le prochain, tour proche, absence, changement de '
+              'guichet, ticket annulé.',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+          vibrationPattern: alertVibrationPattern,
+        ),
+      );
     } on Object {
       // La prochaine demande retentera : on oublie la tentative.
       _initialization = null;
@@ -158,37 +201,66 @@ final class LocalNotificationService implements NotificationService {
       }
     }
 
+    final level = notification.level;
+    final urgent = level == TondeNotificationLevel.urgent;
+    final alert = level == TondeNotificationLevel.alert;
+    final tag = ticketTag(
+      ticketNumber: notification.ticketNumber,
+      ticketId: notification.ticketId,
+    );
     await _plugin.show(
-      id: _nextId++,
+      id: ticketSlotId,
       title: notification.title,
       body: notification.body,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          notification.urgent ? urgentChannelId : progressChannelId,
-          notification.urgent ? 'Appel au guichet' : 'Suivi de la file',
+          switch (level) {
+            TondeNotificationLevel.urgent => urgentChannelId,
+            TondeNotificationLevel.alert => alertChannelId,
+            TondeNotificationLevel.info => progressChannelId,
+          },
+          switch (level) {
+            TondeNotificationLevel.urgent => 'Appel au guichet',
+            TondeNotificationLevel.alert => 'Votre tour approche',
+            TondeNotificationLevel.info => 'Suivi de la file',
+          },
           channelDescription: 'Notifications de votre file d’attente TONDE.',
           icon: smallIcon,
           largeIcon: const DrawableResourceAndroidBitmap(largeIcon),
-          importance: notification.urgent
-              ? Importance.max
-              : Importance.defaultImportance,
-          priority: notification.urgent
-              ? Priority.high
-              : Priority.defaultPriority,
+          importance: switch (level) {
+            TondeNotificationLevel.urgent => Importance.max,
+            TondeNotificationLevel.alert => Importance.high,
+            TondeNotificationLevel.info => Importance.defaultImportance,
+          },
+          priority: switch (level) {
+            TondeNotificationLevel.urgent => Priority.max,
+            TondeNotificationLevel.alert => Priority.high,
+            TondeNotificationLevel.info => Priority.defaultPriority,
+          },
+          // Une alerte locale prend la place du push (ou du suivi) du même
+          // ticket : une seule entrée par ticket, toujours à jour.
+          tag: tag,
           // L'appel doit être lisible sans déverrouiller : le numéro de ticket
           // et le guichet ne sont pas des données sensibles, et un client qui
           // doit déverrouiller pour lire son numéro rate son tour.
           visibility: NotificationVisibility.public,
+          category: urgent
+              ? AndroidNotificationCategory.call
+              : AndroidNotificationCategory.status,
           // Sonnerie et vibration portées par la notification elle-même : quand
           // l'application est ouverte, `CallAlertController` les produit ; quand
           // elle ne l'est pas, c'est le système qui s'en charge, et il ne lit
-          // que ces champs.
-          playSound: notification.urgent,
-          sound: notification.urgent
+          // que ces champs. Le niveau « alerte » garde le son du système.
+          playSound: urgent || alert,
+          sound: urgent
               ? const RawResourceAndroidNotificationSound(urgentSound)
               : null,
-          enableVibration: notification.urgent,
-          vibrationPattern: notification.urgent ? urgentVibrationPattern : null,
+          enableVibration: urgent || alert,
+          vibrationPattern: urgent
+              ? urgentVibrationPattern
+              : alert
+              ? alertVibrationPattern
+              : null,
           audioAttributesUsage: AudioAttributesUsage.notification,
           // Le numéro de ticket reste visible dans le tiroir : c'est le seul
           // repère utile quand plusieurs notifications se suivent.
@@ -197,5 +269,80 @@ final class LocalNotificationService implements NotificationService {
       ),
       payload: notification.ticketNumber,
     );
+  }
+
+  @override
+  Future<void> showLive(LiveTicketNotification live) async {
+    try {
+      await initialize();
+    } on Object {
+      return;
+    }
+    if (!_permissionGranted) {
+      // Jamais de demande d'autorisation pour un suivi silencieux : on
+      // vérifie seulement si le système l'a déjà accordée.
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final enabled = await android?.areNotificationsEnabled() ?? false;
+      if (!enabled) {
+        return;
+      }
+      _permissionGranted = true;
+    }
+    final progress = live.progress;
+    await _plugin.show(
+      id: ticketSlotId,
+      title: live.title,
+      body: live.body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          progressChannelId,
+          'Suivi de la file',
+          channelDescription: 'Notifications de votre file d’attente TONDE.',
+          icon: smallIcon,
+          largeIcon: const DrawableResourceAndroidBitmap(largeIcon),
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          tag: ticketTag(
+            ticketNumber: live.ticketNumber,
+            ticketId: live.ticketId,
+          ),
+          visibility: NotificationVisibility.public,
+          category: AndroidNotificationCategory.progress,
+          // Un suivi, pas une alerte : mis à jour en place, sans son ni
+          // vibration, et qui reste dans le tiroir tant que le ticket vit.
+          ongoing: true,
+          autoCancel: false,
+          onlyAlertOnce: true,
+          silent: true,
+          playSound: false,
+          enableVibration: false,
+          showWhen: false,
+          showProgress: progress != null,
+          maxProgress: 100,
+          progress: progress ?? 0,
+          styleInformation: BigTextStyleInformation(live.body),
+        ),
+      ),
+      payload: live.ticketNumber,
+    );
+  }
+
+  @override
+  Future<void> clearTicket({
+    required String ticketNumber,
+    String? ticketId,
+  }) async {
+    try {
+      await initialize();
+      await _plugin.cancel(
+        id: ticketSlotId,
+        tag: ticketTag(ticketNumber: ticketNumber, ticketId: ticketId),
+      );
+    } on Object {
+      // Rien à retirer, ou canal indisponible : sans conséquence.
+    }
   }
 }
