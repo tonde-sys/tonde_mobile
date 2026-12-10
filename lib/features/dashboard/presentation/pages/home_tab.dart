@@ -41,7 +41,6 @@ class HomeTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final ticketAsync = ref.watch(activeTicketProvider);
     final current = ticketAsync.value;
     // Un ticket en cours prend la place de la bannière : il devient le
