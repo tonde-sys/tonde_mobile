@@ -102,10 +102,7 @@ class HomeTab extends ConsumerWidget {
                         children: [
                           if (!ticket.isClosed) ...[
                             Padding(
-                              padding: const EdgeInsets.only(
-                                left: 4,
-                                bottom: 10,
-                              ),
+                              padding: const EdgeInsets.only(bottom: 10),
                               child: Text(
                                 l10n.heroTitleActive,
                                 style: Theme.of(context).textTheme.titleLarge,

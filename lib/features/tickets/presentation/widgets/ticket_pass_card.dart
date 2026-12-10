@@ -103,8 +103,7 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
       }
     });
 
-    final valueStyle = theme.textTheme.titleLarge?.copyWith(
-      fontSize: 19,
+    final valueStyle = theme.textTheme.titleMedium?.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final service = ticket.serviceName;
@@ -200,74 +199,62 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                       ),
                     ),
                     const SizedBox(height: 16),
-                    // — Les mesures, regroupées sur un fond discret —
+                    // — Les mesures, en liste groupée façon Réglages iOS :
+                    // libellé à gauche, valeur à droite. Chaque valeur a toute
+                    // la largeur, rien n'est réduit ni coupé.
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: _Metric(
-                                  label: l10n.detailsPeopleAhead,
-                                  value: Text(
-                                    '$ahead',
-                                    key: ValueKey(ahead),
-                                    style: valueStyle?.copyWith(
-                                      color: position <= 1
-                                          ? QueueStatusBadge.colorFor(
-                                              QueueStatus.called,
-                                            )
-                                          : null,
-                                    ),
-                                  ),
-                                ),
+                      child: Column(
+                        children: [
+                          _MetricRow(
+                            icon: Icons.groups_2_outlined,
+                            label: l10n.detailsPeopleAhead,
+                            value: Text(
+                              '$ahead',
+                              key: ValueKey(ahead),
+                              style: valueStyle?.copyWith(
+                                color: position <= 1
+                                    ? QueueStatusBadge.colorFor(
+                                        QueueStatus.called,
+                                      )
+                                    : null,
                               ),
-                              const _MetricDivider(),
-                              Expanded(
-                                child: _Metric(
-                                  label: l10n.trackingWaitTime,
-                                  // Compte à rebours réel, pas un nombre de
-                                  // minutes figé. Le widget gère lui-même les
-                                  // cas « pas d'estimation » et « bientôt ».
-                                  value: snapshot == null
-                                      ? Text(
-                                          minutes == null
-                                              ? l10n.trackingEtaUnavailable
-                                              : l10n.trackingMinutesValue(
-                                                  minutes,
-                                                ),
-                                          style: valueStyle,
-                                        )
-                                      : EtaCountdown(
-                                          minutes: minutes,
-                                          since: snapshot.etaStart,
-                                          style: valueStyle,
-                                        ),
-                                ),
-                              ),
-                              // Le guichet n'apparaît que lorsqu'il est connu :
-                              // une case « en attente » n'apprend rien.
-                              if (counter != null) ...[
-                                const _MetricDivider(),
-                                Expanded(
-                                  child: _Metric(
-                                    label: l10n.passDesk,
-                                    value: Text(counter, style: valueStyle),
-                                  ),
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
-                        ),
+                          const _MetricSeparator(),
+                          _MetricRow(
+                            icon: Icons.schedule_rounded,
+                            label: l10n.trackingWaitTime,
+                            // Compte à rebours réel, pas un nombre de minutes
+                            // figé. Le widget gère lui-même les cas « pas
+                            // d'estimation » et « bientôt ».
+                            value: snapshot == null
+                                ? Text(
+                                    minutes == null
+                                        ? l10n.trackingEtaUnavailable
+                                        : l10n.trackingMinutesValue(minutes),
+                                    style: valueStyle,
+                                  )
+                                : EtaCountdown(
+                                    minutes: minutes,
+                                    since: snapshot.etaStart,
+                                    style: valueStyle,
+                                  ),
+                          ),
+                          // Le guichet n'apparaît que lorsqu'il est connu :
+                          // une ligne « en attente » n'apprend rien.
+                          if (counter != null) ...[
+                            const _MetricSeparator(),
+                            _MetricRow(
+                              icon: Icons.storefront_outlined,
+                              label: l10n.passDesk,
+                              value: Text(counter, style: valueStyle),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     if (snapshot?.pausedCounters.isNotEmpty ?? false) ...[
@@ -314,35 +301,46 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
   }
 }
 
-/// Une mesure : valeur en gras, libellé gris dessous.
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value});
+/// Une ligne de mesure : icône et libellé gris à gauche, valeur à droite.
+class _MetricRow extends StatelessWidget {
+  const _MetricRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
+  final IconData icon;
   final String label;
   final Widget value;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
         children: [
-          // Une seule ligne, réduite au besoin : « Bientôt votre tour » ne
-          // doit pas casser la rangée en deux hauteurs différentes.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: TondeValueSwitcher(child: value),
+          Icon(icon, size: 18, color: muted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+          const SizedBox(width: 12),
+          // Garde-fou pour un nom de guichet très long : la valeur se réduit
+          // plutôt que de déborder.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: TondeValueSwitcher(child: value),
+            ),
           ),
         ],
       ),
@@ -350,18 +348,17 @@ class _Metric extends StatelessWidget {
   }
 }
 
-class _MetricDivider extends StatelessWidget {
-  const _MetricDivider();
+/// Filet entre deux lignes, aligné sur le texte (après l'icône), comme iOS.
+class _MetricSeparator extends StatelessWidget {
+  const _MetricSeparator();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: VerticalDivider(
-        width: 13,
-        thickness: 1,
-        color: Theme.of(context).colorScheme.outlineVariant,
-      ),
+    return Divider(
+      height: 1,
+      thickness: 0.6,
+      indent: 42,
+      color: Theme.of(context).colorScheme.outlineVariant,
     );
   }
 }
