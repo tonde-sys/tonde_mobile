@@ -1,0 +1,460 @@
+From 4d47da4a6a21d2f3eb47b2aafbb585490e776687 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Thu, 10 Dec 2026 19:14:40 +0000
+Subject: [PATCH] feat(notifications): alertes de tete de file et fin de
+ service en push
+
+- next_in_line / turn_approaching envoyes (push + in-app) aux 4 premiers
+  tickets en attente a chaque publication du snapshot, une seule fois par
+  palier et par passage (missed_count), jamais pour un ticket papier.
+- notify_ticket_done passe en push + in-app.
+- Canal Android intermediaire tonde_queue_alerts_v1 (banniere + son systeme)
+  pour prochain, tour proche, absent, expire, annule, transfere.
+---
+ app/services/fcm_gateway.py            |  27 ++++-
+ app/services/notification_service.py   |  37 ++++--
+ app/services/notification_templates.py |  23 ++++
+ app/services/ticket_service.py         |  47 ++++++++
+ tests/test_notification_templates.py   |   3 +-
+ tests/test_queue_front_alerts.py       | 158 +++++++++++++++++++++++++
+ 6 files changed, 282 insertions(+), 13 deletions(-)
+ create mode 100644 tests/test_queue_front_alerts.py
+
+diff --git a/app/services/fcm_gateway.py b/app/services/fcm_gateway.py
+index 85fed9a..65f819f 100644
+--- a/app/services/fcm_gateway.py
++++ b/app/services/fcm_gateway.py
+@@ -137,6 +137,19 @@ _URGENT_TYPES = frozenset({"ticket_called", "absent_warning"})
+ CHANNEL_URGENT = "tonde_queue_urgent_v2"
+ CHANNEL_PROGRESS = "tonde_queue_progress_v2"
+ 
++# Canal intermédiaire (application mobile >= 1.2) : bannière et son court du
++# système, sans la sonnerie d'appel. « Vous êtes le prochain » doit se voir
++# application fermée, sans que le client croie être appelé.
++CHANNEL_ALERT = "tonde_queue_alerts_v1"
++_ALERT_TYPES = frozenset({
++    "next_in_line",
++    "turn_approaching",
++    "absent",
++    "expired",
++    "cancelled",
++    "transferred",
++})
++
+ # Sonnerie d'appel, livrée dans `android/app/src/main/res/raw/ticket_called.mp3`.
+ # Le nom est celui de la ressource, sans extension : c'est ce qu'attend FCM.
+ URGENT_SOUND = "ticket_called"
+@@ -171,13 +184,16 @@ def build_message(
+     """
+     payload = {k: str(v) for k, v in (data or {}).items()}
+     urgent = payload.get("type") in _URGENT_TYPES
++    alert = not urgent and payload.get("type") in _ALERT_TYPES
+     ticket_id = payload.get("ticket_id")
+     # Un fil par ticket : les notifications d'une même file se remplacent au
+     # lieu de s'empiler (« encore 5 personnes », puis « 4 », puis « 3 »…).
+     thread = f"ticket-{ticket_id}" if ticket_id else "tonde"
+ 
+     android_notification: dict = {
+-        "channel_id": CHANNEL_URGENT if urgent else CHANNEL_PROGRESS,
++        "channel_id": (
++            CHANNEL_URGENT if urgent else CHANNEL_ALERT if alert else CHANNEL_PROGRESS
++        ),
+         "icon": SMALL_ICON,
+         "color": BRAND_COLOR,
+         # Lisible sans déverrouiller : le numéro et le guichet ne sont pas
+@@ -187,7 +203,9 @@ def build_message(
+         # est en arrière-plan.
+         "click_action": "FLUTTER_NOTIFICATION_CLICK",
+         "tag": thread,
+-        "notification_priority": "PRIORITY_MAX" if urgent else "PRIORITY_DEFAULT",
++        "notification_priority": (
++            "PRIORITY_MAX" if urgent else "PRIORITY_HIGH" if alert else "PRIORITY_DEFAULT"
++        ),
+     }
+ 
+     # Sonnerie et vibration ne concernent que l'appel : une mise à jour de
+@@ -203,6 +221,11 @@ def build_message(
+         # désactivées : sinon Android substitue son propre motif.
+         android_notification["default_vibrate_timings"] = False
+         android_notification["vibrate_timings"] = URGENT_VIBRATION
++    elif alert:
++        # Son et vibration par défaut du système : on attire l'oeil sans
++        # imiter l'appel.
++        android_notification["default_sound"] = True
++        android_notification["default_vibrate_timings"] = True
+     else:
+         # Le canal de progression est muet et immobile (voir
+         # `LocalNotificationService`) : on le dit aussi ici pour le cas où
+diff --git a/app/services/notification_service.py b/app/services/notification_service.py
+index 37d1465..2b9ea77 100644
+--- a/app/services/notification_service.py
++++ b/app/services/notification_service.py
+@@ -18,6 +18,8 @@ Triggers (9 événements traduits via `notification_templates`) :
+   - notify_ticket_done()      → in-app quand le service est terminé
+   - notify_long_wait_alert()  → SMS si l'attente dépasse le seuil de la branch
+   - notify_eta_milestone()    → push + in-app à 2h / 1h / 30min estimés
++  - notify_queue_front()      → push + in-app « vous êtes le prochain » /
++                                « votre tour approche » (tête de file)
+ 
+ Chaque texte est choisi selon `user.language` (fr/en/rn, repli fr). Aucun message
+ destiné au client n'est écrit ici : le catalogue est la source unique, ce qui
+@@ -61,6 +63,7 @@ class NotificationService:
+             "counter_name": ticket.counter_name or "",
+             "seconds_left": 0,
+             "wait_minutes": 0,
++            "people_ahead": 0,
+             "reason": "",
+             **extra,
+         }
+@@ -98,7 +101,7 @@ class NotificationService:
+     async def _notify_in_app_and_push(
+         self, event: str, ticket: Ticket, user: User, **extra
+     ) -> None:
+-        """Corps commun à absent / expired / cancelled / transferred."""
++        """Corps commun à absent / expired / cancelled / transferred / done / tête de file."""
+         ctx = self._context(ticket, **extra)
+         message = render(event, user.language, **ctx)
+         title = title_for(event, user.language, **ctx)
+@@ -156,18 +159,32 @@ class NotificationService:
+             await self._notify_in_app_and_push("transferred", ticket, user)
+ 
+     async def notify_ticket_done(self, ticket: Ticket) -> None:
+-        """Service terminé : notification in-app seulement."""
++        """Service terminé : in-app et push silencieux (jamais de SMS).
++
++        Le push remplace, dans le tiroir du téléphone, la dernière alerte du
++        ticket (« appelé », « au guichet ») : sans lui, un client application
++        fermée garderait sous les yeux un appel déjà terminé.
++        """
++        user = await self._get_user(ticket.user_id)
++        if user:
++            await self._notify_in_app_and_push("done", ticket, user)
++
++    async def notify_queue_front(self, ticket: Ticket, position: int) -> None:
++        """Tête de file : « vous êtes le prochain » ou « votre tour approche ».
++
++        Push + in-app, jamais de SMS : ce rappel n'a pas de coût et doit
++        atteindre un client application fermée, au moment où il doit se
++        rapprocher du guichet.
++        """
+         user = await self._get_user(ticket.user_id)
+         if not user:
+             return
+-        ctx = self._context(ticket)
+-        await self._save_notification(
+-            org_id=ticket.org_id, user_id=user.id, ticket_id=ticket.id,
+-            channel=NotificationChannel.IN_APP,
+-            title=title_for("done", user.language, **ctx),
+-            body=render("done", user.language, **ctx),
+-            status=NotificationStatus.SENT,
+-        )
++        if position <= 1:
++            await self._notify_in_app_and_push("next_in_line", ticket, user)
++        else:
++            await self._notify_in_app_and_push(
++                "turn_approaching", ticket, user, people_ahead=position - 1
++            )
+ 
+     async def notify_long_wait_alert(
+         self, ticket: Ticket, wait_minutes: int, threshold_minutes: int
+diff --git a/app/services/notification_templates.py b/app/services/notification_templates.py
+index 322c998..4caa14a 100644
+--- a/app/services/notification_templates.py
++++ b/app/services/notification_templates.py
+@@ -35,6 +35,8 @@ EVENTS = (
+     "done",
+     "long_wait",
+     "eta_milestone",
++    "next_in_line",
++    "turn_approaching",
+ )
+ 
+ # Chaque template est une chaîne `%`-formatable. Les placeholders sont volontai-
+@@ -85,6 +87,17 @@ TEMPLATES: dict[str, dict[str, str]] = {
+         "en": "TONDE - About {minutes_left} min left for ticket {ticket_number}. Stay available.",
+         "rn": "TONDE - Hari iminota {minutes_left} isigaye kuri itike yawe {ticket_number}. Beza hafi.",
+     },
++    # Tete de file : push + in-app seulement (aucun SMS, aucun cout).
++    "next_in_line": {
++        "fr": "TONDE - Vous etes le prochain avec le ticket {ticket_number}. Restez pres des guichets.",
++        "en": "TONDE - You're next with ticket {ticket_number}. Stay close to the counters.",
++        "rn": "TONDE - Ni wewe ukurikira n'itike {ticket_number}. Guma hafi y'amadirishya.",
++    },
++    "turn_approaching": {
++        "fr": "TONDE - Votre tour approche : plus que {people_ahead} avant le ticket {ticket_number}. Rapprochez-vous des guichets.",
++        "en": "TONDE - Your turn is near: only {people_ahead} ahead of ticket {ticket_number}. Head to the counters.",
++        "rn": "TONDE - Hasigaye abantu {people_ahead} imbere y'itike {ticket_number}. Egera amadirishya.",
++    },
+ }
+ 
+ # Titres des notifications push / in-app. Ils ne sont pas des SMS, mais doivent
+@@ -135,6 +148,16 @@ TITLES: dict[str, dict[str, str]] = {
+         "en": "Reminder - {ticket_number}",
+         "rn": "Kwibutsa - {ticket_number}",
+     },
++    "next_in_line": {
++        "fr": "Vous etes le prochain - {ticket_number}",
++        "en": "You're next - {ticket_number}",
++        "rn": "Ni wewe ukurikira - {ticket_number}",
++    },
++    "turn_approaching": {
++        "fr": "Votre tour approche - {ticket_number}",
++        "en": "Your turn is near - {ticket_number}",
++        "rn": "Uru rwawe ruregereje - {ticket_number}",
++    },
+ }
+ 
+ # ── Alphabet GSM 03.38 ────────────────────────────────────────────────────────
+diff --git a/app/services/ticket_service.py b/app/services/ticket_service.py
+index a2e2fd0..0a7c3f9 100644
+--- a/app/services/ticket_service.py
++++ b/app/services/ticket_service.py
+@@ -104,6 +104,13 @@ ACTIVE_STATUSES: list[TicketStatus] = [
+ # Paliers de rappel « il vous reste ... ». Ordre croissant volontaire : un ticket
+ # dont l'ETA passe brutalement à 20 min reçoit le rappel 30 min, pas les trois.
+ # Les paliers déjà envoyés sont mémorisés dans Redis (`mark_once`).
++#
++# Tête de file : les QUEUE_FRONT_SIZE premiers tickets en attente reçoivent un
++# push « vous êtes le prochain » (position 1) ou « votre tour approche »
++# (positions 2 à 4), une seule fois par palier. Aligné sur l'application
++# mobile, qui annonce le tour proche à trois personnes devant ou moins.
++QUEUE_FRONT_SIZE = 4
++QUEUE_FRONT_TTL_SECONDS = 12 * 3600
+ ETA_MILESTONES_MINUTES: tuple[int, ...] = (30, 60, 120)
+ 
+ STATUS_TO_LOG_ACTION: dict[TicketStatus, QueueLogAction] = {
+@@ -2788,6 +2795,46 @@ class TicketService:
+                 await self.db.commit()
+         except Exception as exc:  # noqa: BLE001 — jamais bloquant
+             logger.error(f"Snapshot de file non publié (service={service_id}): {exc}")
++            return
++        await self._notify_queue_front(org_id, ids[:QUEUE_FRONT_SIZE])
++
++    async def _notify_queue_front(self, org_id: str, ticket_ids: list[str]) -> None:
++        """
++        Push « vous êtes le prochain » / « votre tour approche » à la tête de file.
++
++        Le snapshot est republié à chaque mouvement de file : `mark_once` garantit
++        un seul envoi par ticket, par palier (prochain / proche) et par passage en
++        file — le compteur d'absences fait partie de la clé, si bien qu'un client
++        revenu après une absence est prévenu de nouveau. Ne lève jamais : une
++        notification manquée ne doit pas bloquer la file.
++        """
++        if not ticket_ids:
++            return
++        try:
++            from app.services.notification_service import NotificationService
++
++            rows = (await self.db.scalars(
++                select(Ticket).where(
++                    Ticket.id.in_(ticket_ids),
++                    Ticket.org_id == org_id,
++                    Ticket.status == TicketStatus.WAITING,
++                    Ticket.user_id.is_not(None),
++                )
++            )).all()
++            by_id = {ticket.id: ticket for ticket in rows}
++            service = NotificationService(self.db)
++            for index, ticket_id in enumerate(ticket_ids):
++                ticket = by_id.get(ticket_id)
++                if ticket is None:
++                    continue
++                position = index + 1
++                step = "next" if position == 1 else "near"
++                key = f"queue-front:{ticket_id}:{ticket.missed_count or 0}:{step}"
++                if not await mark_once(key, QUEUE_FRONT_TTL_SECONDS):
++                    continue
++                await service.notify_queue_front(ticket, position)
++        except Exception as exc:  # noqa: BLE001 — jamais bloquant
++            logger.error(f"Alerte de tête de file non envoyée ({org_id}): {exc}")
+ 
+     # ══ ETA ════════════════════════════════════════════════════════════════════
+ 
+diff --git a/tests/test_notification_templates.py b/tests/test_notification_templates.py
+index ee54b6d..047e14f 100644
+--- a/tests/test_notification_templates.py
++++ b/tests/test_notification_templates.py
+@@ -36,6 +36,7 @@ CONTEXT = {
+     "seconds_left": 60,
+     "wait_minutes": 45,
+     "minutes_left": 120,
++    "people_ahead": 3,
+     "reason": "cloture par l'agence",
+ }
+ 
+@@ -44,7 +45,7 @@ CONTEXT = {
+ 
+ def test_catalogue_couvre_tous_les_evenements_et_trois_langues():
+     """Aucun événement ne doit manquer sa traduction : le client lit en direct."""
+-    assert len(EVENTS) == 9
++    assert len(EVENTS) == 11
+     assert set(LANGUAGES) == {"fr", "en", "rn"}
+     for event in EVENTS:
+         for language in LANGUAGES:
+diff --git a/tests/test_queue_front_alerts.py b/tests/test_queue_front_alerts.py
+new file mode 100644
+index 0000000..f405681
+--- /dev/null
++++ b/tests/test_queue_front_alerts.py
+@@ -0,0 +1,158 @@
++"""Alertes de tête de file : « vous êtes le prochain » / « votre tour approche ».
++
++Envoyées par push (application fermée comprise) à chaque publication du
++snapshot de file, une seule fois par ticket, par palier et par passage en file.
++"""
++from unittest.mock import AsyncMock
++
++import pytest
++
++from app.models.ticket import TicketStatus
++from app.services import fcm_gateway
++from app.services.notification_service import NotificationService
++from app.services.notification_templates import render, title_for
++from app.services.ticket_service import QUEUE_FRONT_SIZE, TicketService
++from tests.test_eta_production import _make_ticket, _make_world  # noqa: F401
++
++
++async def _queue(db, count: int):
++    org, branch, service, counter = await _make_world(db)
++    tickets = [
++        await _make_ticket(db, org, branch, service, None, sequence=index + 1)
++        for index in range(count)
++    ]
++    await db.flush()
++    return org, tickets
++
++
++@pytest.mark.asyncio
++async def test_les_quatre_premiers_sont_prevenus_avec_leur_rang(
++    db_session, monkeypatch, mock_redis
++):
++    org, tickets = await _queue(db_session, 6)
++    notify = AsyncMock()
++    mark_once = AsyncMock(return_value=True)
++    monkeypatch.setattr(NotificationService, "notify_queue_front", notify)
++    monkeypatch.setattr("app.services.ticket_service.mark_once", mark_once)
++
++    ids = [ticket.id for ticket in tickets]
++    await TicketService(db_session)._notify_queue_front(org.id, ids[:QUEUE_FRONT_SIZE])
++
++    sent = [(call.args[0].id, call.args[1]) for call in notify.await_args_list]
++    assert sent == [(ids[0], 1), (ids[1], 2), (ids[2], 3), (ids[3], 4)]
++    keys = [call.args[0] for call in mark_once.await_args_list]
++    assert keys[0] == f"queue-front:{ids[0]}:0:next"
++    assert keys[1] == f"queue-front:{ids[1]}:0:near"
++
++
++@pytest.mark.asyncio
++async def test_un_palier_deja_envoye_ne_repart_pas(
++    db_session, monkeypatch, mock_redis
++):
++    org, tickets = await _queue(db_session, 2)
++    notify = AsyncMock()
++    monkeypatch.setattr(NotificationService, "notify_queue_front", notify)
++    monkeypatch.setattr(
++        "app.services.ticket_service.mark_once", AsyncMock(return_value=False)
++    )
++
++    await TicketService(db_session)._notify_queue_front(
++        org.id, [ticket.id for ticket in tickets]
++    )
++
++    notify.assert_not_awaited()
++
++
++@pytest.mark.asyncio
++async def test_un_ticket_qui_n_attend_plus_ou_papier_est_ignore(
++    db_session, monkeypatch, mock_redis
++):
++    org, tickets = await _queue(db_session, 3)
++    tickets[0].status = TicketStatus.CALLED
++    tickets[1].user_id = None  # ticket papier non rattaché : personne à prévenir
++    await db_session.flush()
++    notify = AsyncMock()
++    monkeypatch.setattr(NotificationService, "notify_queue_front", notify)
++    monkeypatch.setattr(
++        "app.services.ticket_service.mark_once", AsyncMock(return_value=True)
++    )
++
++    await TicketService(db_session)._notify_queue_front(
++        org.id, [ticket.id for ticket in tickets]
++    )
++
++    sent = [(call.args[0].id, call.args[1]) for call in notify.await_args_list]
++    assert sent == [(tickets[2].id, 3)]
++
++
++@pytest.mark.asyncio
++async def test_une_panne_de_notification_ne_bloque_jamais_la_file(
++    db_session, monkeypatch, mock_redis
++):
++    org, tickets = await _queue(db_session, 1)
++    monkeypatch.setattr(
++        NotificationService,
++        "notify_queue_front",
++        AsyncMock(side_effect=RuntimeError("fcm down")),
++    )
++    monkeypatch.setattr(
++        "app.services.ticket_service.mark_once", AsyncMock(return_value=True)
++    )
++
++    # Ne lève pas.
++    await TicketService(db_session)._notify_queue_front(org.id, [tickets[0].id])
++
++
++@pytest.mark.asyncio
++async def test_le_rang_choisit_le_message(db_session, monkeypatch):
++    service = NotificationService(db_session)
++    user = type("U", (), {"id": "u-1", "language": "fr"})()
++    monkeypatch.setattr(service, "_get_user", AsyncMock(return_value=user))
++    send = AsyncMock()
++    monkeypatch.setattr(service, "_notify_in_app_and_push", send)
++    ticket = type("T", (), {"user_id": "u-1"})()
++
++    await service.notify_queue_front(ticket, 1)
++    await service.notify_queue_front(ticket, 3)
++
++    assert send.await_args_list[0].args[0] == "next_in_line"
++    assert send.await_args_list[1].args[0] == "turn_approaching"
++    assert send.await_args_list[1].kwargs == {"people_ahead": 2}
++
++
++@pytest.mark.asyncio
++async def test_fin_de_service_part_aussi_en_push(db_session, monkeypatch):
++    service = NotificationService(db_session)
++    user = type("U", (), {"id": "u-1", "language": "fr"})()
++    monkeypatch.setattr(service, "_get_user", AsyncMock(return_value=user))
++    send = AsyncMock()
++    monkeypatch.setattr(service, "_notify_in_app_and_push", send)
++
++    await service.notify_ticket_done(type("T", (), {"user_id": "u-1"})())
++
++    assert send.await_args.args[0] == "done"
++
++
++def test_textes_de_tete_de_file():
++    ctx = {"ticket_number": "A-004", "counter_name": "", "people_ahead": 2,
++           "seconds_left": 0, "wait_minutes": 0, "reason": ""}
++    assert "prochain" in render("next_in_line", "fr", **ctx)
++    assert "2" in render("turn_approaching", "fr", **ctx)
++    assert title_for("next_in_line", "en", **ctx) == "You're next - A-004"
++
++
++def test_canal_intermediaire_pour_la_tete_de_file():
++    """« Prochain » : bannière et son du système, jamais la sonnerie d'appel."""
++    message = fcm_gateway.build_message(
++        "jeton", "t", "b", {"type": "next_in_line", "ticket_id": "t-1"}
++    )
++    android = message["android"]["notification"]
++    assert android["channel_id"] == fcm_gateway.CHANNEL_ALERT == "tonde_queue_alerts_v1"
++    assert android["notification_priority"] == "PRIORITY_HIGH"
++    assert android["default_sound"] is True
++    assert "sound" not in android
++    # Même étiquette que le reste du ticket : remplace l'alerte précédente.
++    assert android["tag"] == "ticket-t-1"
++
++    called = fcm_gateway.build_message("jeton", "t", "b", {"type": "ticket_called"})
++    assert called["android"]["notification"]["channel_id"] == fcm_gateway.CHANNEL_URGENT
+-- 
+2.39.5
+
