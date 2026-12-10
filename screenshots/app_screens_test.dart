@@ -99,6 +99,8 @@ Future<void> _shot(WidgetTester tester, String name) async {
     find.byType(MaterialApp).first,
     matchesGoldenFile('goldens/$name.png'),
   );
+  // Les invariants de flutter_test sont vérifiés avant le tearDown.
+  debugDisableShadows = true;
 }
 
 Future<void> _app(
@@ -136,7 +138,6 @@ void main() {
     view.devicePixelRatio = _ratio;
     debugDisableShadows = false;
   });
-  tearDown(() => debugDisableShadows = true);
 
   testWidgets('01 présentation', (tester) async {
     await tester.pumpWidget(

@@ -18,6 +18,9 @@ concurrency:
   group: design-screenshots-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   screenshots:
     runs-on: ubuntu-latest
@@ -40,9 +43,17 @@ jobs:
         run: |
           grep -n -A12 "EXCEPTION CAUGHT\|Error:\|error:" shots.log | head -c 6000 \
             | python3 -c "import sys; print('::error title=screenshots::' + sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))"
-      - uses: actions/upload-artifact@v4
+      # Les images partent sur une référence git dédiée (pas une branche) :
+      # lisibles par `git fetch`, sans alourdir l'historique du code.
+      - name: Publier les captures
         if: always()
-        with:
-          name: screenshots
-          path: screenshots/goldens/
-          if-no-files-found: warn
+        run: |
+          [ -d screenshots/goldens ] || exit 0
+          ref="refs/design-shots/$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          tmp=$(mktemp -d)
+          cp -r screenshots/goldens "$tmp/"
+          cd "$tmp"
+          git init -q
+          git add goldens
+          git -c user.name=ci -c user.email=ci@tonde.app commit -qm "captures ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:"$ref"
