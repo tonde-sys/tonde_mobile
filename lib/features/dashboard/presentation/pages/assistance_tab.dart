@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
@@ -477,7 +478,7 @@ class _ServiceStatusCard extends ConsumerWidget {
                       isUp ? l10n.serviceReachable : l10n.serviceUnreachable,
                       style: TextStyle(
                         color: isUp
-                            ? const Color(0xFF1D9E75)
+                            ? TondeColors.success
                             : Theme.of(context).colorScheme.error,
                         fontWeight: FontWeight.w600,
                       ),

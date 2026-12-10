@@ -171,7 +171,7 @@ class AppLocalizationsRn extends AppLocalizations {
   String get tagline => 'Igihe cawe ni ngirakamaro';
 
   @override
-  String get heroTitle => 'Tunganya umurongo wawe n\'ukwegeranye';
+  String get heroTitle => 'Fata itike, kurikira umwanya wawe';
 
   @override
   String get heroBody =>
@@ -179,6 +179,9 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get heroCta => 'Fata itike';
+
+  @override
+  String get homeQuickReturnTitle => 'Nk\'ubushize';
 
   @override
   String get peopleAhead => 'bantu imbere yawe';
@@ -645,7 +648,7 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get onboardingBody3 =>
-      'Huza itike yawe yacapwe na telefone yawe kugira utegere aho ushaka utatakaje umwanya wawe.';
+      'Sikana QR code yayo urabe umwanya wawe n\'igihe usigaje kuri telefone, aho uri hose.';
 
   @override
   String get ticketServedNote =>
@@ -1250,6 +1253,14 @@ class AppLocalizationsRn extends AppLocalizations {
   }
 
   @override
+  String passEtaClock(String time) {
+    return 'Biteganijwe nko saa $time';
+  }
+
+  @override
+  String get passQrEnlarge => 'Kwagura QR code';
+
+  @override
   String get passProgressTitle => 'Aho mugeze';
 
   @override
@@ -1260,4 +1271,221 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get passOffline => 'Ntakwirakwizwa';
+
+  @override
+  String get scanTitle => 'Sikana itike y\'impapuro';
+
+  @override
+  String get scanHint => 'Shira QR code y\'itike mu kazu';
+
+  @override
+  String get scanTorch => 'Itara';
+
+  @override
+  String get scanNotTonde => 'Iyi QR code si itike ya TONDE.';
+
+  @override
+  String get scanPermissionTitle => 'Kamera ntiyemerewe';
+
+  @override
+  String get scanPermissionBody =>
+      'Emerera kamera mu mategeko ya telefone kugira usikane itike yawe.';
+
+  @override
+  String get scanUnavailable => 'Kamera ntiboneka kuri iki gikoresho.';
+
+  @override
+  String get scannedTitle => 'Itike y\'impapuro';
+
+  @override
+  String get scannedReadOnly =>
+      'Gusoma gusa: iyi tike ntifatanye na konti yawe, ntuzoronka imenyesha. Kwegera hasi kugira uvugurure.';
+
+  @override
+  String get scannedNotFoundTitle => 'Itike ntiyabonetse';
+
+  @override
+  String get scannedNotFoundBody =>
+      'Iyi tike ntibaho canke imaze amasaha arenga 24.';
+
+  @override
+  String get scanAgain => 'Sikana iyindi tike';
+
+  @override
+  String get homeScanAction => 'Mfise itike y\'impapuro';
+
+  @override
+  String closureWaited(int minutes) {
+    return 'Wategereje iminota $minutes';
+  }
+
+  @override
+  String closureAtCounter(int minutes) {
+    return 'Iminota $minutes ku idirishya';
+  }
+
+  @override
+  String get historyTitle => 'Ingendo zanje';
+
+  @override
+  String historyAverageWait(int minutes) {
+    return 'Ugutegereza kwa misi yose: iminota $minutes';
+  }
+
+  @override
+  String get historyServed => 'Wakiriwe';
+
+  @override
+  String get historyCancelled => 'Yahagaritswe';
+
+  @override
+  String absentTimeLeft(String remaining) {
+    return 'Hasigaye $remaining ngo usubire ku murongo';
+  }
+
+  @override
+  String get absentLastChance =>
+      'Ubwa nyuma: nimba utabonetse kandi, itike yawe izohagarikwa.';
+
+  @override
+  String get absentRecoveryRefused =>
+      'Ntiwabonetse incuro nyinshi: ntushobora gusubira ku murongo. Hagarika iyi tike ufate iyindi.';
+
+  @override
+  String get forgotPasswordLink => 'Wibagiye ijambo ry\'ibanga?';
+
+  @override
+  String get forgotPasswordTitle => 'Wibagiye ijambo ry\'ibanga';
+
+  @override
+  String get forgotPasswordIntro =>
+      'Andika aderese imeyili ya konte yawe. Turakurungikira umuhora wo guhitamwo ijambo ry\'ibanga rishasha.';
+
+  @override
+  String get forgotPasswordSend => 'Rungika umuhora';
+
+  @override
+  String get forgotPasswordHaveLink => 'Naronse umuhora';
+
+  @override
+  String get forgotPasswordSentTitle => 'Raba imeyili zawe';
+
+  @override
+  String forgotPasswordSentBody(String email) {
+    return 'Nimba hariho konte ya $email, umuhora umaze kurungikwa. Uzomara iminota 30. Raba no mu zitagomba, hanyuma ukoporore umuhora uwushire ngaha.';
+  }
+
+  @override
+  String get forgotPasswordResend => 'Subira urungike canke uhindure aderese';
+
+  @override
+  String get backToLogin => 'Subira ku kwinjira';
+
+  @override
+  String get resetPasswordTitle => 'Ijambo ry\'ibanga rishasha';
+
+  @override
+  String get resetPasswordIntro =>
+      'Shira umuhora waronse kuri imeyili, hanyuma uhitemwo ijambo ry\'ibanga rishasha.';
+
+  @override
+  String get resetPasswordIntroFromLink =>
+      'Hitamwo ijambo ry\'ibanga rishasha.';
+
+  @override
+  String get resetLinkDetected => 'Umuhora wamenyekanye';
+
+  @override
+  String get resetTokenLabel => 'Umuhora waronse kuri imeyili';
+
+  @override
+  String get resetPasteLink => 'Shira umuhora';
+
+  @override
+  String get resetTokenInvalidFormat =>
+      'Uyu si umuhora wa Tonde. Koporora umuhora wose uri muri imeyili.';
+
+  @override
+  String get newPasswordLabel => 'Ijambo ry\'ibanga rishasha';
+
+  @override
+  String get newPasswordHelper => 'Nibura indome 8.';
+
+  @override
+  String get confirmPasswordLabel => 'Emeza ijambo ry\'ibanga';
+
+  @override
+  String get passwordsDoNotMatch => 'Amajambo y\'ibanga yompi ntasa.';
+
+  @override
+  String get passwordTooLong =>
+      'Ijambo ry\'ibanga rirarengeje: ntirirenze ibice 72.';
+
+  @override
+  String get resetTokenExpired =>
+      'Uyu muhora warahejeje canke waramaze gukoreshwa. Saba uwundi: umara iminota 30.';
+
+  @override
+  String get resetPasswordNotSet =>
+      'Iyi konte yinjira ata jambo ry\'ibanga (kode ya SMS). Koresha inomero ya terefone yawe kugira winjire.';
+
+  @override
+  String get resetRequestNewLink => 'Saba umuhora mushasha';
+
+  @override
+  String get resetPasswordSubmit => 'Bika ijambo ry\'ibanga';
+
+  @override
+  String get passwordResetDone =>
+      'Ijambo ry\'ibanga ryahinduwe. Injira ukoresheje irishasha; ibindi bikoresho vyawe vyasohowe.';
+
+  @override
+  String get agencyMessageTitle => 'Ubutumwa bw\'ishami';
+
+  @override
+  String agencyMessageFrom(String agency) {
+    return 'Ubutumwa · $agency';
+  }
+
+  @override
+  String get paperTicketNote =>
+      'Itike y\'urupapuro yongewe kuri konte yawe. Bika urupapuro: ku idirisha barashobora kurugusaba.';
+
+  @override
+  String get scannedPaperNotClaimable =>
+      'Itike y\'urupapuro yamaze guhuzwa na konte, canke yarangiye. Ni ukuraba gusa: ntuzoronka integuza kuri iyi tike.';
+
+  @override
+  String scannedIsYours(String number) {
+    return 'Iyi ni itike yawe $number: isanzwe ikurikiranwa muri porogarama.';
+  }
+
+  @override
+  String get claimOpenMyTicket => 'Fungura itike yanje';
+
+  @override
+  String get claimDone => 'Itike yongewe: uzomenyeshwa igihe uhamagawe.';
+
+  @override
+  String get claimBody =>
+      'Iyi tike y\'urupapuro ntihuzwa na konte n\'imwe. Yongeremwo kugira ukurikirane umwanya wawe kandi umenyeshwe igihe uhamagawe, naho woba kure y\'idirisha.';
+
+  @override
+  String get claimButton => 'Ongera kuri konte yanje';
+
+  @override
+  String claimAlreadyActive(String number) {
+    return 'Usanzwe ukurikirana itike $number. Banza uyihagarike kugira wongeremwo iyi.';
+  }
+
+  @override
+  String get claimNotClaimable =>
+      'Iyi tike ntigishobora kwongerwamwo: yamaze guhuzwa na konte canke ntikiri ngirakamaro.';
+
+  @override
+  String get claimOffline =>
+      'Nta murongo. Kwongera kuri konte bisaba internet; subira ugerageze umaze kwifatanya.';
+
+  @override
+  String get claimFailed => 'Kwongeramwo vyanse. Subira ugerageze mu kanya.';
 }

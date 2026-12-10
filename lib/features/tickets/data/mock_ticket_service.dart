@@ -92,6 +92,44 @@ final class MockTicketService implements TicketService {
   @override
   Future<Ticket?> lastClosedTicket() async => null;
 
+  /// Démo du rattachement : un QR `paper…` est un ticket papier libre (les
+  /// mêmes numéro et position que ceux affichés par la lecture du QR de
+  /// démonstration), tout autre QR est refusé comme le ferait le serveur.
+  @override
+  Future<Ticket> claimPaperTicket(String qrToken) async {
+    await _wait();
+    if (!qrToken.startsWith('paper')) {
+      throw const TicketNotClaimableException(ClaimRefusal.notClaimable);
+    }
+    final existing = await _current();
+    if (existing != null && !existing.isClosed) {
+      if (existing.qrToken == qrToken) {
+        return existing;
+      }
+      throw TicketAlreadyActiveException(existing);
+    }
+    final seed = qrToken.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
+    final position = 2 + seed % 9;
+    final ticket = Ticket(
+      id: 'mock-paper-$seed',
+      number: 'P-${100 + seed % 900}',
+      position: position,
+      estimatedMinutes: position * 3,
+      totalInQueue: position + 4,
+      organizationId: 'demo-paper-org',
+      organizationName: 'TONDE',
+      agencyId: 'demo-paper-agency',
+      agencyName: 'Agence Bujumbura Centre',
+      serviceName: 'Retrait & dépôt',
+      qrToken: qrToken,
+      issuedAt: DateTime.now(),
+      issuedOnPaper: true,
+    );
+    _active = ticket;
+    await _store?.write(ticketKey, ticketToJson(ticket));
+    return ticket;
+  }
+
   @override
   Future<Ticket> resumeTicket(Ticket ticket) async {
     await _wait();

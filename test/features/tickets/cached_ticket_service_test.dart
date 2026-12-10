@@ -54,6 +54,9 @@ final class _FailingTicketService implements TicketService {
 
   @override
   Future<Ticket> resumeTicket(Ticket ticket) async => throw error;
+
+  @override
+  Future<Ticket> claimPaperTicket(String qrToken) async => throw error;
 }
 
 CachedTicketService _serviceOn(LocalCache cache, Object error) =>

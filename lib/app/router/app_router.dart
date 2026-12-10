@@ -10,14 +10,18 @@ import 'package:tonde/features/assistance/presentation/pages/feedback_form_page.
 import 'package:tonde/features/assistance/presentation/pages/my_feedback_page.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:tonde/features/auth/presentation/pages/login_page.dart';
 import 'package:tonde/features/auth/presentation/pages/register_page.dart';
+import 'package:tonde/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/dashboard_shell.dart';
 import 'package:tonde/features/dashboard/presentation/pages/edit_profile_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/profile_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organizations_page.dart';
+import 'package:tonde/features/scan/presentation/scan_page.dart';
+import 'package:tonde/features/scan/presentation/scanned_ticket_page.dart';
 import 'package:tonde/features/tickets/presentation/pages/ticket_page.dart';
 import 'package:tonde/features/tracking/presentation/pages/queue_tracking_page.dart';
 
@@ -43,7 +47,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginPage(),
+        builder: (context, state) => LoginPage(
+          passwordReset: state.uri.queryParameters['reinitialise'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => ForgotPasswordPage(
+          initialEmail: state.uri.queryParameters['email'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (context, state) => ResetPasswordPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPasswordWeb,
+        builder: (context, state) => ResetPasswordPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -106,6 +130,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const FaqPage(),
       ),
       GoRoute(
+        path: AppRoutes.scan,
+        builder: (context, state) => const ScanPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.scannedTicket,
+        builder: (context, state) =>
+            ScannedTicketPage(token: state.pathParameters['token']!),
+      ),
+      GoRoute(
         path: AppRoutes.profile,
         builder: (context, state) => const ProfilePage(),
       ),
@@ -132,8 +165,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final location = state.matchedLocation;
-      final onAuthPage =
-          location == AppRoutes.login || location == AppRoutes.register;
+      final onAuthPage = AppRoutes.publicAuthRoutes.contains(location);
       final onStartup = location == AppRoutes.startup;
       final isAuthenticated = auth.value != null;
 

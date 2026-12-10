@@ -46,6 +46,27 @@ abstract interface class AuthService {
 
   /// Déconnecte l'utilisateur courant.
   Future<void> logout();
+
+  /// Demande un lien de réinitialisation du mot de passe pour [email].
+  ///
+  /// La réponse est volontairement **neutre** : le serveur dit la même chose
+  /// que l'adresse ait un compte ou non (`POST /auth/forgot-password`). Un
+  /// message « adresse inconnue » permettrait de sonder qui est inscrit. Le
+  /// seul échec possible est donc technique (réseau, trop de demandes).
+  Future<void> requestPasswordReset({required String email});
+
+  /// Remplace le mot de passe à l'aide du jeton reçu par e-mail.
+  ///
+  /// Le jeton est à usage unique et expire au bout de 30 minutes. Toutes les
+  /// sessions ouvertes du compte sont fermées par le serveur.
+  ///
+  /// Lève [InvalidResetTokenException] si le jeton est inconnu, expiré ou déjà
+  /// utilisé, et [PasswordNotSetException] si le compte n'a jamais eu de mot
+  /// de passe (inscription par téléphone).
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  });
 }
 
 /// Levée quand les identifiants de connexion sont refusés.
@@ -73,6 +94,21 @@ final class AccountLockedException implements Exception {
 /// Levée quand l'adresse e-mail demandée est déjà utilisée.
 final class EmailAlreadyTakenException implements Exception {
   const EmailAlreadyTakenException();
+}
+
+/// Levée quand le lien de réinitialisation est inconnu, expiré ou déjà utilisé.
+///
+/// Distincte d'une panne : il faut redemander un lien, pas réessayer.
+final class InvalidResetTokenException implements Exception {
+  const InvalidResetTokenException();
+}
+
+/// Levée quand le compte n'a pas de mot de passe à réinitialiser.
+///
+/// Un compte créé par téléphone (code SMS) se connecte sans mot de passe : le
+/// lien ne peut rien remplacer.
+final class PasswordNotSetException implements Exception {
+  const PasswordNotSetException();
 }
 
 /// Levée quand une action requiert une session active.

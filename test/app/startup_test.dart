@@ -92,7 +92,7 @@ void main() {
       }
 
       expect(find.byType(LoginPage), findsNothing);
-      expect(find.text('Manage your queue easily'), findsOneWidget);
+      expect(find.text('Take a ticket, follow your turn'), findsOneWidget);
     },
   );
 

@@ -1,3 +1,4 @@
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 
 /// Ticket de l'utilisateur, tel que le serveur le décrit.
@@ -28,8 +29,26 @@ final class Ticket {
     this.totalInQueue,
     this.recoveryExpiresAt,
     this.missedCount = 0,
+    this.recoveryAllowed,
+    this.missedLimit = 0,
     this.queueDegraded = false,
+    this.calledAt,
+    this.servedAt,
+    this.doneAt,
+    this.agencyMessage,
+    this.issuedOnPaper = false,
   });
+
+  /// Dernier message de l'agence connu pour la salle d'attente de ce ticket.
+  ///
+  /// Gardé avec le ticket pour être relu instantanément, même hors ligne ;
+  /// [AgencyMessage.isActiveAt] décide s'il est encore à afficher.
+  final AgencyMessage? agencyMessage;
+
+  /// Vrai pour un ticket imprimé à la borne ou au guichet puis rattaché au
+  /// compte (`source: "paper"`) : le client garde son papier, l'application
+  /// le suit en parallèle.
+  final bool issuedOnPaper;
 
   /// Identifiant serveur du ticket.
   ///
@@ -107,9 +126,57 @@ final class Ticket {
   /// Nombre d'absences déjà enregistrées pour ce ticket.
   final int missedCount;
 
+  /// Le serveur autorise-t-il encore le retour en file (`recovery_allowed`) ?
+  ///
+  /// Renseigné pour un ticket absent seulement. Null quand le serveur ne le
+  /// dit pas (version antérieure) : le mobile laisse alors le client essayer,
+  /// et c'est le refus du serveur qui l'informera — il ne déduit jamais une
+  /// interdiction de son côté.
+  final bool? recoveryAllowed;
+
+  /// Plafond d'absences du serveur (`missed_limit`), 0 s'il est inconnu.
+  final int missedLimit;
+
+  /// Vrai quand une nouvelle absence clôturerait le ticket : le client doit
+  /// le savoir maintenant, pas l'apprendre au prochain appel manqué.
+  bool get isLastChance =>
+      status.canResume &&
+      recoveryAllowed != false &&
+      missedLimit > 0 &&
+      missedCount + 1 >= missedLimit;
+
+  /// Vrai quand le serveur a dit que le retour en file est refusé (plafond
+  /// d'absences atteint) : il ne reste qu'à reprendre un ticket.
+  bool get recoveryRefused => status.canResume && recoveryAllowed == false;
+
   /// Vrai quand le ticket existe en base mais n'a pas pu rejoindre la file
   /// Redis : la position vaut alors 0 et n'a pas de sens à afficher.
   final bool queueDegraded;
+
+  /// Heure du (premier) appel au guichet — `called_at` du serveur, ou
+  /// l'instant où le téléphone a reçu « c'est votre tour » en direct.
+  final DateTime? calledAt;
+
+  /// Début de la prise en charge au guichet (`served_at`, serveur seulement).
+  final DateTime? servedAt;
+
+  /// Fin du service (`done_at`, ou réception en direct de `ticket_done`).
+  final DateTime? doneAt;
+
+  /// Attente réelle, de la prise du ticket à l'appel. Null si l'une des deux
+  /// heures manque : on ne résume jamais un passage avec une durée inventée.
+  Duration? get waitDuration => _between(issuedAt, calledAt);
+
+  /// Temps passé au guichet, de la prise en charge à la fin du service.
+  Duration? get counterDuration => _between(servedAt, doneAt);
+
+  static Duration? _between(DateTime? from, DateTime? to) {
+    if (from == null || to == null) {
+      return null;
+    }
+    final elapsed = to.difference(from);
+    return elapsed.isNegative ? null : elapsed;
+  }
 
   /// Vrai quand le ticket ne bloque plus la prise d'un nouveau.
   bool get isClosed => status.isClosed;
@@ -122,7 +189,7 @@ final class Ticket {
   /// [now] est injectable pour que l'écran puisse recompter sans attendre un
   /// tick, et pour que les tests n'aient pas à attendre une vraie horloge.
   bool canResumeAt(DateTime now) {
-    if (!status.canResume) {
+    if (!status.canResume || recoveryAllowed == false) {
       return false;
     }
     final deadline = recoveryExpiresAt;
@@ -145,7 +212,20 @@ final class Ticket {
     DateTime? recoveryExpiresAt,
     bool clearRecoveryExpiresAt = false,
     int? missedCount,
+    bool? recoveryAllowed,
+    int? missedLimit,
     bool? queueDegraded,
+    String? organizationName,
+    String? agencyName,
+    String? serviceId,
+    String? serviceName,
+    DateTime? issuedAt,
+    DateTime? calledAt,
+    DateTime? servedAt,
+    DateTime? doneAt,
+    AgencyMessage? agencyMessage,
+    bool clearAgencyMessage = false,
+    bool? issuedOnPaper,
   }) {
     return Ticket(
       id: id ?? this.id,
@@ -155,14 +235,14 @@ final class Ticket {
           ? null
           : (estimatedMinutes ?? this.estimatedMinutes),
       organizationId: organizationId,
-      organizationName: organizationName,
+      organizationName: organizationName ?? this.organizationName,
       agencyId: agencyId,
-      agencyName: agencyName,
-      serviceId: serviceId,
-      serviceName: serviceName,
+      agencyName: agencyName ?? this.agencyName,
+      serviceId: serviceId ?? this.serviceId,
+      serviceName: serviceName ?? this.serviceName,
       pendingSync: pendingSync ?? this.pendingSync,
       status: status ?? this.status,
-      issuedAt: issuedAt,
+      issuedAt: issuedAt ?? this.issuedAt,
       qrToken: qrToken ?? this.qrToken,
       counterLabel: counterLabel ?? this.counterLabel,
       totalInQueue: totalInQueue ?? this.totalInQueue,
@@ -170,7 +250,16 @@ final class Ticket {
           ? null
           : (recoveryExpiresAt ?? this.recoveryExpiresAt),
       missedCount: missedCount ?? this.missedCount,
+      recoveryAllowed: recoveryAllowed ?? this.recoveryAllowed,
+      missedLimit: missedLimit ?? this.missedLimit,
       queueDegraded: queueDegraded ?? this.queueDegraded,
+      calledAt: calledAt ?? this.calledAt,
+      servedAt: servedAt ?? this.servedAt,
+      doneAt: doneAt ?? this.doneAt,
+      agencyMessage: clearAgencyMessage
+          ? null
+          : (agencyMessage ?? this.agencyMessage),
+      issuedOnPaper: issuedOnPaper ?? this.issuedOnPaper,
     );
   }
 
@@ -200,7 +289,14 @@ final class Ticket {
         other.totalInQueue == totalInQueue &&
         other.recoveryExpiresAt == recoveryExpiresAt &&
         other.missedCount == missedCount &&
-        other.queueDegraded == queueDegraded;
+        other.recoveryAllowed == recoveryAllowed &&
+        other.missedLimit == missedLimit &&
+        other.queueDegraded == queueDegraded &&
+        other.calledAt == calledAt &&
+        other.servedAt == servedAt &&
+        other.doneAt == doneAt &&
+        other.agencyMessage == agencyMessage &&
+        other.issuedOnPaper == issuedOnPaper;
   }
 
   @override
@@ -223,6 +319,13 @@ final class Ticket {
     totalInQueue,
     recoveryExpiresAt,
     missedCount,
+    recoveryAllowed,
+    missedLimit,
     queueDegraded,
+    calledAt,
+    servedAt,
+    doneAt,
+    agencyMessage,
+    issuedOnPaper,
   ]);
 }

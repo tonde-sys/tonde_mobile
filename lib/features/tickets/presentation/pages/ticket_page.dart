@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
@@ -67,19 +68,19 @@ class _TicketPageState extends ConsumerState<TicketPage> {
     return Scaffold(
       appBar: passVisible ? null : AppBar(),
       body: organizationsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonList(),
         error: (error, stackTrace) => AsyncErrorView(
           error: error,
           onRetry: () => ref.invalidate(organizationsProvider),
         ),
         data: (organizations) => agenciesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (error, stackTrace) => AsyncErrorView(
             error: error,
             onRetry: () => ref.invalidate(agenciesProvider(organizationId)),
           ),
           data: (agencies) => servicesAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const SkeletonList(),
             error: (error, stackTrace) => AsyncErrorView(
               error: error,
               onRetry: () => ref.invalidate(

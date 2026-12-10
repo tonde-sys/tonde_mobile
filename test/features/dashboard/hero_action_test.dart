@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonde/app/app.dart';
+import 'package:tonde/features/assistance/presentation/pages/feedback_form_page.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/dashboard/presentation/pages/home_tab.dart';
@@ -188,6 +189,58 @@ void main() {
 
     expect(_inHome(find.text('Your visit is complete')), findsOneWidget);
     expect(_inHome(find.text('Your ticket has expired')), findsNothing);
+     // Juste après le guichet : l'avis est proposé tant que c'est frais.
+    expect(_inHome(find.text('Give feedback')), findsOneWidget);
+  });
+
+  testWidgets('le passage servi est résumé avec de vraies heures', (
+    tester,
+  ) async {
+    final issued = DateTime.utc(2026, 12, 8, 9);
+    final closed = _ticket(status: TicketStatus.done).copyWith(
+      issuedAt: issued,
+      calledAt: issued.add(const Duration(minutes: 23)),
+      servedAt: issued.add(const Duration(minutes: 24)),
+      doneAt: issued.add(const Duration(minutes: 30)),
+    );
+    await _pump(tester, null, lastClosed: closed);
+
+    expect(_inHome(find.text('23 min wait')), findsOneWidget);
+    expect(_inHome(find.text('6 min at the counter')), findsOneWidget);
+  });
+
+  testWidgets('sans heures connues, aucun bilan inventé', (tester) async {
+    await _pump(
+      tester,
+      null,
+      lastClosed: _ticket(status: TicketStatus.done),
+    );
+
+    expect(_inHome(find.textContaining('min wait')), findsNothing);
+    expect(_inHome(find.textContaining('at the counter')), findsNothing);
+  });
+
+  testWidgets('un ticket expire ne demande pas d avis', (tester) async {
+    await _pump(tester, null, lastClosed: _ticket());
+
+    expect(_inHome(find.text('Give feedback')), findsNothing);
+  });
+
+  testWidgets('l avis apres passage ouvre le formulaire sur « avis »', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      null,
+      lastClosed: _ticket(status: TicketStatus.done),
+    );
+
+    await tester.ensureVisible(_inHome(find.text('Give feedback')));
+    await tester.tap(_inHome(find.text('Give feedback')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FeedbackFormPage), findsOneWidget);
+    expect(find.byType(HomeTab), findsNothing);
   });
 
   testWidgets('une pause de guichet affiche l\'heure de reprise locale', (

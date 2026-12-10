@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/core/network/api_client.dart';
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
@@ -131,7 +132,23 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
     }
 
     /// Applique un changement de statut sans toucher au reste.
-    void emitStatus(QueueStatus status, {String? counter, String? called}) {
+    ///
+    /// L'échéance de présentation et l'avertissement d'absence n'ont de sens
+    /// que pendant l'appel : tout autre statut les efface.
+    void emitStatus(
+      QueueStatus status, {
+      String? counter,
+      String? called,
+      DateTime? presentBefore,
+      bool? absentWarning,
+      DateTime? calledAt,
+      DateTime? servedAt,
+      DateTime? doneAt,
+      DateTime? recoveryExpiresAt,
+      bool? recoveryAllowed,
+      int? missedCount,
+      int? missedLimit,
+    }) {
       final previous = last;
       final base =
           previous ??
@@ -149,15 +166,36 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
           counterLabel: counter ?? base.counterLabel,
           calledNumber: called ?? base.calledNumber,
           updatedAt: DateTime.now(),
+          presentBefore: presentBefore,
+          clearPresentBefore: status != QueueStatus.called,
+          absentWarning: status == QueueStatus.called
+              ? (absentWarning ?? base.absentWarning)
+              : false,
+          // Une relance ne remplace pas l'heure du premier appel ; à la
+          // clôture, l'heure transmise par le serveur fait foi.
+          calledAt: status == QueueStatus.done
+              ? (calledAt ?? base.calledAt)
+              : (base.calledAt ?? calledAt),
+          servedAt: servedAt,
+          doneAt: doneAt,
+          recoveryExpiresAt: recoveryExpiresAt,
+          recoveryAllowed: recoveryAllowed,
+          missedCount: missedCount,
+          missedLimit: missedLimit,
+          // Les événements en direct ne signalent jamais une annulation :
+          // celle-ci n'arrive que par une relecture complète.
+          cancelled: false,
         ),
         QueueFeedSource.live,
       );
     }
 
-    Future<void> pollOnce() async {
+    Future<void> pollOnce({
+      QueueFeedSource source = QueueFeedSource.polling,
+    }) async {
       try {
         final json = await _poll(ticket);
-        emitFrom(json, QueueFeedSource.polling);
+        emitFrom(json, source);
       } on Object {
         // Un échec de polling ne doit pas vider l'écran : on réémet la dernière
         // position connue en signalant qu'elle vient du mode secours.
@@ -210,10 +248,50 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
         case 'queue_update':
           emitFrom(decoded, QueueFeedSource.live);
         case 'your_turn':
+          // `timeout_seconds` dit combien de temps le client a pour se
+          // présenter avant d'être déclaré absent. Un rappel du guichet renvoie
+          // un `your_turn` complet : l'échéance repart de zéro et l'éventuel
+          // avertissement précédent tombe. Un `your_turn` sans délai (ancien
+          // chemin serveur) garde l'échéance déjà connue.
+          final timeout = _asInt(decoded['timeout_seconds']);
+          final deadline = timeout != null && timeout > 0
+              ? DateTime.now().add(Duration(seconds: timeout))
+              : null;
           emitStatus(
             QueueStatus.called,
             counter: decoded['counter_name']?.toString(),
+            presentBefore: deadline,
+            absentWarning: deadline != null ? false : null,
+            // Reçu en direct : l'heure de réception EST l'heure d'appel, à
+            // la latence réseau près.
+            calledAt: DateTime.now(),
           );
+        case 'absent_warning':
+          // Envoyé seulement pendant l'appel, environ une minute avant le
+          // passage automatique en « absent ». `seconds_left` recale le compte
+          // à rebours sur l'horloge du serveur.
+          final left = _asInt(decoded['seconds_left']);
+          emitStatus(
+            QueueStatus.called,
+            counter: decoded['counter_name']?.toString(),
+            presentBefore: left != null && left >= 0
+                ? DateTime.now().add(Duration(seconds: left))
+                : null,
+            absentWarning: true,
+          );
+        case 'broadcast_message':
+          // Message de l'agence à toute la salle. `message: null` = retiré
+          // par l'agence avant son expiration.
+          final message = AgencyMessage.fromJson(decoded);
+          final base = last;
+          if (base != null) {
+            emit(
+              message == null
+                  ? base.copyWith(clearAgencyMessage: true)
+                  : base.copyWith(agencyMessage: message),
+              QueueFeedSource.live,
+            );
+          }
         case 'ticket_called':
           // Diffusion de salle : le numéro appelé n'est pas forcément le nôtre.
           // On met à jour l'affichage du guichet, jamais notre statut.
@@ -228,9 +306,34 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
             );
           }
         case 'ticket_absent':
-          emitStatus(QueueStatus.absent);
+          // L'événement dit tout ce que le client doit savoir pour agir :
+          // jusqu'à quand revenir, et s'il en a encore le droit.
+          final allowed = decoded['recovery_allowed'];
+          emitStatus(
+            QueueStatus.absent,
+            recoveryExpiresAt: parseServerDate(decoded['recovery_expires_at']),
+            recoveryAllowed: allowed is bool ? allowed : null,
+            missedCount: _asInt(decoded['missed_count']),
+            missedLimit: _asInt(decoded['missed_limit']),
+          );
+        case 'ticket_transferred':
+        case 'ticket_expired':
+        case 'priority_updated':
+          // Le ticket a changé de file, de numéro, de priorité, ou a été
+          // annulé par le système : l'événement n'en donne qu'une partie.
+          // On relit l'état complet tout de suite plutôt que d'attendre le
+          // prochain cycle — le client voit son nouveau numéro ou la
+          // clôture dans la seconde.
+          unawaited(pollOnce(source: QueueFeedSource.live));
         case 'ticket_done':
-          emitStatus(QueueStatus.done);
+          // Le serveur joint les horodatages du passage ; à défaut, la
+          // réception en direct date la fin du service.
+          emitStatus(
+            QueueStatus.done,
+            calledAt: parseServerDate(decoded['called_at']),
+            servedAt: parseServerDate(decoded['served_at']),
+            doneAt: parseServerDate(decoded['done_at']) ?? DateTime.now(),
+          );
         // `connected` et `pong` sont des accusés de réception : le snapshot
         // arrive juste après `connected`, il n'y a rien à afficher ici.
       }
@@ -354,5 +457,15 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
         'token': token,
       },
     );
+  }
+
+  static int? _asInt(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.round();
+    }
+    return int.tryParse(value?.toString() ?? '');
   }
 }

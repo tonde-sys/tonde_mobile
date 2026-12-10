@@ -46,9 +46,10 @@
   "invalidCredentials": "Aderesi imeyili canke ijambo ry'ibanga ntivyo.",
   "fieldRequired": "Iki kibanza kirakenewe.",
   "tagline": "Igihe cawe ni ngirakamaro",
-  "heroTitle": "Tunganya umurongo wawe n'ukwegeranye",
+  "heroTitle": "Fata itike, kurikira umwanya wawe",
   "heroBody": "Fata itike, kurikira umwanya wawe uko bitasiba hanyuma uzigame umwanya.",
   "heroCta": "Fata itike",
+  "homeQuickReturnTitle": "Nk'ubushize",
   "peopleAhead": "bantu imbere yawe",
   "estimatedTime": "Igihe giteganyijwe: iminota {minutes}",
   "seePosition": "Raba umwanya wanje",
@@ -190,7 +191,7 @@
   "onboardingTitle2": "Gera ku gihe nyaco.",
   "onboardingBody2": "Raba abantu bari imbere yawe hanyuma umenyeshwe igihe umwanya wawe wegera.",
   "onboardingTitle3": "Ufise itike y'impapuro? Yisikane.",
-  "onboardingBody3": "Huza itike yawe yacapwe na telefone yawe kugira utegere aho ushaka utatakaje umwanya wawe.",
+  "onboardingBody3": "Sikana QR code yayo urabe umwanya wawe n'igihe usigaje kuri telefone, aho uri hose.",
   "ticketServedNote": "Uraheze. Ushobora gufata itike indi igihe icyo ari cyo cose.",
   "notifTicketConfirmedTitle": "Itike yawe {number} yemejwe",
   "notifTicketConfirmedBody": "Uri mu murongo wa {service} ku ishami rya {agency}.",
@@ -462,6 +463,19 @@
       }
     }
   },
+  "passEtaClock": "Biteganijwe nko saa {time}",
+  "@passEtaClock": {
+    "description": "Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passQrEnlarge": "Kwagura QR code",
+  "@passQrEnlarge": {
+    "description": "Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran."
+  },
   "passProgressTitle": "Aho mugeze",
   "@passProgressTitle": {
     "description": "Titre de la section de progression de la file sur le pass ticket."
@@ -477,5 +491,249 @@
   "passOffline": "Ntakwirakwizwa",
   "@passOffline": {
     "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
+  },
+  "scanTitle": "Sikana itike y'impapuro",
+  "@scanTitle": {
+    "description": "Titre de l'écran de scan d'un ticket papier."
+  },
+  "scanHint": "Shira QR code y'itike mu kazu",
+  "@scanHint": {
+    "description": "Consigne sous le cadre de visée."
+  },
+  "scanTorch": "Itara",
+  "@scanTorch": {
+    "description": "Bouton qui allume la lampe du téléphone pendant le scan."
+  },
+  "scanNotTonde": "Iyi QR code si itike ya TONDE.",
+  "@scanNotTonde": {
+    "description": "Message quand le QR scanné n'est pas un ticket."
+  },
+  "scanPermissionTitle": "Kamera ntiyemerewe",
+  "@scanPermissionTitle": {
+    "description": "Titre quand la caméra est refusée."
+  },
+  "scanPermissionBody": "Emerera kamera mu mategeko ya telefone kugira usikane itike yawe.",
+  "@scanPermissionBody": {
+    "description": "Explication quand la caméra est refusée."
+  },
+  "scanUnavailable": "Kamera ntiboneka kuri iki gikoresho.",
+  "@scanUnavailable": {
+    "description": "Message quand aucune caméra n'est utilisable."
+  },
+  "scannedTitle": "Itike y'impapuro",
+  "@scannedTitle": {
+    "description": "Titre de l'écran qui affiche un ticket papier scanné."
+  },
+  "scannedReadOnly": "Gusoma gusa: iyi tike ntifatanye na konti yawe, ntuzoronka imenyesha. Kwegera hasi kugira uvugurure.",
+  "@scannedReadOnly": {
+    "description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."
+  },
+  "scannedNotFoundTitle": "Itike ntiyabonetse",
+  "@scannedNotFoundTitle": {
+    "description": "Titre quand le QR ne correspond à aucun ticket."
+  },
+  "scannedNotFoundBody": "Iyi tike ntibaho canke imaze amasaha arenga 24.",
+  "@scannedNotFoundBody": {
+    "description": "Explication quand le ticket scanné est inconnu ou expiré."
+  },
+  "scanAgain": "Sikana iyindi tike",
+  "@scanAgain": {
+    "description": "Bouton pour relancer le scan."
+  },
+  "homeScanAction": "Mfise itike y'impapuro",
+  "@homeScanAction": {
+    "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
+  },
+  "closureWaited": "Wategereje iminota {minutes}",
+  "@closureWaited": {
+    "description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel."
+  },
+  "closureAtCounter": "Iminota {minutes} ku idirishya",
+  "@closureAtCounter": {
+    "description": "Bilan après passage : durée réelle du service au guichet."
+  },
+  "historyTitle": "Ingendo zanje",
+  "@historyTitle": {
+    "description": "Titre du journal des tickets terminés (onglet Tickets)."
+  },
+  "historyAverageWait": "Ugutegereza kwa misi yose: iminota {minutes}",
+  "@historyAverageWait": {
+    "description": "Journal des passages : attente moyenne réelle sur les passages servis."
+  },
+  "historyServed": "Wakiriwe",
+  "@historyServed": {
+    "description": "Journal des passages : ticket servi, sans durée connue."
+  },
+  "historyCancelled": "Yahagaritswe",
+  "@historyCancelled": {
+    "description": "Journal des passages : ticket annulé ou expiré."
+  },
+  "absentTimeLeft": "Hasigaye {remaining} ngo usubire ku murongo",
+  "@absentTimeLeft": {
+    "description": "Absence : temps restant de la fenêtre de reprise, à la seconde."
+  },
+  "absentLastChance": "Ubwa nyuma: nimba utabonetse kandi, itike yawe izohagarikwa.",
+  "@absentLastChance": {
+    "description": "Absence : une nouvelle absence clôturerait le ticket."
+  },
+  "absentRecoveryRefused": "Ntiwabonetse incuro nyinshi: ntushobora gusubira ku murongo. Hagarika iyi tike ufate iyindi.",
+  "@absentRecoveryRefused": {
+    "description": "Absence : le serveur refuse le retour en file (plafond atteint)."
+  },
+  "forgotPasswordLink": "Wibagiye ijambo ry'ibanga?",
+  "@forgotPasswordLink": {
+    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
+  },
+  "forgotPasswordTitle": "Wibagiye ijambo ry'ibanga",
+  "@forgotPasswordTitle": {
+    "description": "Titre de l'écran de demande de réinitialisation."
+  },
+  "forgotPasswordIntro": "Andika aderese imeyili ya konte yawe. Turakurungikira umuhora wo guhitamwo ijambo ry'ibanga rishasha.",
+  "@forgotPasswordIntro": {
+    "description": "Explication en tête de l'écran de demande."
+  },
+  "forgotPasswordSend": "Rungika umuhora",
+  "@forgotPasswordSend": {
+    "description": "Bouton : demander le lien de réinitialisation."
+  },
+  "forgotPasswordHaveLink": "Naronse umuhora",
+  "@forgotPasswordHaveLink": {
+    "description": "Passer à la saisie du lien reçu par e-mail."
+  },
+  "forgotPasswordSentTitle": "Raba imeyili zawe",
+  "@forgotPasswordSentTitle": {
+    "description": "Titre de la confirmation neutre après la demande."
+  },
+  "forgotPasswordSentBody": "Nimba hariho konte ya {email}, umuhora umaze kurungikwa. Uzomara iminota 30. Raba no mu zitagomba, hanyuma ukoporore umuhora uwushire ngaha.",
+  "@forgotPasswordSentBody": {
+    "description": "Confirmation neutre : ne dit jamais si le compte existe."
+  },
+  "forgotPasswordResend": "Subira urungike canke uhindure aderese",
+  "@forgotPasswordResend": {
+    "description": "Revenir au formulaire de demande."
+  },
+  "backToLogin": "Subira ku kwinjira",
+  "@backToLogin": {
+    "description": "Lien de retour vers l'écran de connexion."
+  },
+  "resetPasswordTitle": "Ijambo ry'ibanga rishasha",
+  "@resetPasswordTitle": {
+    "description": "Titre de l'écran de réinitialisation."
+  },
+  "resetPasswordIntro": "Shira umuhora waronse kuri imeyili, hanyuma uhitemwo ijambo ry'ibanga rishasha.",
+  "@resetPasswordIntro": {
+    "description": "Explication quand le lien doit être collé."
+  },
+  "resetPasswordIntroFromLink": "Hitamwo ijambo ry'ibanga rishasha.",
+  "@resetPasswordIntroFromLink": {
+    "description": "Explication quand le lien a été ouvert directement."
+  },
+  "resetLinkDetected": "Umuhora wamenyekanye",
+  "@resetLinkDetected": {
+    "description": "Le jeton est venu de l'adresse ouverte."
+  },
+  "resetTokenLabel": "Umuhora waronse kuri imeyili",
+  "@resetTokenLabel": {
+    "description": "Champ où coller le lien de réinitialisation."
+  },
+  "resetPasteLink": "Shira umuhora",
+  "@resetPasteLink": {
+    "description": "Bouton : coller le presse-papiers dans le champ du lien."
+  },
+  "resetTokenInvalidFormat": "Uyu si umuhora wa Tonde. Koporora umuhora wose uri muri imeyili.",
+  "@resetTokenInvalidFormat": {
+    "description": "Le texte collé ne contient pas de jeton plausible."
+  },
+  "newPasswordLabel": "Ijambo ry'ibanga rishasha",
+  "@newPasswordLabel": {
+    "description": "Champ du nouveau mot de passe."
+  },
+  "newPasswordHelper": "Nibura indome 8.",
+  "@newPasswordHelper": {
+    "description": "Aide sous le champ du nouveau mot de passe."
+  },
+  "confirmPasswordLabel": "Emeza ijambo ry'ibanga",
+  "@confirmPasswordLabel": {
+    "description": "Champ de confirmation du nouveau mot de passe."
+  },
+  "passwordsDoNotMatch": "Amajambo y'ibanga yompi ntasa.",
+  "@passwordsDoNotMatch": {
+    "description": "Validation : confirmation différente."
+  },
+  "passwordTooLong": "Ijambo ry'ibanga rirarengeje: ntirirenze ibice 72.",
+  "@passwordTooLong": {
+    "description": "Validation : limite bcrypt du serveur."
+  },
+  "resetTokenExpired": "Uyu muhora warahejeje canke waramaze gukoreshwa. Saba uwundi: umara iminota 30.",
+  "@resetTokenExpired": {
+    "description": "Erreur INVALID_RESET_TOKEN."
+  },
+  "resetPasswordNotSet": "Iyi konte yinjira ata jambo ry'ibanga (kode ya SMS). Koresha inomero ya terefone yawe kugira winjire.",
+  "@resetPasswordNotSet": {
+    "description": "Erreur PASSWORD_NOT_SET."
+  },
+  "resetRequestNewLink": "Saba umuhora mushasha",
+  "@resetRequestNewLink": {
+    "description": "Après un lien refusé : refaire la demande."
+  },
+  "resetPasswordSubmit": "Bika ijambo ry'ibanga",
+  "@resetPasswordSubmit": {
+    "description": "Bouton : valider le nouveau mot de passe."
+  },
+  "passwordResetDone": "Ijambo ry'ibanga ryahinduwe. Injira ukoresheje irishasha; ibindi bikoresho vyawe vyasohowe.",
+  "@passwordResetDone": {
+    "description": "Bandeau de connexion après une réinitialisation réussie."
+  },
+  "agencyMessageTitle": "Ubutumwa bw'ishami",
+  "@agencyMessageTitle": {
+    "description": "Titre du bandeau de message diffusé par l'agence."
+  },
+  "agencyMessageFrom": "Ubutumwa · {agency}",
+  "@agencyMessageFrom": {
+    "description": "Titre du bandeau de message, avec le nom de l'agence."
+  },
+  "paperTicketNote": "Itike y'urupapuro yongewe kuri konte yawe. Bika urupapuro: ku idirisha barashobora kurugusaba.",
+  "@paperTicketNote": {
+    "description": "Rappel sur le pass d'un ticket papier rattaché."
+  },
+  "scannedPaperNotClaimable": "Itike y'urupapuro yamaze guhuzwa na konte, canke yarangiye. Ni ukuraba gusa: ntuzoronka integuza kuri iyi tike.",
+  "@scannedPaperNotClaimable": {
+    "description": "Ticket papier scanné mais non rattachable."
+  },
+  "scannedIsYours": "Iyi ni itike yawe {number}: isanzwe ikurikiranwa muri porogarama.",
+  "@scannedIsYours": {
+    "description": "Le QR scanné est celui du ticket déjà suivi."
+  },
+  "claimOpenMyTicket": "Fungura itike yanje",
+  "@claimOpenMyTicket": {
+    "description": "Ouvrir le suivi du ticket actif."
+  },
+  "claimDone": "Itike yongewe: uzomenyeshwa igihe uhamagawe.",
+  "@claimDone": {
+    "description": "Confirmation après rattachement d'un ticket papier."
+  },
+  "claimBody": "Iyi tike y'urupapuro ntihuzwa na konte n'imwe. Yongeremwo kugira ukurikirane umwanya wawe kandi umenyeshwe igihe uhamagawe, naho woba kure y'idirisha.",
+  "@claimBody": {
+    "description": "Explication au-dessus du bouton de rattachement."
+  },
+  "claimButton": "Ongera kuri konte yanje",
+  "@claimButton": {
+    "description": "Bouton : rattacher le ticket papier au compte."
+  },
+  "claimAlreadyActive": "Usanzwe ukurikirana itike {number}. Banza uyihagarike kugira wongeremwo iyi.",
+  "@claimAlreadyActive": {
+    "description": "Refus : un ticket est déjà actif."
+  },
+  "claimNotClaimable": "Iyi tike ntigishobora kwongerwamwo: yamaze guhuzwa na konte canke ntikiri ngirakamaro.",
+  "@claimNotClaimable": {
+    "description": "Refus TICKET_NOT_CLAIMABLE."
+  },
+  "claimOffline": "Nta murongo. Kwongera kuri konte bisaba internet; subira ugerageze umaze kwifatanya.",
+  "@claimOffline": {
+    "description": "Rattachement impossible hors ligne."
+  },
+  "claimFailed": "Kwongeramwo vyanse. Subira ugerageze mu kanya.",
+  "@claimFailed": {
+    "description": "Échec générique du rattachement."
   }
 }

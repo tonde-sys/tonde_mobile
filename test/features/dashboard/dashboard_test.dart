@@ -190,11 +190,19 @@ void main() {
     await tester.pumpAndSettle();
 
     // Aucune annulation ne part sans confirmation explicite.
-    expect(find.text('Do you want to cancel the ticket?'), findsOneWidget);
+    // Le même dialogue que sur le pass, avec la place qui serait perdue.
+    expect(find.text('Cancel ticket T-9999?'), findsOneWidget);
     expect(
       find.text(
-        'Ticket T-9999 will be removed from the queue '
-        'and your place will be lost.',
+        'Your place will be released immediately. This cannot be undone: '
+        'you will need to take a new ticket.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('people ahead of you'),
       ),
       findsOneWidget,
     );

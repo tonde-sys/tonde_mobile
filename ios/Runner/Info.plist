@@ -28,6 +28,8 @@
 		<string>rn</string>
 		<string>en</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>TONDE utilise la caméra pour lire le QR code de votre ticket papier.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

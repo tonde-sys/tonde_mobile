@@ -64,4 +64,30 @@ void main() {
 
     expect(find.text('Bientôt votre tour'), findsOneWidget);
   });
+
+  group('heure de passage « vers HH:mm »', () {
+    final since = DateTime(2026, 12, 6, 10, 50);
+
+    test('arrondie aux 5 minutes superieures', () {
+      expect(EtaCountdown.clockTime(since, 12), DateTime(2026, 12, 6, 11, 5));
+      expect(EtaCountdown.clockTime(since, 10), DateTime(2026, 12, 6, 11));
+      expect(EtaCountdown.clockTime(since, 6), DateTime(2026, 12, 6, 11));
+    });
+
+    test('une seconde de trop passe au creneau suivant', () {
+      final late = since.add(const Duration(seconds: 1));
+      expect(EtaCountdown.clockTime(late, 10), DateTime(2026, 12, 6, 11, 5));
+    });
+
+    test('sans estimation, ou presque tout de suite : pas d heure', () {
+      expect(EtaCountdown.clockTime(since, null), isNull);
+      expect(EtaCountdown.clockTime(since, 0), isNull);
+      expect(EtaCountdown.clockTime(since, 4), isNull);
+    });
+
+    test('passe minuit sans se tromper de jour', () {
+      final evening = DateTime(2026, 12, 6, 23, 52);
+      expect(EtaCountdown.clockTime(evening, 10), DateTime(2026, 12, 7, 0, 5));
+    });
+  });
 }

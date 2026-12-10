@@ -188,6 +188,51 @@ final class ApiAuthService implements AuthService {
     await _writeSession(null);
   }
 
+  @override
+  Future<void> requestPasswordReset({required String email}) async {
+    // Réponse neutre quelle que soit l'adresse : rien à interpréter. Seules
+    // les erreurs techniques (réseau, 429) remontent.
+    await _client.post(
+      '/auth/forgot-password',
+      body: <String, Object?>{'email': email.trim()},
+      authenticated: false,
+    );
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    try {
+      await _client.post(
+        '/auth/reset-password',
+        body: <String, Object?>{
+          'token': token.trim(),
+          'new_password': newPassword,
+        },
+        authenticated: false,
+      );
+    } on ApiException catch (error) {
+      if (error.code == 'INVALID_RESET_TOKEN') {
+        throw const InvalidResetTokenException();
+      }
+      if (error.code == 'PASSWORD_NOT_SET') {
+        throw const PasswordNotSetException();
+      }
+      // Validation (mot de passe trop court ou trop long) : le message du
+      // serveur porte la contrainte exacte.
+      rethrow;
+    }
+    // Le serveur a fermé toutes les sessions du compte : une session locale
+    // éventuelle est morte, inutile de la garder.
+    if (_tokens.accessToken != null ||
+        (await _tokens.readRefreshToken()) != null) {
+      await _tokens.clear();
+      await _writeSession(null);
+    }
+  }
+
   /// Enregistre les jetons renvoyés par le serveur et retourne le profil.
   Future<User> _adoptSession(Map<String, dynamic> payload) async {
     final access = payload['access_token'];

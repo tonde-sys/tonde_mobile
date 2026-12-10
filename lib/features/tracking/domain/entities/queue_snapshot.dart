@@ -1,3 +1,5 @@
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
+
 /// Statut d'un ticket dans la file d'attente, tel que rapporté par le backend.
 ///
 /// Le mobile n'arbitre jamais ce statut : il affiche ce que le serveur envoie.
@@ -80,6 +82,18 @@ final class QueueSnapshot {
     this.etaCalculatedAt,
     this.pausedCounters = const [],
     this.totalInQueue = 0,
+    this.presentBefore,
+    this.absentWarning = false,
+    this.calledAt,
+    this.servedAt,
+    this.doneAt,
+    this.recoveryExpiresAt,
+    this.recoveryAllowed,
+    this.missedCount,
+    this.missedLimit,
+    this.cancelled = false,
+    this.agencyMessage,
+    this.agencyMessageKnown = false,
   });
 
   /// Lit un message du flux.
@@ -115,6 +129,22 @@ final class QueueSnapshot {
           json['estimated_minutes'] ??
           json['eta_minutes'],
     );
+    final status = hasStatus
+        ? QueueStatus.fromWire(json['status'])
+        : (previous?.status ?? QueueStatus.waiting);
+    // L'échéance de présentation n'existe que pendant l'appel. Le serveur la
+    // donne dans le snapshot de (re)connexion (`present_before`) — c'est ce
+    // qui rend le compte à rebours à un téléphone redémarré pendant l'appel —
+    // et les événements `your_turn` / `absent_warning` la recalent. Un
+    // `queue_update` qui ne la porte pas garde celle déjà connue tant que le
+    // ticket reste appelé ; tout autre statut l'efface.
+    final stillCalled = status == QueueStatus.called;
+    final serverDeadline = _asDate(json['present_before']);
+    // Fenêtre et droit de reprise : seulement pendant l'absence. Ils viennent
+    // de `ticket_absent` en direct ou du snapshot de reconnexion ; un message
+    // partiel garde les valeurs connues tant que le ticket reste absent.
+    final stillAbsent = status == QueueStatus.absent;
+    final rawAllowed = json['recovery_allowed'];
     return QueueSnapshot(
       ticketNumber: (json['ticket_number'] ?? json['number'] ?? '').toString(),
       // La position 0 est une information, pas une absence : le backend la
@@ -128,9 +158,7 @@ final class QueueSnapshot {
       // client afficherait indéfiniment une estimation périmée.
       estimatedMinutes: incomingEta ??
           (etaVersion == null ? previous?.estimatedMinutes : null),
-      status: hasStatus
-          ? QueueStatus.fromWire(json['status'])
-          : (previous?.status ?? QueueStatus.waiting),
+      status: status,
       updatedAt: now ?? DateTime.now(),
       calledNumber: called?.toString() ?? previous?.calledNumber,
       counterLabel: counter?.toString() ?? previous?.counterLabel,
@@ -145,8 +173,44 @@ final class QueueSnapshot {
       // valeur déjà connue plutôt que sur zéro — un zéro ferait disparaître la
       // progression à chaque mise à jour partielle.
       totalInQueue: _asInt(json['total_in_queue']) ?? previous?.totalInQueue ?? 0,
+      presentBefore: stillCalled
+          ? (serverDeadline ?? previous?.presentBefore)
+          : null,
+      absentWarning: stillCalled && (previous?.absentWarning ?? false),
+      calledAt: _asDate(json['called_at']) ?? previous?.calledAt,
+      servedAt: _asDate(json['served_at']) ?? previous?.servedAt,
+      doneAt: _asDate(json['done_at']) ?? previous?.doneAt,
+      recoveryExpiresAt: stillAbsent
+          ? (_asDate(json['recovery_expires_at']) ??
+                previous?.recoveryExpiresAt)
+          : null,
+      recoveryAllowed: stillAbsent
+          ? (rawAllowed is bool ? rawAllowed : previous?.recoveryAllowed)
+          : null,
+      missedCount: _asInt(json['missed_count']) ?? previous?.missedCount,
+      missedLimit: _asInt(json['missed_limit']) ?? previous?.missedLimit,
+      cancelled: hasStatus
+          ? _isCancelledWire(json['status'])
+          : (previous?.cancelled ?? false),
+      // Le snapshot de connexion et le polling portent toujours la clé
+      // `agency_message` (null = aucun message). Un `queue_update` partiel ne
+      // la porte pas : le message connu reste affiché.
+      agencyMessage: json.containsKey('agency_message')
+          ? AgencyMessage.fromJson(json['agency_message'])
+          : previous?.agencyMessage,
+      agencyMessageKnown:
+          json.containsKey('agency_message') ||
+          (previous?.agencyMessageKnown ?? false),
     );
   }
+
+  /// Statuts serveur qui ferment le ticket SANS service rendu.
+  static bool _isCancelledWire(Object? raw) => switch (raw
+      ?.toString()
+      .toLowerCase()) {
+    'cancelled' || 'canceled' || 'expired' => true,
+    _ => false,
+  };
 
   final String ticketNumber;
 
@@ -193,6 +257,48 @@ final class QueueSnapshot {
   /// Charge utile du QR code, signée par le backend.
   final String? qrPayload;
 
+  /// Heure limite pour se présenter au guichet, une fois appelé.
+  ///
+  /// Calculée à la réception de `your_turn` (`timeout_seconds`) puis affinée
+  /// par `absent_warning` (`seconds_left`). Null hors de l'état « appelé », et
+  /// aussi après un redémarrage de l'application : le snapshot de connexion ne
+  /// transporte pas l'échéance, et le mobile n'en invente pas.
+  final DateTime? presentBefore;
+
+  /// Vrai quand le serveur a prévenu que le passage en « absent » est proche.
+  final bool absentWarning;
+
+  /// Horodatages du cycle de vie, quand le serveur les transmet (snapshot de
+  /// connexion, `ticket_done`) ou que le téléphone a vu l'événement en direct.
+  final DateTime? calledAt;
+  final DateTime? servedAt;
+  final DateTime? doneAt;
+
+  /// Fin de la fenêtre de reprise d'un ticket absent (serveur).
+  final DateTime? recoveryExpiresAt;
+
+  /// Le serveur autorise-t-il le retour en file ? Null s'il ne le dit pas.
+  final bool? recoveryAllowed;
+
+  /// Absences enregistrées, et plafond du serveur, quand ils sont transmis.
+  final int? missedCount;
+  final int? missedLimit;
+
+  /// Vrai quand [QueueStatus.done] veut dire « annulé », pas « servi ».
+  ///
+  /// [QueueStatus] regroupe les deux fins ; sans cette nuance, un ticket
+  /// annulé par le système (fenêtre de reprise écoulée, agence fermée)
+  /// s'afficherait « Merci, passage terminé ».
+  final bool cancelled;
+
+  /// Message de l'agence à la salle d'attente, s'il y en a un.
+  final AgencyMessage? agencyMessage;
+
+  /// Vrai dès que le serveur s'est prononcé sur le message de l'agence, même
+  /// pour dire « aucun ». Tant qu'il ne l'a pas fait (serveur ancien, premier
+  /// message partiel), le message gardé en cache n'est pas effacé.
+  final bool agencyMessageKnown;
+
   /// Nombre de personnes devant le client.
   int get peopleAhead => position > 1 ? position - 1 : 0;
 
@@ -215,7 +321,23 @@ final class QueueSnapshot {
     DateTime? etaCalculatedAt,
     List<CounterPauseInfo>? pausedCounters,
     int? totalInQueue,
+    DateTime? presentBefore,
+    bool clearPresentBefore = false,
+    bool? absentWarning,
+    DateTime? calledAt,
+    DateTime? servedAt,
+    DateTime? doneAt,
+    DateTime? recoveryExpiresAt,
+    bool? recoveryAllowed,
+    int? missedCount,
+    int? missedLimit,
+    bool? cancelled,
+    AgencyMessage? agencyMessage,
+    bool clearAgencyMessage = false,
   }) {
+    // La fenêtre de reprise n'a de sens que pendant l'absence : tout autre
+    // statut l'efface, comme l'échéance d'appel hors de l'appel.
+    final absent = (status ?? this.status) == QueueStatus.absent;
     return QueueSnapshot(
       ticketNumber: ticketNumber,
       position: position ?? this.position,
@@ -231,8 +353,33 @@ final class QueueSnapshot {
       etaCalculatedAt: etaCalculatedAt ?? this.etaCalculatedAt,
       pausedCounters: pausedCounters ?? this.pausedCounters,
       totalInQueue: totalInQueue ?? this.totalInQueue,
+      presentBefore: clearPresentBefore
+          ? null
+          : (presentBefore ?? this.presentBefore),
+      absentWarning: absentWarning ?? this.absentWarning,
+      calledAt: calledAt ?? this.calledAt,
+      servedAt: servedAt ?? this.servedAt,
+      doneAt: doneAt ?? this.doneAt,
+      recoveryExpiresAt: absent
+          ? (recoveryExpiresAt ?? this.recoveryExpiresAt)
+          : null,
+      recoveryAllowed: absent
+          ? (recoveryAllowed ?? this.recoveryAllowed)
+          : null,
+      missedCount: missedCount ?? this.missedCount,
+      missedLimit: missedLimit ?? this.missedLimit,
+      cancelled: cancelled ?? this.cancelled,
+      agencyMessage: clearAgencyMessage
+          ? null
+          : (agencyMessage ?? this.agencyMessage),
+      agencyMessageKnown:
+          agencyMessageKnown ||
+          clearAgencyMessage ||
+          agencyMessage != null,
     );
   }
+
+  static DateTime? _asDate(Object? value) => parseServerDate(value);
 
   static int? _asInt(Object? value) {
     if (value is int) {
@@ -251,4 +398,31 @@ final class QueueSnapshot {
         .whereType<CounterPauseInfo>()
         .toList(growable: false);
   }
+}
+
+/// Date ISO du serveur, ou null. Une date sans décalage est lue en UTC :
+/// c'est la convention du backend.
+DateTime? parseServerDate(Object? value) {
+  final raw = value?.toString();
+  if (raw == null || raw.isEmpty) {
+    return null;
+  }
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) {
+    return null;
+  }
+  final hasZone =
+      raw.endsWith('Z') || RegExp(r'[+-]\d\d:?\d\d$').hasMatch(raw);
+  return hasZone
+      ? parsed
+      : DateTime.utc(
+          parsed.year,
+          parsed.month,
+          parsed.day,
+          parsed.hour,
+          parsed.minute,
+          parsed.second,
+          parsed.millisecond,
+          parsed.microsecond,
+        );
 }

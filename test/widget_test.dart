@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Connecté : le tableau de bord s'affiche.
-    expect(find.text('Manage your queue easily'), findsOneWidget);
+    expect(find.text('Take a ticket, follow your turn'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
 
     // La liste des organisations reste accessible.

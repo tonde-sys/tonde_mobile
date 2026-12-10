@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/auth/presentation/email_validation.dart';
+import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Page de connexion : adresse e-mail et mot de passe.
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.passwordReset = false});
+
+  /// Vrai juste après une réinitialisation : on le dit avant tout le reste,
+  /// sinon l'utilisateur se demande si son nouveau mot de passe a été pris.
+  final bool passwordReset;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -21,6 +27,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  /// Vrai après la première tentative d'envoi.
+  ///
+  /// Avant, aucune erreur ne s'affiche pendant la saisie : signaler « e-mail
+  /// invalide » dès la première lettre serait agressif. Après, la validation
+  /// suit la frappe — l'erreur disparaît dès que le champ est corrigé, sans
+  /// devoir renvoyer le formulaire pour le savoir.
+  bool _submitted = false;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -29,6 +43,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _submit() {
+    if (!_submitted) {
+      setState(() => _submitted = true);
+    }
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -61,33 +78,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
                 key: _formKey,
+                autovalidateMode: _submitted
+                    ? AutovalidateMode.onUserInteraction
+                    : AutovalidateMode.disabled,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/images/app_logo.png',
-                        width: 72,
-                        height: 72,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.appTitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
+                    const FadeSlideIn(child: AuthBrandHeader()),
+                    if (widget.passwordReset) ...[
+                      const SizedBox(height: 16),
+                      AuthSuccessBanner(message: l10n.passwordResetDone),
+                    ],
+                    const SizedBox(height: 20),
                     Text(
                       l10n.loginSubtitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 20),
                     TextFormField(
                       controller: _emailController,
                       textInputAction: TextInputAction.next,
@@ -126,14 +135,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ? l10n.fieldRequired
                           : null,
                     ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => context.push(
+                          AppRoutes.forgotPasswordPath(
+                            email: _emailController.text.trim(),
+                          ),
+                        ),
+                        child: Text(l10n.forgotPasswordLink),
+                      ),
+                    ),
                     if (authAsync.hasError) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        authErrorMessage(l10n, authAsync.error),
-                        style: TextStyle(color: colorScheme.error),
+                      const SizedBox(height: 8),
+                      AuthErrorBanner(
+                        message: authErrorMessage(l10n, authAsync.error),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     FilledButton(
                       onPressed: authAsync.isLoading ? null : _submit,
                       child: authAsync.isLoading

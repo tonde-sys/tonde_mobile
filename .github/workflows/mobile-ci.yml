@@ -46,11 +46,68 @@ jobs:
       - name: Traductions à jour
         run: |
           flutter gen-l10n
-          git diff --exit-code -- lib/l10n/generated \
-            || (echo "::error::lib/l10n/generated n'est pas à jour. Lancez 'flutter gen-l10n' et commitez le résultat." && exit 1)
+          if ! git diff --quiet -- lib/l10n/generated; then
+            # L'écart lui-même, en annotation : lisible sans le journal brut.
+            git diff -U1 -- lib/l10n/generated | head -c 3500 \
+              | python3 -c "import sys; print('::error title=gen-l10n::' + sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))"
+            echo "::error::lib/l10n/generated n'est pas à jour. Lancez 'flutter gen-l10n' et commitez le résultat."
+            exit 1
+          fi
 
+      # Chaque problème devient aussi une annotation GitHub : il s'affiche sur la
+      # ligne concernée dans la PR (et via l'API), sans ouvrir le journal brut.
+      # Le verdict reste celui de `flutter analyze`, inchangé.
       - name: Analyse statique
-        run: flutter analyze
+        run: |
+          dart analyze --format=machine > analyze.txt 2>&1 || true
+          awk -F'|' -v root="$GITHUB_WORKSPACE/" 'NF >= 8 {
+            level = ($1 == "ERROR") ? "error" : (($1 == "WARNING") ? "warning" : "notice");
+            file = $4; sub(root, "", file);
+            msg = $8; for (i = 9; i <= NF; i++) msg = msg "|" $i;
+            printf "::%s file=%s,line=%s,col=%s,title=%s::%s\n", level, file, $5, $6, $3, msg
+          }' analyze.txt
+          flutter analyze
 
       - name: Tests
-        run: flutter test --reporter expanded
+        run: flutter test --reporter expanded --file-reporter json:test-results.json
+
+      # Les tests en échec, en annotations lisibles : nom du test et premier
+      # message d'erreur, sans fouiller des milliers de lignes de journal.
+      - name: Résumé des tests en échec
+        if: failure()
+        run: |
+          [ -f test-results.json ] || exit 0
+          python3 - <<'PY'
+          import json
+          names, files, errors, prints, failed = {}, {}, {}, {}, []
+          suites = {}
+          for line in open('test-results.json', encoding='utf-8'):
+              try:
+                  event = json.loads(line)
+              except ValueError:
+                  continue
+              kind = event.get('type')
+              if kind == 'suite':
+                  suites[event['suite']['id']] = event['suite'].get('path') or ''
+              elif kind == 'testStart':
+                  test = event['test']
+                  names[test['id']] = test.get('name', '')
+                  files[test['id']] = suites.get(test.get('suiteID'), '')
+              elif kind == 'error':
+                  errors.setdefault(event['testID'], event.get('error', ''))
+              elif kind == 'print' and 'testID' in event:
+                  # Les tests de widget écrivent l'exception réelle ici ;
+                  # l'événement « error » ne dit que « See exception logs ».
+                  prints.setdefault(event['testID'], []).append(event.get('message', ''))
+              elif kind == 'testDone' and event.get('result') != 'success' and not event.get('hidden'):
+                  failed.append(event['testID'])
+          for test_id in failed:
+              logs = '\n'.join(prints.get(test_id, []))
+              keep = [l for l in logs.splitlines() if l.strip() and not set(l.strip()) <= set('═╡╞')]
+              message = str(errors.get(test_id, 'échec'))[:600] + '\n' + '\n'.join(keep[:40])
+              message = message[:3500]
+              message = message.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+              title = (names.get(test_id, '') or 'test')[:200].replace(',', ' ').replace('::', ' ')
+              path = files.get(test_id, '').split('/test/', 1)[-1]
+              print(f"::error file=test/{path},title={title}::{message}")
+          PY

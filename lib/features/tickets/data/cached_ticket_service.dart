@@ -6,7 +6,10 @@ import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/tickets/data/ticket_codec.dart';
+import 'package:tonde/features/tickets/data/visit_history_repository.dart';
+import 'package:tonde/features/tickets/domain/entities/last_visit.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
+import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/domain/ticket_service.dart';
 
 /// Vrai quand l'échec vient du transport : le serveur n'a pas répondu.
@@ -24,10 +27,15 @@ bool _isTransportFailure(Object error) =>
 
 /// Service de tickets qui survit à la perte du réseau.
 ///
-/// Principe : le réseau est la source de vérité quand il répond, le cache
-/// prend le relais sinon, et une prise de ticket hors ligne est mise en
-/// attente puis rejouée au retour de la connexion. Aucun de ces chemins ne
-/// produit d'écran d'erreur réseau pour une action critique.
+/// Principe : le téléphone garde en permanence une copie complète du ticket
+/// actif — établissement, service, numéro, QR, dernière position connue — et
+/// l'écran s'affiche **depuis cette copie**, sans attendre le réseau
+/// ([cachedActiveTicket]). Le serveur reste l'arbitre des transitions (appel,
+/// absence, clôture) : sa réponse remplace la copie dès qu'elle arrive
+/// ([activeTicket]), mais un champ qu'il omet ne vient jamais effacer une
+/// valeur locale connue. Une prise de ticket hors ligne est mise en attente
+/// puis rejouée au retour de la connexion. Aucun de ces chemins ne produit
+/// d'écran d'erreur réseau pour une action critique.
 final class CachedTicketService implements TicketService {
   CachedTicketService({
     required TicketService remote,
@@ -38,6 +46,16 @@ final class CachedTicketService implements TicketService {
        _isOnline = isOnline;
 
   static const String activeKey = 'ticket.active';
+
+  /// Dernier établissement / agence / service utilisé — voir [LastVisit].
+  ///
+  /// Contrairement à l'avis de clôture, il n'expire pas et survit à la
+  /// clôture du ticket : c'est justement après qu'il sert.
+  static const String lastVisitKey = 'ticket.last_visit';
+
+  /// Lit le dernier passage enregistré, sans réseau.
+  static Future<LastVisit?> readLastVisit(LocalCache cache) async =>
+      LastVisit.fromJson(await cache.read(lastVisitKey));
   static const String pendingKey = 'ticket.pending';
 
   /// Ticket dont l'activité vient de se terminer côté serveur.
@@ -51,12 +69,26 @@ final class CachedTicketService implements TicketService {
   final LocalCache _cache;
   final bool Function() _isOnline;
 
+  /// Ticket actif tel qu'enregistré sur le téléphone, sans réseau.
+  ///
+  /// C'est la lecture du premier affichage : quelques millisecondes de disque,
+  /// jamais d'attente réseau. [activeTicket] se charge ensuite de confirmer.
+  Future<Ticket?> cachedActiveTicket() => _readActive();
+
+  /// Enregistre localement l'état reçu en direct (position, ETA, guichet…).
+  ///
+  /// Sans appel réseau : le flux temps réel vient déjà du serveur. Le but est
+  /// que la réouverture de l'application, même hors ligne, montre la dernière
+  /// position connue et non celle du moment de la prise de ticket.
+  Future<void> rememberLocally(Ticket ticket) => _writeActive(ticket);
+
   @override
   Future<Ticket?> activeTicket() async {
     if (_isOnline()) {
       try {
-        final ticket = await _remote.activeTicket();
-        if (ticket != null) {
+        final remote = await _remote.activeTicket();
+        if (remote != null) {
+          final ticket = _withLocalDetails(remote, await _readActive());
           await _writeActive(ticket);
           return ticket;
         }
@@ -77,6 +109,9 @@ final class CachedTicketService implements TicketService {
             'ticket': ticketToJson(cached),
             'closed_at': DateTime.now().toUtc().toIso8601String(),
           });
+          // Et il entre dans « Mes passages », sur le téléphone, tout de
+          // suite : le journal ne dépend pas d'un aller-retour serveur.
+          await VisitHistoryRepository.record(_cache, cached);
         }
         await _cache.write(activeKey, null);
         return null;
@@ -95,11 +130,15 @@ final class CachedTicketService implements TicketService {
   }) async {
     if (_isOnline()) {
       try {
-        final ticket = await _remote.createTicket(
+        final created = await _remote.createTicket(
           organization: organization,
           agency: agency,
           service: service,
         );
+        // Le client vient de choisir l'établissement, l'agence et le service :
+        // ces noms sont déjà sur le téléphone. Ils comblent tout champ que la
+        // réponse du serveur n'aurait pas renseigné.
+        final ticket = _withChoice(created, organization, agency, service);
         await _writeActive(ticket);
         return ticket;
       } on TicketAlreadyActiveException {
@@ -141,6 +180,26 @@ final class CachedTicketService implements TicketService {
       'service': agencyServiceToJson(service),
     });
     return pending;
+  }
+
+  @override
+  Future<Ticket> claimPaperTicket(String qrToken) async {
+    if (!_isOnline()) {
+      // Le serveur seul décide qu'un papier change de main : pas de
+      // rattachement « en attente », qui pourrait être refusé plus tard.
+      throw const NetworkException();
+    }
+    final existing = await _readActive();
+    if (existing != null && existing.pendingSync) {
+      // Un ticket pris hors ligne attend sa synchronisation : le serveur ne
+      // le connaît pas encore, il accepterait le papier et laisserait deux
+      // tickets au client.
+      throw TicketAlreadyActiveException(existing);
+    }
+    final claimed = await _remote.claimPaperTicket(qrToken);
+    final ticket = claimed.copyWith(issuedOnPaper: true);
+    await _writeActive(ticket);
+    return ticket;
   }
 
   /// Rejoue la prise de ticket mise en attente.
@@ -256,6 +315,16 @@ final class CachedTicketService implements TicketService {
         // Le serveur reconciliera à la prochaine ouverture de session.
       }
     }
+    final cancelled = await _readActive();
+    if (cancelled != null && !cancelled.pendingSync) {
+      await VisitHistoryRepository.record(
+        _cache,
+        cancelled.copyWith(
+          status: TicketStatus.cancelled,
+          doneAt: DateTime.now(),
+        ),
+      );
+    }
     await _cache.write(activeKey, null);
     await _cache.write(pendingKey, null);
     await _cache.write(lastClosedKey, null);
@@ -301,6 +370,61 @@ final class CachedTicketService implements TicketService {
   Future<Ticket?> _readActive() async =>
       ticketFromJson(await _cache.read(activeKey));
 
+  /// Complète la réponse du serveur avec ce que le téléphone sait déjà.
+  ///
+  /// Le serveur fait foi sur ce qu'il envoie (statut, position, QR…), mais un
+  /// champ vide dans sa réponse n'efface pas une valeur locale : le nom de
+  /// l'établissement ou du service, l'heure de prise, le guichet connu. Seul
+  /// le même ticket est fusionné — un ticket différent (pris depuis un autre
+  /// appareil) remplace la copie locale tel quel.
+  static Ticket _withLocalDetails(Ticket remote, Ticket? local) {
+    if (local == null ||
+        local.number != remote.number ||
+        (local.id != null && remote.id != null && local.id != remote.id)) {
+      return remote;
+    }
+    return remote.copyWith(
+      organizationName: remote.organizationName.isEmpty
+          ? local.organizationName
+          : null,
+      agencyName: remote.agencyName.isEmpty ? local.agencyName : null,
+      serviceId: remote.serviceId ?? local.serviceId,
+      serviceName: remote.serviceName ?? local.serviceName,
+      issuedAt: remote.issuedAt ?? local.issuedAt,
+      qrToken: remote.qrToken ?? local.qrToken,
+      counterLabel: remote.counterLabel ?? local.counterLabel,
+      totalInQueue: remote.totalInQueue ?? local.totalInQueue,
+      calledAt: remote.calledAt ?? local.calledAt,
+      servedAt: remote.servedAt ?? local.servedAt,
+      doneAt: remote.doneAt ?? local.doneAt,
+      // Droit de reprise reçu en direct (`ticket_absent`) : un serveur qui ne
+      // le renvoie pas encore ne doit pas l'effacer tant que l'absence dure.
+      recoveryAllowed:
+          remote.recoveryAllowed ??
+          (remote.status == local.status ? local.recoveryAllowed : null),
+      missedLimit: remote.missedLimit > 0 ? null : local.missedLimit,
+    );
+  }
+
+  /// Complète un ticket fraîchement créé avec le choix fait sur le téléphone.
+  static Ticket _withChoice(
+    Ticket created,
+    Organization organization,
+    Agency agency,
+    AgencyService service,
+  ) {
+    return created.copyWith(
+      organizationName: created.organizationName.isEmpty
+          ? organization.name
+          : null,
+      agencyName: created.agencyName.isEmpty ? agency.name : null,
+      serviceId: created.serviceId ?? service.id,
+      serviceName:
+          created.serviceName ?? (service.name.isEmpty ? null : service.name),
+      issuedAt: created.issuedAt ?? DateTime.now(),
+    );
+  }
+
   /// Écrit le ticket courant, et efface l'avis de clôture.
   ///
   /// Un ticket vivant rend caduc le message « votre ticket n'est plus actif » :
@@ -310,7 +434,32 @@ final class CachedTicketService implements TicketService {
   Future<void> _writeActive(Ticket? ticket) async {
     if (ticket != null) {
       await _cache.write(lastClosedKey, null);
+      await _rememberVisit(ticket);
     }
     await _cache.write(activeKey, ticket == null ? null : ticketToJson(ticket));
+  }
+
+  /// Retient l'établissement, l'agence et le service du ticket.
+  ///
+  /// Un ticket sans identifiants (cache très ancien) ne remplace pas un
+  /// passage connu.
+  Future<void> _rememberVisit(Ticket ticket) async {
+    if (ticket.organizationId.isEmpty ||
+        ticket.agencyId.isEmpty ||
+        ticket.agencyName.isEmpty) {
+      return;
+    }
+    final visit = LastVisit(
+      organizationId: ticket.organizationId,
+      organizationName: ticket.organizationName,
+      agencyId: ticket.agencyId,
+      agencyName: ticket.agencyName,
+      serviceId: ticket.serviceId,
+      serviceName: ticket.serviceName,
+    );
+    if (await readLastVisit(_cache) == visit) {
+      return;
+    }
+    await _cache.write(lastVisitKey, visit.toJson());
   }
 }

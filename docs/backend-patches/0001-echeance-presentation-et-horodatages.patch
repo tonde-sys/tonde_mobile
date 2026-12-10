@@ -1,0 +1,368 @@
+From bd7e2c544fb51d8ee2fc054cfa53e33b5f7c14d4 Mon Sep 17 00:00:00 2001
+From: vizane156 <327881167+vizane156@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 10:58:00 +0000
+Subject: [PATCH] feat(mobile): echeance de presentation et horodatages pour le
+ bilan de passage
+
+- TicketResponse.present_before : derniere annonce + ABSENT_TIMEOUT_SECONDS
+  (ticket CALLED seulement), ancre sur grace_expires_at comme le scheduler.
+- Snapshot WebSocket de (re)connexion : present_before, created_at,
+  called_at, served_at, done_at (UTC explicite). Un mobile redemarre
+  pendant l'appel retrouve son compte a rebours.
+- ticket_done publie les horodatages : le mobile resume l'attente et le
+  temps au guichet sans requete supplementaire.
+- Scan public : present_before.
+- rebuild_deadlines reprogramme depuis la derniere annonce (un client
+  relance gardait un delai raccourci apres une perte de Redis).
+- tests/test_mobile_ux_contract.py (7 tests).
+---
+ app/schemas/ticket.py            |   7 ++
+ app/services/public_service.py   |   3 +
+ app/services/ticket_service.py   |  66 ++++++++++-
+ tests/test_mobile_ux_contract.py | 191 +++++++++++++++++++++++++++++++
+ 4 files changed, 262 insertions(+), 5 deletions(-)
+ create mode 100644 tests/test_mobile_ux_contract.py
+
+diff --git a/app/schemas/ticket.py b/app/schemas/ticket.py
+index fd66f8a..c5ecc93 100644
+--- a/app/schemas/ticket.py
++++ b/app/schemas/ticket.py
+@@ -99,6 +99,13 @@ class TicketResponse(BaseModel):
+     recovery_expires_at: Optional[datetime] = None
+     missed_count: int = 0
+ 
++    # ── Échéance de présentation (ticket APPELÉ) ──────────────
++    # `dernière annonce + ABSENT_TIMEOUT_SECONDS` : passé cette heure, le
++    # ticket bascule ABSENT. Le mobile en tire son compte à rebours d'appel,
++    # y compris après un redémarrage où `your_turn` n'est pas rejoué. Valeur
++    # serveur, affichée telle quelle ; None hors de l'état CALLED.
++    present_before: Optional[datetime] = None
++
+     # ── File dégradée (spécification §7.2) ───────────────────
+     # Vrai quand le ticket existe en base mais n'a pas pu être inséré dans la
+     # file Redis : `position` vaut alors 0 (« hors file ») et le scheduler le
+diff --git a/app/services/public_service.py b/app/services/public_service.py
+index 2046e3d..308bc7f 100644
+--- a/app/services/public_service.py
++++ b/app/services/public_service.py
+@@ -83,6 +83,9 @@ class PublicQueueService:
+             "branch_name": branch_name,
+             "counter_name": ticket.counter_name,
+             "created_at": ticket.created_at,
++            # Échéance de présentation si le ticket est appelé : un proche qui
++            # suit un ticket scanné voit combien de temps il reste.
++            "present_before": view.present_before,
+         }
+ 
+         if self._is_staff_of(viewer, ticket.org_id):
+diff --git a/app/services/ticket_service.py b/app/services/ticket_service.py
+index c9198d0..43294a0 100644
+--- a/app/services/ticket_service.py
++++ b/app/services/ticket_service.py
+@@ -140,6 +140,11 @@ def as_utc(value: datetime) -> datetime:
+     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+ 
+ 
++def _iso(value: datetime | None) -> str | None:
++    """Date ISO 8601 explicitement en UTC (avec décalage), ou None."""
++    return as_utc(value).isoformat() if value is not None else None
++
++
+ def to_epoch_ms(value: datetime) -> int:
+     """Convertit une date en millisecondes depuis l'epoch (base du score Redis)."""
+     return int(as_utc(value).timestamp() * 1000)
+@@ -857,6 +862,16 @@ class TicketService:
+             "eta_version": response.eta_version,
+             "current_called_number": await self._current_called_number(ticket.service_id, ticket.org_id) or "",
+             "counter_name": ticket.counter_name,
++            # Échéance de présentation (CALLED seulement) et horodatages du
++            # cycle de vie : le snapshot est envoyé à chaque (re)connexion, et
++            # c'est le seul message qu'un mobile redémarré reçoit. Sans eux, il
++            # perdait le compte à rebours d'appel et ne pouvait pas résumer
++            # l'attente après le passage.
++            "present_before": _iso(response.present_before),
++            "created_at": _iso(response.created_at),
++            "called_at": _iso(response.called_at),
++            "served_at": _iso(response.served_at),
++            "done_at": _iso(response.done_at),
+         }
+ 
+     async def get_history(
+@@ -1682,6 +1697,12 @@ class TicketService:
+             "ticket_id": ticket.id,
+             "ticket_number": ticket.number,
+             "agency_id": ticket.agency_id,
++            # Bilan affiché par le mobile (« 23 min d'attente, 6 min au
++            # guichet ») sans requête supplémentaire après la clôture.
++            "created_at": _iso(ticket.created_at),
++            "called_at": _iso(ticket.called_at),
++            "served_at": _iso(ticket.served_at),
++            "done_at": _iso(ticket.done_at),
+         })
+         await self._publish_queue_snapshot(ticket.org_id, ticket.agency_id, ticket.service_id)
+         return {"success": True, "ticket_id": ticket.id}
+@@ -2487,15 +2508,22 @@ class TicketService:
+             Nombre de tickets dont l'échéance a été reprogrammée.
+         """
+         result = await self.db.execute(
+-            select(Ticket.id, Ticket.org_id, Ticket.called_at).where(
++            select(Ticket).where(
+                 Ticket.status == TicketStatus.CALLED, Ticket.called_at.isnot(None)
+             )
+         )
+         count = 0
+-        for tid, org_id, called_at in result.all():
+-            base = as_utc(called_at).timestamp()
+-            await set_deadline(DEADLINE_WARNING, org_id, tid, base + settings.ABSENT_WARNING_SECONDS)
+-            await set_deadline(DEADLINE_ABSENT, org_id, tid, base + settings.ABSENT_TIMEOUT_SECONDS)
++        for ticket in result.scalars().all():
++            # Même ancre que l'échéance exposée au mobile : la DERNIÈRE annonce
++            # (relance comprise), pas le premier appel. Reprogrammer depuis
++            # `called_at` raccourcissait le délai d'un client relancé.
++            deadline = self.presentation_deadline(ticket)
++            if deadline is None:
++                continue
++            absent_ts = deadline.timestamp()
++            base = absent_ts - settings.ABSENT_TIMEOUT_SECONDS
++            await set_deadline(DEADLINE_WARNING, ticket.org_id, ticket.id, base + settings.ABSENT_WARNING_SECONDS)
++            await set_deadline(DEADLINE_ABSENT, ticket.org_id, ticket.id, absent_ts)
+             count += 1
+         return count
+ 
+@@ -3172,8 +3200,36 @@ class TicketService:
+             recovery_expires_at=ticket.recovery_expires_at,
+             missed_count=ticket.missed_count or 0,
+             queue_sequence=ticket.queue_sequence,
++            present_before=TicketService.presentation_deadline(ticket),
+         )
+ 
++    @staticmethod
++    def presentation_deadline(ticket: Ticket) -> datetime | None:
++        """
++        Heure limite de présentation au guichet d'un ticket APPELÉ.
++
++        Le compte à rebours repart à chaque annonce : à l'appel (`called_at`)
++        puis à chaque relance. La dernière annonce se lit dans
++        `grace_expires_at`, que l'appel ET la relance posent à
++        `annonce + GRACE_PERIOD_SECONDS` — c'est donc la même ancre que
++        `_schedule_absent_deadlines`, sans dépendre de Redis.
++
++        Exposée pour que le mobile affiche le compte à rebours même après un
++        redémarrage (le message `your_turn`, lui, n'est pas rejoué). None hors
++        de l'état CALLED : il n'y a alors aucune échéance à tenir.
++        """
++        if ticket.status != TicketStatus.CALLED:
++            return None
++        if ticket.grace_expires_at is not None:
++            anchor = as_utc(ticket.grace_expires_at) - timedelta(
++                seconds=settings.GRACE_PERIOD_SECONDS
++            )
++        elif ticket.called_at is not None:
++            anchor = as_utc(ticket.called_at)
++        else:
++            return None
++        return anchor + timedelta(seconds=settings.ABSENT_TIMEOUT_SECONDS)
++
+     async def _current_called_number(self, service_id: str, org_id: str | None = None) -> str | None:
+         """Dernier numéro appelé dans un service (affiché dans la salle d'attente)."""
+         query = select(Ticket.number).where(
+diff --git a/tests/test_mobile_ux_contract.py b/tests/test_mobile_ux_contract.py
+new file mode 100644
+index 0000000..0ad4226
+--- /dev/null
++++ b/tests/test_mobile_ux_contract.py
+@@ -0,0 +1,191 @@
++"""
++Contrat du mobile — programme UX (échéance d'appel, bilan de passage).
++
++Deux manques empêchaient le mobile d'être honnête :
++
++  1. Après un redémarrage pendant l'appel, le mobile ne recevait que le
++     snapshot de connexion — sans l'échéance de présentation. L'écran « C'est
++     votre tour » s'affichait sans compte à rebours. D'où `present_before`
++     (ticket, snapshot WebSocket, scan public).
++  2. Après le passage, le mobile ne connaissait ni l'heure d'appel ni celle de
++     fin : résumer l'attente aurait été inventer. Les horodatages existaient
++     dans `TicketResponse` ; ils voyagent désormais aussi dans le snapshot et
++     dans `ticket_done`.
++"""
++from datetime import datetime, timedelta, timezone
++
++import pytest
++from sqlalchemy import select
++
++from app.core.config import settings
++from app.models.ticket import Ticket, TicketStatus
++from app.services.ticket_service import TicketService, as_utc
++from tests.http_helpers import (  # noqa: F401  (fixtures importées par nom)
++    api, auth, make_user, make_world, real_redis,
++)
++
++
++def _parse(value: str) -> datetime:
++    return as_utc(datetime.fromisoformat(value.replace("Z", "+00:00")))
++
++
++async def _take_and_call(api, world):
++    org, branch, service, counter, agent, client = world
++    created = await api.post(
++        "/api/v1/tickets",
++        json={"agency_id": branch.id, "service_id": service.id},
++        headers=auth(client),
++    )
++    assert created.status_code == 200, created.text
++    called = await api.post("/api/v1/tickets/counter/call-next", headers=auth(agent), json={
++        "agency_id": branch.id, "service_id": service.id, "counter_id": counter.id,
++    })
++    assert called.status_code == 200, called.text
++    return created.json()["id"]
++
++
++@pytest.mark.asyncio
++async def test_un_ticket_appele_porte_son_echeance_de_presentation(api, db_session):
++    world = await make_world(db_session)
++    client = world[5]
++    ticket_id = await _take_and_call(api, world)
++
++    active = (await api.get("/api/v1/tickets/active", headers=auth(client))).json()["data"]
++
++    assert active["status"] == "called"
++    called_at = _parse(active["called_at"])
++    present_before = _parse(active["present_before"])
++    assert present_before - called_at == timedelta(seconds=settings.ABSENT_TIMEOUT_SECONDS)
++
++    # Le scan public dit la même chose : un proche voit le même délai.
++    qr = (await api.get(f"/api/v1/tickets/qr/{active['qr_token']}")).json()
++    assert _parse(str(qr["present_before"])) == present_before
++    assert ticket_id == active["id"]
++
++
++@pytest.mark.asyncio
++async def test_le_snapshot_de_reconnexion_transporte_l_echeance(api, db_session):
++    """C'est le seul message qu'un mobile redémarré reçoit pendant l'appel."""
++    world = await make_world(db_session)
++    client = world[5]
++    ticket_id = await _take_and_call(api, world)
++
++    snapshot = await TicketService(db_session).get_ws_snapshot(ticket_id, client.id)
++
++    assert snapshot["status"] == "called"
++    assert snapshot["present_before"] is not None
++    assert _parse(snapshot["present_before"]) - _parse(snapshot["called_at"]) == timedelta(
++        seconds=settings.ABSENT_TIMEOUT_SECONDS
++    )
++    # Dates explicitement en UTC : un mobile en UTC+2 ne doit pas décaler
++    # l'échéance de deux heures.
++    assert snapshot["present_before"].endswith("+00:00")
++
++
++@pytest.mark.asyncio
++async def test_une_relance_repousse_l_echeance(db_session):
++    """L'échéance suit la DERNIÈRE annonce, comme le scheduler."""
++    now = datetime.now(timezone.utc)
++    ticket = Ticket(
++        status=TicketStatus.CALLED,
++        called_at=now - timedelta(seconds=150),
++        # Relance il y a 10 s : la grâce a été reposée à « relance + grâce ».
++        grace_expires_at=now - timedelta(seconds=10) + timedelta(seconds=settings.GRACE_PERIOD_SECONDS),
++    )
++
++    deadline = TicketService.presentation_deadline(ticket)
++
++    assert deadline == now - timedelta(seconds=10) + timedelta(seconds=settings.ABSENT_TIMEOUT_SECONDS)
++
++
++@pytest.mark.asyncio
++async def test_pas_d_echeance_hors_de_l_appel(db_session):
++    now = datetime.now(timezone.utc)
++    for status in (TicketStatus.WAITING, TicketStatus.SERVING, TicketStatus.DONE, TicketStatus.ABSENT):
++        ticket = Ticket(status=status, called_at=now, grace_expires_at=now)
++        assert TicketService.presentation_deadline(ticket) is None, status
++    # Ticket appelé avant la migration 011 (sans grâce persistée) : repli sur l'appel.
++    legacy = Ticket(status=TicketStatus.CALLED, called_at=now, grace_expires_at=None)
++    assert TicketService.presentation_deadline(legacy) == now + timedelta(
++        seconds=settings.ABSENT_TIMEOUT_SECONDS
++    )
++
++
++@pytest.mark.asyncio
++async def test_apres_le_passage_les_horodatages_permettent_un_bilan(api, db_session):
++    world = await make_world(db_session)
++    agent, client = world[4], world[5]
++    ticket_id = await _take_and_call(api, world)
++    assert (await api.post(f"/api/v1/tickets/{ticket_id}/serving", headers=auth(agent))).status_code == 200
++    assert (await api.post(f"/api/v1/tickets/{ticket_id}/done", headers=auth(agent))).status_code == 200
++
++    detail = (await api.get(f"/api/v1/tickets/{ticket_id}", headers=auth(client))).json()
++    created_at = _parse(detail["created_at"])
++    called_at = _parse(detail["called_at"])
++    served_at = _parse(detail["served_at"])
++    done_at = _parse(detail["done_at"])
++    assert created_at <= called_at <= served_at <= done_at
++    assert detail["present_before"] is None, "l'appel est terminé : plus d'échéance"
++
++    snapshot = await TicketService(db_session).get_ws_snapshot(ticket_id, client.id)
++    assert snapshot["status"] == "done"
++    assert _parse(snapshot["done_at"]) == done_at
++    assert _parse(snapshot["called_at"]) == called_at
++
++
++@pytest.mark.asyncio
++async def test_ticket_done_publie_les_horodatages(api, db_session, monkeypatch):
++    from app.services import ticket_service as module
++
++    published: list[dict] = []
++    original = module.publish_event
++
++    async def capture(org_id, event):
++        published.append(event)
++        return await original(org_id, event)
++
++    monkeypatch.setattr(module, "publish_event", capture)
++    world = await make_world(db_session)
++    agent = world[4]
++    ticket_id = await _take_and_call(api, world)
++    await api.post(f"/api/v1/tickets/{ticket_id}/serving", headers=auth(agent))
++    await api.post(f"/api/v1/tickets/{ticket_id}/done", headers=auth(agent))
++
++    done = [e for e in published if e.get("type") == "ticket_done"]
++    assert len(done) == 1
++    event = done[0]
++    assert event["ticket_id"] == ticket_id
++    for key in ("created_at", "called_at", "served_at", "done_at"):
++        assert event[key] is not None and event[key].endswith("+00:00"), key
++
++
++@pytest.mark.asyncio
++async def test_reprogrammation_depuis_la_derniere_annonce(api, db_session, monkeypatch):
++    """Après une perte de Redis, un client relancé garde son délai complet."""
++    from app.services import ticket_service as module
++
++    world = await make_world(db_session)
++    ticket_id = await _take_and_call(api, world)
++    ticket = (await db_session.execute(select(Ticket).where(Ticket.id == ticket_id))).scalar_one()
++    await db_session.refresh(ticket)
++    # Simule une relance survenue 60 s après l'appel.
++    relance = as_utc(ticket.called_at) + timedelta(seconds=60)
++    ticket.grace_expires_at = relance + timedelta(seconds=settings.GRACE_PERIOD_SECONDS)
++    await db_session.commit()
++
++    scheduled: dict[str, float] = {}
++
++    async def fake_set_deadline(kind, org_id, tid, when_ts):
++        if tid == ticket_id:
++            scheduled[kind] = when_ts
++
++    monkeypatch.setattr(module, "set_deadline", fake_set_deadline)
++    count = await TicketService(db_session).rebuild_deadlines()
++
++    assert count >= 1
++    assert scheduled[module.DEADLINE_ABSENT] == pytest.approx(
++        (relance + timedelta(seconds=settings.ABSENT_TIMEOUT_SECONDS)).timestamp()
++    )
++    assert scheduled[module.DEADLINE_WARNING] == pytest.approx(
++        (relance + timedelta(seconds=settings.ABSENT_WARNING_SECONDS)).timestamp()
++    )
+-- 
+2.39.5
+

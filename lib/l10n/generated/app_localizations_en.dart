@@ -169,14 +169,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagline => 'Your time matters';
 
   @override
-  String get heroTitle => 'Manage your queue easily';
+  String get heroTitle => 'Take a ticket, follow your turn';
 
   @override
   String get heroBody =>
-      'Take a ticket, track your position in real time and save time.';
+      'No more standing in line: your phone tells you when your turn is near.';
 
   @override
   String get heroCta => 'Take a ticket';
+
+  @override
+  String get homeQuickReturnTitle => 'Same as last time';
 
   @override
   String get peopleAhead => 'people ahead of you';
@@ -644,7 +647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingBody3 =>
-      'Sync your printed ticket to your phone and wait anywhere without losing your place.';
+      'Scan its QR code to see your position and estimated wait on your phone, wherever you are.';
 
   @override
   String get ticketServedNote =>
@@ -1248,6 +1251,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String passEtaClock(String time) {
+    return 'Expected around $time';
+  }
+
+  @override
+  String get passQrEnlarge => 'Enlarge QR code';
+
+  @override
   String get passProgressTitle => 'Your progress';
 
   @override
@@ -1258,4 +1269,219 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passOffline => 'Offline';
+
+  @override
+  String get scanTitle => 'Scan a paper ticket';
+
+  @override
+  String get scanHint => 'Fit the ticket\'s QR code inside the frame';
+
+  @override
+  String get scanTorch => 'Torch';
+
+  @override
+  String get scanNotTonde => 'This QR code is not a TONDE ticket.';
+
+  @override
+  String get scanPermissionTitle => 'Camera access denied';
+
+  @override
+  String get scanPermissionBody =>
+      'Allow camera access in your phone settings to scan your ticket.';
+
+  @override
+  String get scanUnavailable => 'The camera is not available on this device.';
+
+  @override
+  String get scannedTitle => 'Paper ticket';
+
+  @override
+  String get scannedReadOnly =>
+      'Read-only: this ticket is not linked to your account, so you won\'t get alerts. Pull down to refresh.';
+
+  @override
+  String get scannedNotFoundTitle => 'Ticket not found';
+
+  @override
+  String get scannedNotFoundBody =>
+      'This ticket doesn\'t exist or is more than 24 hours old.';
+
+  @override
+  String get scanAgain => 'Scan another ticket';
+
+  @override
+  String get homeScanAction => 'I have a paper ticket';
+
+  @override
+  String closureWaited(int minutes) {
+    return '$minutes min wait';
+  }
+
+  @override
+  String closureAtCounter(int minutes) {
+    return '$minutes min at the counter';
+  }
+
+  @override
+  String get historyTitle => 'My visits';
+
+  @override
+  String historyAverageWait(int minutes) {
+    return 'Average wait: $minutes min';
+  }
+
+  @override
+  String get historyServed => 'Served';
+
+  @override
+  String get historyCancelled => 'Cancelled';
+
+  @override
+  String absentTimeLeft(String remaining) {
+    return '$remaining left to get back in line';
+  }
+
+  @override
+  String get absentLastChance =>
+      'Last chance: missing your turn again will cancel your ticket.';
+
+  @override
+  String get absentRecoveryRefused =>
+      'Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.';
+
+  @override
+  String get forgotPasswordLink => 'Forgot password?';
+
+  @override
+  String get forgotPasswordTitle => 'Forgot password';
+
+  @override
+  String get forgotPasswordIntro =>
+      'Enter your account\'s email address. We\'ll send you a link to choose a new password.';
+
+  @override
+  String get forgotPasswordSend => 'Send the link';
+
+  @override
+  String get forgotPasswordHaveLink => 'I have the link';
+
+  @override
+  String get forgotPasswordSentTitle => 'Check your email';
+
+  @override
+  String forgotPasswordSentBody(String email) {
+    return 'If an account exists for $email, a link has just been sent there. It is valid for 30 minutes. Check your spam folder, then copy the link and paste it here.';
+  }
+
+  @override
+  String get forgotPasswordResend => 'Resend or use another address';
+
+  @override
+  String get backToLogin => 'Back to sign in';
+
+  @override
+  String get resetPasswordTitle => 'New password';
+
+  @override
+  String get resetPasswordIntro =>
+      'Paste the link you received by email, then choose your new password.';
+
+  @override
+  String get resetPasswordIntroFromLink => 'Choose your new password.';
+
+  @override
+  String get resetLinkDetected => 'Reset link recognised';
+
+  @override
+  String get resetTokenLabel => 'Link received by email';
+
+  @override
+  String get resetPasteLink => 'Paste the link';
+
+  @override
+  String get resetTokenInvalidFormat =>
+      'This isn\'t a Tonde reset link. Copy the whole link from the email.';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get newPasswordHelper => 'At least 8 characters.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get passwordsDoNotMatch => 'The two passwords don\'t match.';
+
+  @override
+  String get passwordTooLong => 'Password too long: 72 bytes at most.';
+
+  @override
+  String get resetTokenExpired =>
+      'This link has expired or was already used. Request a new one: it stays valid for 30 minutes.';
+
+  @override
+  String get resetPasswordNotSet =>
+      'This account signs in without a password (SMS code). Use your phone number to sign in.';
+
+  @override
+  String get resetRequestNewLink => 'Request a new link';
+
+  @override
+  String get resetPasswordSubmit => 'Save password';
+
+  @override
+  String get passwordResetDone =>
+      'Password changed. Sign in with the new one; your other devices have been signed out.';
+
+  @override
+  String get agencyMessageTitle => 'Message from the branch';
+
+  @override
+  String agencyMessageFrom(String agency) {
+    return 'Message · $agency';
+  }
+
+  @override
+  String get paperTicketNote =>
+      'Paper ticket added to your account. Keep the paper: the counter may ask for it.';
+
+  @override
+  String get scannedPaperNotClaimable =>
+      'Paper ticket already linked to an account, or closed. Read-only: you won\'t get alerts for this ticket.';
+
+  @override
+  String scannedIsYours(String number) {
+    return 'This is your ticket $number: it is already tracked in the app.';
+  }
+
+  @override
+  String get claimOpenMyTicket => 'Open my ticket';
+
+  @override
+  String get claimDone => 'Ticket added: you\'ll be alerted when called.';
+
+  @override
+  String get claimBody =>
+      'This paper ticket isn\'t linked to any account. Add it to follow your place and be alerted when called, even away from the counter.';
+
+  @override
+  String get claimButton => 'Add to my account';
+
+  @override
+  String claimAlreadyActive(String number) {
+    return 'You\'re already following ticket $number. Cancel it first to add this one.';
+  }
+
+  @override
+  String get claimNotClaimable =>
+      'This ticket can no longer be added: it is already linked to an account or no longer active.';
+
+  @override
+  String get claimOffline =>
+      'No connection. Adding to your account needs the internet; try again once connected.';
+
+  @override
+  String get claimFailed => 'Adding failed. Try again in a moment.';
 }

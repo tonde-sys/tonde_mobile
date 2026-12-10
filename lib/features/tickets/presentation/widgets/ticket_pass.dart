@@ -3,11 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
+import 'package:tonde/features/tickets/presentation/cancel_ticket_dialog.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
+import 'package:tonde/features/tickets/presentation/widgets/absent_recovery_notice.dart';
+import 'package:tonde/features/tickets/presentation/widgets/agency_message_banner.dart';
+import 'package:tonde/features/tickets/presentation/widgets/qr_fullscreen.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
 import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
@@ -15,17 +21,44 @@ import 'package:tonde/features/tracking/presentation/widgets/eta_countdown.dart'
 import 'package:tonde/features/tracking/presentation/widgets/queue_status_badge.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
-/// Pass numérique du ticket : en-tête TONDE, numéro détachable, établissement,
-/// QR signé par le serveur et progression en direct.
+/// Contexte d'affichage du pass.
 ///
-/// Toutes les valeurs viennent du ticket et du flux `queueTrackingProvider` :
-/// position, personnes devant, ETA datée par le serveur, guichet et QR. Aucune
-/// valeur n'est inventée localement — une estimation absente reste « Estimation
-/// en cours », et un QR non synchronisé reste un état d'attente.
+/// Le pass EST le détail du ticket : il montre partout les mêmes informations
+/// (numéro appelé, guichets en pause, heure de mise à jour, glisser pour
+/// rafraîchir). Seuls l'en-tête et la sortie changent selon l'endroit, et
+/// aucune variante ne propose un bouton vers un écran identique.
+enum TicketPassVariant {
+  /// Juste après la prise de ticket : en-tête de marque TONDE, et « Retour à
+  /// l'accueil » comme sortie (l'écran n'a pas de barre d'application).
+  issued,
+
+  /// Onglet Tickets : en-tête de marque, sans bouton de sortie (la barre de
+  /// navigation est déjà là).
+  tab,
+
+  /// Écran de détail ouvert depuis l'accueil ou une notification : flèche de
+  /// retour à la place de la marque.
+  details,
+}
+
+/// Pass numérique du ticket : en-tête, numéro détachable, établissement, QR
+/// signé par le serveur et progression en direct.
+///
+/// **Local d'abord.** Le pass s'affiche immédiatement avec le ticket tel qu'il
+/// est enregistré sur le téléphone — établissement, service, numéro, QR,
+/// dernière position connue — puis se met à jour quand le flux
+/// `queueTrackingProvider` parle. Aucune valeur n'est inventée : une estimation
+/// absente reste « Estimation en cours », et un QR non synchronisé reste un
+/// état d'attente.
 class TicketPass extends ConsumerStatefulWidget {
-  const TicketPass({super.key, required this.ticket});
+  const TicketPass({
+    super.key,
+    required this.ticket,
+    this.variant = TicketPassVariant.issued,
+  });
 
   final Ticket ticket;
+  final TicketPassVariant variant;
 
   @override
   ConsumerState<TicketPass> createState() => _TicketPassState();
@@ -68,27 +101,12 @@ class _TicketPassState extends ConsumerState<TicketPass> {
   /// redevient vide, prêt pour un nouveau ticket.
   Future<void> _cancel() async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.detailsCancelTitle(_ticket.number)),
-        content: Text(l10n.detailsCancelBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.detailsCancelKeep),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
-            child: Text(l10n.detailsCancelConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await confirmCancelTicket(
+      context,
+      number: _ticket.number,
+      ahead: _ticket.position > 0 ? _ticket.position - 1 : null,
     );
-    if (confirmed != true || !mounted) {
+    if (!confirmed || !mounted) {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -107,27 +125,26 @@ class _TicketPassState extends ConsumerState<TicketPass> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final ticket = _ticket;
 
-    // Fond clair deliberately distinct du blanc de la carte : les encoches de
-    // perforation sont peintes de cette couleur et donnent l'illusion d'un vrai
-    // coupon détachable, sans dépendance supplémentaire.
-    final pageBackground = isDark
-        ? const Color(0xFF0F172A)
-        : const Color(0xFFEFF4FF);
-    final cardColor = isDark ? const Color(0xFF172033) : Colors.white;
-    final ink = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF192B55);
-    final outline = isDark
-        ? const Color(0xFF334155)
-        : const Color(0xFFDCE5F5);
+    // Fond clair volontairement distinct du blanc de la carte : les encoches
+    // de perforation sont peintes de cette couleur et donnent l'illusion d'un
+    // vrai coupon détachable, sans dépendance supplémentaire.
+    final pageBackground = TondeColors.passBackground(theme.brightness);
+    final cardColor = TondeColors.passCard(theme.brightness);
+    final ink = TondeColors.passInk(theme.brightness);
+    final outline = TondeColors.passOutline(theme.brightness);
     final blue = scheme.primary;
-    final deepBlue = Color.lerp(blue, const Color(0xFF0B1E5B), 0.38)!;
+    final deepBlue = TondeColors.passDeepBlue(blue);
 
-    final updateAsync = ref.watch(
-      queueTrackingProvider(QueueTrackingKey(ticket)),
-    );
-    final update = updateAsync.value;
+    final details = widget.variant == TicketPassVariant.details;
+
+    // Un ticket pris hors ligne n'existe pas encore côté serveur : ouvrir son
+    // flux temps réel ne produirait que des erreurs réseau. Le pass s'affiche
+    // alors entièrement depuis le ticket local.
+    final update = ticket.pendingSync
+        ? null
+        : ref.watch(queueTrackingProvider(QueueTrackingKey(ticket))).value;
     final snapshot = update?.snapshot;
 
     // Le flux peut être momentanément indisponible : on retombe sur l'état
@@ -138,7 +155,12 @@ class _TicketPassState extends ConsumerState<TicketPass> {
         ? QueueStatus.done
         : (snapshot?.status ?? queueStatusOf(ticket.status));
     final position = snapshot?.position ?? ticket.position;
-    final minutes = snapshot?.estimatedMinutes ?? ticket.estimatedMinutes;
+    // Le flux fait foi même quand il dit « je ne sais pas » : une estimation
+    // absente du flux n'est pas remplacée par l'ancienne valeur du ticket, qui
+    // serait périmée (et souvent trop optimiste).
+    final minutes = snapshot != null
+        ? snapshot.estimatedMinutes
+        : ticket.estimatedMinutes;
     final ahead = snapshot?.peopleAhead ?? (position > 1 ? position - 1 : 0);
     final total = snapshot?.totalInQueue ?? ticket.totalInQueue ?? 0;
     final counter = snapshot?.counterLabel ?? ticket.counterLabel;
@@ -155,7 +177,31 @@ class _TicketPassState extends ConsumerState<TicketPass> {
           };
 
     final topPadding = MediaQuery.of(context).padding.top;
-    final headerHeight = topPadding + 232.0;
+    // L'en-tête de détail ne porte qu'une flèche de retour : il est plus court
+    // que l'en-tête de marque, et la carte remonte d'autant.
+    final headerHeight = topPadding + (details ? 196.0 : 232.0);
+    final titleTop = topPadding + (details ? 76.0 : 116.0);
+    final cardTop = topPadding + (details ? 128.0 : 166.0);
+    final pauses = !ticket.isClosed
+        ? snapshot?.pausedCounters ?? const <CounterPauseInfo>[]
+        : const <CounterPauseInfo>[];
+    final updatedAt = snapshot != null
+        ? MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(snapshot.updatedAt.toLocal()),
+            alwaysUse24HourFormat: true,
+          )
+        : null;
+    // « Passage prévu vers 11:05 » : seulement en attente, et seulement à
+    // partir d'une estimation du flux (jamais d'une valeur inventée).
+    final clock = snapshot != null && status == QueueStatus.waiting
+        ? EtaCountdown.clockTime(snapshot.etaStart, minutes)
+        : null;
+    final etaClock = clock == null
+        ? null
+        : MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(clock.toLocal()),
+            alwaysUse24HourFormat: true,
+          );
 
     return ColoredBox(
       color: pageBackground,
@@ -179,18 +225,29 @@ class _TicketPassState extends ConsumerState<TicketPass> {
               ),
             ),
           ),
-          Positioned(
-            top: topPadding + 14,
-            left: 20,
-            right: 20,
-            child: _BrandHeader(
-              label: feedLabel,
-              tagline: l10n.tagline,
-              pending: ticket.pendingSync,
+          if (details)
+            Positioned(
+              top: topPadding + 8,
+              left: 8,
+              right: 20,
+              child: _DetailsHeader(
+                label: feedLabel,
+                pending: ticket.pendingSync,
+              ),
+            )
+          else
+            Positioned(
+              top: topPadding + 14,
+              left: 20,
+              right: 20,
+              child: _BrandHeader(
+                label: feedLabel,
+                tagline: l10n.tagline,
+                pending: ticket.pendingSync,
+              ),
             ),
-          ),
           Positioned(
-            top: topPadding + 116,
+            top: titleTop,
             left: 24,
             child: Text(
               l10n.passTitle,
@@ -203,127 +260,321 @@ class _TicketPassState extends ConsumerState<TicketPass> {
             ),
           ),
           Positioned(
-            top: topPadding + 166,
+            top: cardTop,
             left: 0,
             right: 0,
             bottom: 0,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              // Column plutôt que ListView : le pass entier (QR, progression,
-              // actions) reste dans l'arbre, ce qui évite qu'un test ou un
-              // lecteur d'écran ne voie que la moitié supérieure du coupon.
-              child: Column(
-                children: [
-                _PassCard(
-                  ticket: ticket,
-                  status: status,
-                  payload: payload,
-                  pageBackground: pageBackground,
-                  cardColor: cardColor,
-                  ink: ink,
-                  outline: outline,
-                  blue: blue,
-                ),
-                if (ticket.isClosed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      color: cardColor,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          l10n.ticketServedNote,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else ...[
-                  const SizedBox(height: 14),
-                  _ProgressCard(
-                    l10n: l10n,
-                    theme: theme,
+            child: _MaybeRefresh(
+              // Un ticket pas encore confirmé par le serveur n'a rien à relire.
+              enabled: !ticket.pendingSync,
+              onRefresh: _refresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                // Column plutôt que ListView : le pass entier (QR, progression,
+                // actions) reste dans l'arbre, ce qui évite qu'un test ou un
+                // lecteur d'écran ne voie que la moitié supérieure du coupon.
+                child: Column(
+                  children: [
+                  _PassCard(
+                    ticket: ticket,
+                    status: status,
+                    payload: payload,
+                    pageBackground: pageBackground,
                     cardColor: cardColor,
                     ink: ink,
                     outline: outline,
                     blue: blue,
-                    position: position,
-                    ahead: ahead,
-                    minutes: minutes,
-                    total: total,
-                    counter: counter,
-                    snapshotEta: snapshot?.etaStart,
                   ),
-                ],
-                const SizedBox(height: 16),
-                if (ticket.canResume) ...[
-                  FilledButton.icon(
-                    onPressed: _resuming ? null : _resume,
-                    icon: _resuming
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.restart_alt),
-                    label: Text(l10n.resumeTicket),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                  if (ticket.isClosed)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        color: cardColor,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            l10n.ticketServedNote,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    // Annonce de l'agence à la salle : avant tout le reste,
+                    // c'est ce qui peut changer ce que le client doit faire.
+                    AgencyMessageBanner(
+                      message: agencyMessageFor(ticket, snapshot),
+                      agencyName: ticket.agencyName,
+                    ),
+                    if (ticket.issuedOnPaper) ...[
+                      const SizedBox(height: 12),
+                      _PaperTicketNote(cardColor: cardColor),
+                    ],
+                    for (final pause in pauses) ...[
+                      const SizedBox(height: 12),
+                      _CounterPauseNotice(pause: pause),
+                    ],
+                    const SizedBox(height: 14),
+                    _ProgressCard(
+                      l10n: l10n,
+                      theme: theme,
+                      cardColor: cardColor,
+                      ink: ink,
+                      outline: outline,
+                      blue: blue,
+                      position: position,
+                      ahead: ahead,
+                      minutes: minutes,
+                      total: total,
+                      counter: counter,
+                      snapshotEta: snapshot?.etaStart,
+                      calledNumber: snapshot?.calledNumber,
+                      etaClock: etaClock,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  // L'absence se lit avant le bouton : jusqu'à quand revenir,
+                  // dernière chance, ou retour refusé par le serveur.
+                  if (ticket.canResume || ticket.recoveryRefused) ...[
+                    AbsentRecoveryNotice(ticket: ticket),
+                    const SizedBox(height: 10),
+                  ],
+                  if (ticket.canResume) ...[
+                    FilledButton.icon(
+                      onPressed: _resuming ? null : _resume,
+                      icon: _resuming
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.restart_alt),
+                      label: Text(l10n.resumeTicket),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.lg),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                FilledButton.icon(
-                  onPressed: () => context.push(AppRoutes.queueTracking),
-                  icon: const Icon(Icons.visibility_outlined),
-                  label: Text(l10n.passViewDetails),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                    const SizedBox(height: 10),
+                  ],
+                  if (widget.variant == TicketPassVariant.issued) ...[
+                    FilledButton.icon(
+                      onPressed: () => context.go(AppRoutes.home),
+                      icon: const Icon(Icons.home_outlined),
+                      label: Text(l10n.backToHome),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.lg),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (ticket.isClosed)
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(AppRoutes.organizations),
+                      icon: const Icon(Icons.confirmation_number_outlined),
+                      label: Text(l10n.heroCta),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.lg),
+                        ),
+                      ),
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: _cancelling ? null : _cancel,
+                      icon: _cancelling
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.close),
+                      label: Text(l10n.detailsCancel),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: scheme.primary,
+                        side: BorderSide(color: scheme.primary, width: 1.4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.lg),
+                        ),
+                      ),
+                    ),
+                  if (updatedAt != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Text(
+                        l10n.trackingUpdatedAt(updatedAt),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                if (ticket.isClosed)
-                  OutlinedButton.icon(
-                    onPressed: () => context.push(AppRoutes.organizations),
-                    icon: const Icon(Icons.confirmation_number_outlined),
-                    label: Text(l10n.heroCta),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  )
-                else
-                  OutlinedButton.icon(
-                    onPressed: _cancelling ? null : _cancel,
-                    icon: _cancelling
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.close),
-                    label: Text(l10n.detailsCancel),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: scheme.primary,
-                      side: BorderSide(color: scheme.primary, width: 1.4),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
-                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Glisser vers le bas : relit le ticket au serveur et rouvre le flux.
+  ///
+  /// L'écran ne se vide jamais pendant ce temps — il garde la dernière valeur
+  /// connue, locale ou reçue, jusqu'à la réponse.
+  Future<void> _refresh() async {
+    ref.invalidate(queueTrackingProvider(QueueTrackingKey(_ticket)));
+    await ref.read(activeTicketProvider.notifier).refreshFromServer();
+  }
+}
+
+/// Ajoute le rafraîchissement par glissement sur l'écran de détail seulement.
+class _MaybeRefresh extends StatelessWidget {
+  const _MaybeRefresh({
+    required this.enabled,
+    required this.onRefresh,
+    required this.child,
+  });
+
+  final bool enabled;
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) {
+      return child;
+    }
+    return RefreshIndicator(onRefresh: onRefresh, child: child);
+  }
+}
+
+/// En-tête de l'écran de détail : retour à gauche, état du flux à droite.
+///
+/// Ni logo, ni nom, ni slogan : le client sait où il est, la marque a déjà été
+/// montrée au moment de la prise de ticket.
+class _DetailsHeader extends StatelessWidget {
+  const _DetailsHeader({required this.label, required this.pending});
+
+  final String label;
+  final bool pending;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          icon: const BackButtonIcon(),
+          color: Colors.white,
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          // Ouvert depuis une notification, l'écran n'a rien derrière lui :
+          // le retour mène alors à l'accueil plutôt que de fermer l'app.
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.home),
+        ),
+        const Spacer(),
+        _FeedPill(label: label, pending: pending),
+      ],
+    );
+  }
+}
+
+/// Pastille « En direct / Mode secours / Hors ligne ».
+class _FeedPill extends StatelessWidget {
+  const _FeedPill({required this.label, required this.pending});
+
+  final String label;
+  final bool pending;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(TondeRadius.pill),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: pending
+                  ? TondeColors.passDotPending
+                  : TondeColors.passDotLive,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Guichet en pause, avec son heure de reprise quand le serveur la donne.
+class _CounterPauseNotice extends StatelessWidget {
+  const _CounterPauseNotice({required this.pause});
+
+  final CounterPauseInfo pause;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final until = pause.pausedUntil;
+    // L'échéance arrive en UTC : sans conversion, un client de Bujumbura lirait
+    // « jusqu'à 12:45 » pour une reprise à 14:45 et se présenterait trop tard.
+    final text = until == null
+        ? l10n.trackingCounterPaused(pause.name)
+        : l10n.trackingCounterPausedUntil(
+            pause.name,
+            MaterialLocalizations.of(context).formatTimeOfDay(
+              TimeOfDay.fromDateTime(until.toLocal()),
+              alwaysUse24HourFormat: true,
+            ),
+          );
+    final color = Theme.of(context).colorScheme.tertiary;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(TondeRadius.md),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Icon(Icons.pause_circle_outline, size: 18, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -379,37 +630,7 @@ class _BrandHeader extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: pending
-                      ? const Color(0xFFFFD98A)
-                      : const Color(0xFF4ADE80),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
+        _FeedPill(label: label, pending: pending),
       ],
     );
   }
@@ -484,7 +705,7 @@ class _PassCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
               decoration: BoxDecoration(
                 color: statusColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(TondeRadius.pill),
               ),
               child: Text(
                 queueStatusLabelOf(l10n, status).toUpperCase(),
@@ -506,7 +727,7 @@ class _PassCard extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: blue.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(TondeRadius.md),
                   ),
                   child: Icon(
                     Icons.account_balance_outlined,
@@ -602,14 +823,49 @@ class _PassCard extends StatelessWidget {
                         ),
                     ],
                   )
-                : Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                : _TappableQr(payload: payload!, ticketNumber: ticket.number),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// QR du pass : un toucher l'ouvre en plein écran pour le scan au guichet.
+class _TappableQr extends StatelessWidget {
+  const _TappableQr({required this.payload, required this.ticketNumber});
+
+  final String payload;
+  final String ticketNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l10n.passQrEnlarge,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(TondeRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showQrFullscreen(
+            context,
+            payload: payload,
+            ticketNumber: ticketNumber,
+          ),
+          // Le libellé « Agrandir le QR code » suffit : le dessin du QR n'a
+          // rien à lire pour un lecteur d'écran.
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Hero(
+                    tag: qrHeroTag(ticketNumber),
                     child: QrImageView(
-                      data: payload!,
+                      data: payload,
                       version: QrVersions.auto,
                       size: 132,
                       padding: EdgeInsets.zero,
@@ -624,8 +880,28 @@ class _PassCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Indice discret : ce QR s'agrandit.
+                  Positioned(
+                    right: -4,
+                    bottom: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(TondeRadius.sm),
+                      ),
+                      child: const Icon(
+                        Icons.open_in_full,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -645,6 +921,8 @@ class _ProgressCard extends StatelessWidget {
     required this.total,
     required this.counter,
     required this.snapshotEta,
+    this.calledNumber,
+    this.etaClock,
   });
 
   final AppLocalizations l10n;
@@ -660,8 +938,16 @@ class _ProgressCard extends StatelessWidget {
   final String? counter;
   final DateTime? snapshotEta;
 
+  /// Numéro servi en ce moment.
+  final String? calledNumber;
+
+  /// Heure de passage approximative, déjà formatée (« 11:05 »), ou null.
+  final String? etaClock;
+
   @override
   Widget build(BuildContext context) {
+    final called = calledNumber;
+    final clock = etaClock;
     final progress = total > 0 && position > 0
         ? ((total - position) / total).clamp(0.0, 1.0).toDouble()
         : 0.0;
@@ -693,7 +979,7 @@ class _ProgressCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ClipRRect(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
@@ -762,7 +1048,7 @@ class _ProgressCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: blue.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(TondeRadius.pill),
                         ),
                         child: Text(
                           counter == null
@@ -782,6 +1068,53 @@ class _ProgressCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (clock != null) ...[
+              const SizedBox(height: 14),
+              Divider(height: 1, color: outline),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.event_available_outlined, size: 20, color: blue),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.passEtaClock(clock),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (called != null && called.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Divider(height: 1, color: outline),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.campaign_outlined, size: 20, color: blue),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.detailsCalledNumber,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    called,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -925,4 +1258,41 @@ class _HeaderWaveClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldDelegate) => false;
+}
+
+/// Rappel discret pour un ticket imprimé puis rattaché au compte.
+class _PaperTicketNote extends StatelessWidget {
+  const _PaperTicketNote({required this.cardColor});
+
+  final Color cardColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: cardColor,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Row(
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                l10n.paperTicketNote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

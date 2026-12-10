@@ -74,6 +74,32 @@ class FakeAuthService implements AuthService {
   Future<void> logout() async {
     _current = null;
   }
+
+  /// Adresses pour lesquelles un lien de réinitialisation a été demandé.
+  final List<String> resetRequests = [];
+
+  /// Réinitialisations reçues : (jeton, nouveau mot de passe).
+  final List<(String, String)> resets = [];
+
+  /// Erreur à lever par [resetPassword], pour simuler un refus serveur.
+  Object? resetError;
+
+  @override
+  Future<void> requestPasswordReset({required String email}) async {
+    resetRequests.add(email.trim());
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    final error = resetError;
+    if (error != null) {
+      throw error;
+    }
+    resets.add((token, newPassword));
+  }
 }
 
 /// Service de ticket de test : retourne le ticket fourni, sans latence.
@@ -124,6 +150,40 @@ class FakeTicketService implements TicketService {
   @override
   Future<void> cancelTicket() async {
     ticket = null;
+  }
+
+  /// Jetons QR dont le rattachement a été demandé.
+  final List<String> claims = [];
+
+  /// Erreur à lever au rattachement, pour simuler un refus du serveur.
+  Object? claimError;
+
+  @override
+  Future<Ticket> claimPaperTicket(String qrToken) async {
+    claims.add(qrToken);
+    final error = claimError;
+    if (error != null) {
+      throw error;
+    }
+    final existing = ticket;
+    if (existing != null && !existing.isClosed) {
+      throw TicketAlreadyActiveException(existing);
+    }
+    final claimed = Ticket(
+      id: 'paper-1',
+      number: 'P-042',
+      position: 3,
+      estimatedMinutes: 9,
+      organizationId: 'org-1',
+      organizationName: 'Banque Horizon',
+      agencyId: 'ag-1',
+      agencyName: 'Agence Centre',
+      serviceName: 'Dépôt',
+      qrToken: qrToken,
+      issuedOnPaper: true,
+    );
+    ticket = claimed;
+    return claimed;
   }
 
   @override

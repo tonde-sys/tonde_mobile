@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Présentation en trois écrans, affichée au tout premier lancement.
@@ -339,7 +340,7 @@ class _PromiseIllustration extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final muted = scheme.onSurfaceVariant.withValues(alpha: 0.28);
-    const green = Color(0xFF1D9E75);
+    const green = TondeColors.success;
 
     return SizedBox(
       width: 260,
@@ -438,7 +439,7 @@ class _TimingIllustration extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    const amber = Color(0xFFBA7517);
+    const amber = TondeColors.warning;
 
     return SizedBox(
       width: 260,

@@ -5,6 +5,7 @@ import 'package:tonde/core/network/api_client.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
+import 'package:tonde/features/tickets/domain/entities/agency_message.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/domain/ticket_service.dart';
@@ -129,6 +130,42 @@ final class ApiTicketService implements TicketService {
     );
   }
 
+  @override
+  Future<Ticket> claimPaperTicket(String qrToken) async {
+    try {
+      final payload = await _client.post(
+        '/tickets/claim',
+        body: <String, Object?>{'qr_token': qrToken},
+      );
+      final ticket = ticketFromBackend(payload);
+      if (ticket == null) {
+        throw const UnexpectedException(
+          message: 'Réponse de rattachement sans ticket exploitable.',
+        );
+      }
+      return ticket;
+    } on ApiException catch (error) {
+      switch (error.code) {
+        case 'TICKET_NOT_CLAIMABLE':
+          throw const TicketNotClaimableException(ClaimRefusal.notClaimable);
+        case 'TICKET_NOT_FOUND':
+          throw const TicketNotClaimableException(ClaimRefusal.notFound);
+        case 'TICKET_ALREADY_ACTIVE':
+          // Même traitement qu'à la prise d'un ticket : l'écran a besoin du
+          // ticket déjà suivi, pas d'un message d'erreur.
+          final existing = await activeTicket();
+          if (existing == null) {
+            rethrow;
+          }
+          throw TicketAlreadyActiveException(existing);
+      }
+      if (error.statusCode == 404) {
+        throw const TicketNotClaimableException(ClaimRefusal.notFound);
+      }
+      rethrow;
+    }
+  }
+
   /// Identifiant d'idempotence conforme au format attendu par le serveur
   /// (`[A-Za-z0-9_-]{8,64}`).
   String _newActionId() {
@@ -175,8 +212,21 @@ Ticket? ticketFromBackend(Object? document) {
     totalInQueue: _asNullableInt(document['total_in_queue']),
     recoveryExpiresAt: _asDate(document['recovery_expires_at']),
     missedCount: _asInt(document['missed_count']),
+    recoveryAllowed: document['recovery_allowed'] is bool
+        ? document['recovery_allowed'] as bool
+        : null,
+    missedLimit: _asInt(document['missed_limit']),
     queueDegraded: document['queue_degraded'] == true,
     issuedAt: _asDate(document['created_at']),
+    // Horodatages du cycle de vie : de quoi résumer le passage (« 23 min
+    // d'attente, 6 min au guichet ») sans rien estimer.
+    calledAt: _asDate(document['called_at']),
+    servedAt: _asDate(document['served_at']),
+    doneAt: _asDate(document['done_at']),
+    // Message de l'agence, joint par le serveur au ticket du client : c'est
+    // ce qui le rend visible même quand le flux temps réel est coupé.
+    agencyMessage: AgencyMessage.fromJson(document['agency_message']),
+    issuedOnPaper: document['source'] == 'paper',
   );
 }
 

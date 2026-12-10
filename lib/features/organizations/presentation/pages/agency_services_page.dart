@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
-import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 
 /// Étape intermédiaire entre l'agence et le ticket : le choix du service.
 ///
@@ -39,13 +40,13 @@ class AgencyServicesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.servicesTitle)),
       body: organizationsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonList(),
         error: (error, stackTrace) => AsyncErrorView(
           error: error,
           onRetry: () => ref.invalidate(organizationsProvider),
         ),
         data: (organizations) => agenciesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (error, stackTrace) => AsyncErrorView(
             error: error,
             onRetry: () => ref.invalidate(agenciesProvider(organizationId)),
@@ -70,9 +71,10 @@ class AgencyServicesPage extends ConsumerWidget {
                 const SizedBox(height: 8),
                 ...servicesAsync.when(
                   loading: () => const [
-                    Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator()),
+                    SkeletonList(
+                      count: 3,
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
                     ),
                   ],
                   error: (error, stackTrace) => [

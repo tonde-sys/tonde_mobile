@@ -63,6 +63,32 @@ abstract interface class TicketService {
   /// Retourne null quand aucun ticket n'a disparu, y compris après une
   /// annulation volontaire : le client sait alors pourquoi il n'a plus rien.
   Future<Ticket?> lastClosedTicket();
+
+  /// Rattache au compte le ticket papier dont on a scanné le QR.
+  ///
+  /// Le jeton QR prouve la possession du papier. Une fois rattaché, le ticket
+  /// devient le ticket actif : suivi temps réel, notifications, annulation.
+  ///
+  /// Lève [TicketAlreadyActiveException] si le client suit déjà un ticket, et
+  /// [TicketNotClaimableException] si ce ticket ne peut pas l'être. Exige le
+  /// réseau : le rattachement est une décision du serveur, jamais locale.
+  Future<Ticket> claimPaperTicket(String qrToken);
+}
+
+/// Pourquoi un ticket papier ne peut pas être rattaché.
+enum ClaimRefusal {
+  /// Ticket pris dans l'application, déjà rattaché à un autre compte, ou clos.
+  notClaimable,
+
+  /// QR inconnu ou ticket de plus de 24 h.
+  notFound,
+}
+
+/// Levée quand le serveur refuse de rattacher un ticket papier.
+final class TicketNotClaimableException implements Exception {
+  const TicketNotClaimableException(this.reason);
+
+  final ClaimRefusal reason;
 }
 
 /// Levée quand un ticket est déjà actif (invariant un ticket par utilisateur).

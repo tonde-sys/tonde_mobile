@@ -145,6 +145,38 @@ final class MockAuthService implements AuthService {
     await _setCurrent(null);
   }
 
+  /// Jeton de démonstration « reçu par e-mail ».
+  ///
+  /// Sans serveur, aucun e-mail ne part : la démo accepte ce jeton fixe pour
+  /// montrer le parcours complet, et seulement après une demande.
+  static const String demoResetToken = 'demo-reinitialisation-tonde-2026';
+
+  /// Adresse pour laquelle un lien de démonstration a été « envoyé ».
+  String? _resetRequestedFor;
+
+  @override
+  Future<void> requestPasswordReset({required String email}) async {
+    await _wait();
+    // Même neutralité que le serveur : on ne dit jamais si le compte existe.
+    final normalized = _normalize(email);
+    _resetRequestedFor = _passwords.containsKey(normalized) ? normalized : null;
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    await _wait();
+    final email = _resetRequestedFor;
+    if (email == null || token.trim() != demoResetToken) {
+      throw const InvalidResetTokenException();
+    }
+    _passwords[email] = newPassword;
+    // Usage unique, comme côté serveur.
+    _resetRequestedFor = null;
+  }
+
   /// Met à jour la session en mémoire et, si un cache est disponible, la
   /// version persistée qui permet de rouvrir l'application hors ligne.
   Future<void> _setCurrent(User? user) async {

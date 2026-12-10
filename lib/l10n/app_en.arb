@@ -46,9 +46,10 @@
   "invalidCredentials": "Incorrect email address or password.",
   "fieldRequired": "This field is required.",
   "tagline": "Your time matters",
-  "heroTitle": "Manage your queue easily",
-  "heroBody": "Take a ticket, track your position in real time and save time.",
+  "heroTitle": "Take a ticket, follow your turn",
+  "heroBody": "No more standing in line: your phone tells you when your turn is near.",
   "heroCta": "Take a ticket",
+  "homeQuickReturnTitle": "Same as last time",
   "peopleAhead": "people ahead of you",
   "estimatedTime": "Estimated time: {minutes} min",
   "seePosition": "See my position",
@@ -190,7 +191,7 @@
   "onboardingTitle2": "Arrive right on time.",
   "onboardingBody2": "See how many people are ahead of you and get an alert when your turn approaches.",
   "onboardingTitle3": "Already have a paper ticket? Scan it.",
-  "onboardingBody3": "Sync your printed ticket to your phone and wait anywhere without losing your place.",
+  "onboardingBody3": "Scan its QR code to see your position and estimated wait on your phone, wherever you are.",
   "ticketServedNote": "You're all set. You can take another ticket whenever you need.",
   "notifTicketConfirmedTitle": "Your ticket {number} is confirmed",
   "notifTicketConfirmedBody": "You’re in the {service} queue at {agency}.",
@@ -462,6 +463,19 @@
       }
     }
   },
+  "passEtaClock": "Expected around {time}",
+  "@passEtaClock": {
+    "description": "Approximate time of service, {time} is an HH:mm time rounded to 5 minutes.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passQrEnlarge": "Enlarge QR code",
+  "@passQrEnlarge": {
+    "description": "Accessibility label of the pass QR code, which opens it full screen."
+  },
   "passProgressTitle": "Your progress",
   "@passProgressTitle": {
     "description": "Title of the queue progress section on the ticket pass."
@@ -477,5 +491,249 @@
   "passOffline": "Offline",
   "@passOffline": {
     "description": "Badge shown when no queue update is available."
+  },
+  "scanTitle": "Scan a paper ticket",
+  "@scanTitle": {
+    "description": "Title of the paper ticket scanner."
+  },
+  "scanHint": "Fit the ticket's QR code inside the frame",
+  "@scanHint": {
+    "description": "Hint below the viewfinder."
+  },
+  "scanTorch": "Torch",
+  "@scanTorch": {
+    "description": "Button toggling the phone torch while scanning."
+  },
+  "scanNotTonde": "This QR code is not a TONDE ticket.",
+  "@scanNotTonde": {
+    "description": "Shown when the scanned QR is not a ticket."
+  },
+  "scanPermissionTitle": "Camera access denied",
+  "@scanPermissionTitle": {
+    "description": "Title when camera access is denied."
+  },
+  "scanPermissionBody": "Allow camera access in your phone settings to scan your ticket.",
+  "@scanPermissionBody": {
+    "description": "Explanation when camera access is denied."
+  },
+  "scanUnavailable": "The camera is not available on this device.",
+  "@scanUnavailable": {
+    "description": "Shown when no camera can be used."
+  },
+  "scannedTitle": "Paper ticket",
+  "@scannedTitle": {
+    "description": "Title of the scanned paper ticket screen."
+  },
+  "scannedReadOnly": "Read-only: this ticket is not linked to your account, so you won't get alerts. Pull down to refresh.",
+  "@scannedReadOnly": {
+    "description": "Honest notice: the scanned ticket is not linked to the account."
+  },
+  "scannedNotFoundTitle": "Ticket not found",
+  "@scannedNotFoundTitle": {
+    "description": "Title when the QR matches no ticket."
+  },
+  "scannedNotFoundBody": "This ticket doesn't exist or is more than 24 hours old.",
+  "@scannedNotFoundBody": {
+    "description": "Explanation when the scanned ticket is unknown or expired."
+  },
+  "scanAgain": "Scan another ticket",
+  "@scanAgain": {
+    "description": "Button to scan again."
+  },
+  "homeScanAction": "I have a paper ticket",
+  "@homeScanAction": {
+    "description": "Home button opening the paper ticket scanner."
+  },
+  "closureWaited": "{minutes} min wait",
+  "@closureWaited": {
+    "description": "After-visit summary: actual wait between taking the ticket and the call."
+  },
+  "closureAtCounter": "{minutes} min at the counter",
+  "@closureAtCounter": {
+    "description": "After-visit summary: actual service time at the counter."
+  },
+  "historyTitle": "My visits",
+  "@historyTitle": {
+    "description": "Title of the finished tickets log (Tickets tab)."
+  },
+  "historyAverageWait": "Average wait: {minutes} min",
+  "@historyAverageWait": {
+    "description": "Visit log: actual average wait over served visits."
+  },
+  "historyServed": "Served",
+  "@historyServed": {
+    "description": "Visit log: served ticket, duration unknown."
+  },
+  "historyCancelled": "Cancelled",
+  "@historyCancelled": {
+    "description": "Visit log: cancelled or expired ticket."
+  },
+  "absentTimeLeft": "{remaining} left to get back in line",
+  "@absentTimeLeft": {
+    "description": "Absence: time left in the recovery window, to the second."
+  },
+  "absentLastChance": "Last chance: missing your turn again will cancel your ticket.",
+  "@absentLastChance": {
+    "description": "Absence: another absence would close the ticket."
+  },
+  "absentRecoveryRefused": "Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.",
+  "@absentRecoveryRefused": {
+    "description": "Absence: the server refuses rejoining the queue (limit reached)."
+  },
+  "forgotPasswordLink": "Forgot password?",
+  "@forgotPasswordLink": {
+    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
+  },
+  "forgotPasswordTitle": "Forgot password",
+  "@forgotPasswordTitle": {
+    "description": "Titre de l'écran de demande de réinitialisation."
+  },
+  "forgotPasswordIntro": "Enter your account's email address. We'll send you a link to choose a new password.",
+  "@forgotPasswordIntro": {
+    "description": "Explication en tête de l'écran de demande."
+  },
+  "forgotPasswordSend": "Send the link",
+  "@forgotPasswordSend": {
+    "description": "Bouton : demander le lien de réinitialisation."
+  },
+  "forgotPasswordHaveLink": "I have the link",
+  "@forgotPasswordHaveLink": {
+    "description": "Passer à la saisie du lien reçu par e-mail."
+  },
+  "forgotPasswordSentTitle": "Check your email",
+  "@forgotPasswordSentTitle": {
+    "description": "Titre de la confirmation neutre après la demande."
+  },
+  "forgotPasswordSentBody": "If an account exists for {email}, a link has just been sent there. It is valid for 30 minutes. Check your spam folder, then copy the link and paste it here.",
+  "@forgotPasswordSentBody": {
+    "description": "Confirmation neutre : ne dit jamais si le compte existe."
+  },
+  "forgotPasswordResend": "Resend or use another address",
+  "@forgotPasswordResend": {
+    "description": "Revenir au formulaire de demande."
+  },
+  "backToLogin": "Back to sign in",
+  "@backToLogin": {
+    "description": "Lien de retour vers l'écran de connexion."
+  },
+  "resetPasswordTitle": "New password",
+  "@resetPasswordTitle": {
+    "description": "Titre de l'écran de réinitialisation."
+  },
+  "resetPasswordIntro": "Paste the link you received by email, then choose your new password.",
+  "@resetPasswordIntro": {
+    "description": "Explication quand le lien doit être collé."
+  },
+  "resetPasswordIntroFromLink": "Choose your new password.",
+  "@resetPasswordIntroFromLink": {
+    "description": "Explication quand le lien a été ouvert directement."
+  },
+  "resetLinkDetected": "Reset link recognised",
+  "@resetLinkDetected": {
+    "description": "Le jeton est venu de l'adresse ouverte."
+  },
+  "resetTokenLabel": "Link received by email",
+  "@resetTokenLabel": {
+    "description": "Champ où coller le lien de réinitialisation."
+  },
+  "resetPasteLink": "Paste the link",
+  "@resetPasteLink": {
+    "description": "Bouton : coller le presse-papiers dans le champ du lien."
+  },
+  "resetTokenInvalidFormat": "This isn't a Tonde reset link. Copy the whole link from the email.",
+  "@resetTokenInvalidFormat": {
+    "description": "Le texte collé ne contient pas de jeton plausible."
+  },
+  "newPasswordLabel": "New password",
+  "@newPasswordLabel": {
+    "description": "Champ du nouveau mot de passe."
+  },
+  "newPasswordHelper": "At least 8 characters.",
+  "@newPasswordHelper": {
+    "description": "Aide sous le champ du nouveau mot de passe."
+  },
+  "confirmPasswordLabel": "Confirm password",
+  "@confirmPasswordLabel": {
+    "description": "Champ de confirmation du nouveau mot de passe."
+  },
+  "passwordsDoNotMatch": "The two passwords don't match.",
+  "@passwordsDoNotMatch": {
+    "description": "Validation : confirmation différente."
+  },
+  "passwordTooLong": "Password too long: 72 bytes at most.",
+  "@passwordTooLong": {
+    "description": "Validation : limite bcrypt du serveur."
+  },
+  "resetTokenExpired": "This link has expired or was already used. Request a new one: it stays valid for 30 minutes.",
+  "@resetTokenExpired": {
+    "description": "Erreur INVALID_RESET_TOKEN."
+  },
+  "resetPasswordNotSet": "This account signs in without a password (SMS code). Use your phone number to sign in.",
+  "@resetPasswordNotSet": {
+    "description": "Erreur PASSWORD_NOT_SET."
+  },
+  "resetRequestNewLink": "Request a new link",
+  "@resetRequestNewLink": {
+    "description": "Après un lien refusé : refaire la demande."
+  },
+  "resetPasswordSubmit": "Save password",
+  "@resetPasswordSubmit": {
+    "description": "Bouton : valider le nouveau mot de passe."
+  },
+  "passwordResetDone": "Password changed. Sign in with the new one; your other devices have been signed out.",
+  "@passwordResetDone": {
+    "description": "Bandeau de connexion après une réinitialisation réussie."
+  },
+  "agencyMessageTitle": "Message from the branch",
+  "@agencyMessageTitle": {
+    "description": "Titre du bandeau de message diffusé par l'agence."
+  },
+  "agencyMessageFrom": "Message · {agency}",
+  "@agencyMessageFrom": {
+    "description": "Titre du bandeau de message, avec le nom de l'agence."
+  },
+  "paperTicketNote": "Paper ticket added to your account. Keep the paper: the counter may ask for it.",
+  "@paperTicketNote": {
+    "description": "Rappel sur le pass d'un ticket papier rattaché."
+  },
+  "scannedPaperNotClaimable": "Paper ticket already linked to an account, or closed. Read-only: you won't get alerts for this ticket.",
+  "@scannedPaperNotClaimable": {
+    "description": "Ticket papier scanné mais non rattachable."
+  },
+  "scannedIsYours": "This is your ticket {number}: it is already tracked in the app.",
+  "@scannedIsYours": {
+    "description": "Le QR scanné est celui du ticket déjà suivi."
+  },
+  "claimOpenMyTicket": "Open my ticket",
+  "@claimOpenMyTicket": {
+    "description": "Ouvrir le suivi du ticket actif."
+  },
+  "claimDone": "Ticket added: you'll be alerted when called.",
+  "@claimDone": {
+    "description": "Confirmation après rattachement d'un ticket papier."
+  },
+  "claimBody": "This paper ticket isn't linked to any account. Add it to follow your place and be alerted when called, even away from the counter.",
+  "@claimBody": {
+    "description": "Explication au-dessus du bouton de rattachement."
+  },
+  "claimButton": "Add to my account",
+  "@claimButton": {
+    "description": "Bouton : rattacher le ticket papier au compte."
+  },
+  "claimAlreadyActive": "You're already following ticket {number}. Cancel it first to add this one.",
+  "@claimAlreadyActive": {
+    "description": "Refus : un ticket est déjà actif."
+  },
+  "claimNotClaimable": "This ticket can no longer be added: it is already linked to an account or no longer active.",
+  "@claimNotClaimable": {
+    "description": "Refus TICKET_NOT_CLAIMABLE."
+  },
+  "claimOffline": "No connection. Adding to your account needs the internet; try again once connected.",
+  "@claimOffline": {
+    "description": "Rattachement impossible hors ligne."
+  },
+  "claimFailed": "Adding failed. Try again in a moment.",
+  "@claimFailed": {
+    "description": "Échec générique du rattachement."
   }
 }

@@ -1,0 +1,290 @@
+From 8c7157dea2943f70120f7c4e042b91cb429d14c2 Mon Sep 17 00:00:00 2001
+From: TONDE Mobile <mobile@tonde.app>
+Date: Tue, 8 Dec 2026 12:02:25 +0000
+Subject: [PATCH] feat(mobile): historique avec noms, droit de reprise d'un
+ absent, ticket_expired route au client
+
+- /tickets/history : noms d'organisation, d'agence et de service remplis en
+  une requete pour toute la page (pas de N+1) ;
+- TicketResponse : recovery_allowed (ABSENT seulement) et missed_limit ; les
+  memes valeurs dans le snapshot WebSocket et dans ticket_absent ;
+- ticket_expired ajoute aux evenements personnels : il etait publie mais
+  jamais route vers le client.
+
+Tests : tests/test_mobile_history_absence_contract.py (5).
+---
+ app/schemas/ticket.py                         |   6 +
+ app/services/ticket_service.py                |  59 ++++++++
+ app/websocket/queue_ws.py                     |   4 +
+ tests/test_mobile_history_absence_contract.py | 129 ++++++++++++++++++
+ 4 files changed, 198 insertions(+)
+ create mode 100644 tests/test_mobile_history_absence_contract.py
+
+diff --git a/app/schemas/ticket.py b/app/schemas/ticket.py
+index c5ecc93..fe6d111 100644
+--- a/app/schemas/ticket.py
++++ b/app/schemas/ticket.py
+@@ -98,6 +98,12 @@ class TicketResponse(BaseModel):
+     grace_expires_at: Optional[datetime] = None
+     recovery_expires_at: Optional[datetime] = None
+     missed_count: int = 0
++    # Le client doit savoir AVANT d'agir s'il peut encore revenir en file :
++    # au-delà de `missed_limit` absences, le retour est refusé (409) et il
++    # doit reprendre un ticket. Valeurs serveur, renseignées pour un ticket
++    # ABSENT seulement (`recovery_allowed`) ; le mobile n'en déduit rien.
++    recovery_allowed: Optional[bool] = None
++    missed_limit: int = 0
+ 
+     # ── Échéance de présentation (ticket APPELÉ) ──────────────
+     # `dernière annonce + ABSENT_TIMEOUT_SECONDS` : passé cette heure, le
+diff --git a/app/services/ticket_service.py b/app/services/ticket_service.py
+index 43294a0..85f48bb 100644
+--- a/app/services/ticket_service.py
++++ b/app/services/ticket_service.py
+@@ -872,6 +872,13 @@ class TicketService:
+             "called_at": _iso(response.called_at),
+             "served_at": _iso(response.served_at),
+             "done_at": _iso(response.done_at),
++            # Absence : fenêtre et droit de reprise, pour qu'un mobile
++            # reconnecté pendant l'absence affiche le même écran que celui qui
++            # a reçu `ticket_absent` en direct.
++            "recovery_expires_at": _iso(response.recovery_expires_at),
++            "missed_count": response.missed_count,
++            "recovery_allowed": response.recovery_allowed,
++            "missed_limit": response.missed_limit,
+         }
+ 
+     async def get_history(
+@@ -932,6 +939,11 @@ class TicketService:
+                 t, position=position, total=queue_total, eta=eta
+             ))
+ 
++        # Noms lisibles en UNE requête pour toute la page : sans eux, le
++        # mobile ne peut afficher que « B-012, terminé » — ni l'agence ni le
++        # service. Un appel par ticket ferait du N+1 ; on regroupe par service.
++        await self._fill_context_names_bulk(items)
++
+         return TicketHistoryResponse(
+             items=items,
+             total=total,
+@@ -3041,6 +3053,7 @@ class TicketService:
+             # plafond, revenir est refusé et il devra prendre un nouveau ticket.
+             "missed_count": missed_count,
+             "recovery_allowed": missed_count < settings.MAX_MISSED_COUNT,
++            "missed_limit": settings.MAX_MISSED_COUNT,
+             "recovery_expires_at": recovery_expires_at.isoformat(),
+         })
+ 
+@@ -3199,6 +3212,11 @@ class TicketService:
+             grace_expires_at=ticket.grace_expires_at,
+             recovery_expires_at=ticket.recovery_expires_at,
+             missed_count=ticket.missed_count or 0,
++            recovery_allowed=(
++                (ticket.missed_count or 0) < settings.MAX_MISSED_COUNT
++                if ticket.status == TicketStatus.ABSENT else None
++            ),
++            missed_limit=settings.MAX_MISSED_COUNT,
+             queue_sequence=ticket.queue_sequence,
+             present_before=TicketService.presentation_deadline(ticket),
+         )
+@@ -3335,6 +3353,47 @@ class TicketService:
+         response.organization_id = org_id
+         response.organization_name = org_name
+ 
++    async def _fill_context_names_bulk(self, responses: list[TicketResponse]) -> None:
++        """
++        Variante de `_fill_context_names` pour une page de tickets.
++
++        Une seule requête (LEFT JOIN, mêmes raisons que la version unitaire)
++        filtrée sur l'ensemble des services de la page. Tous les tickets d'une
++        page appartiennent au même client, donc à des services qu'il a
++        réellement fréquentés : aucun nom d'un autre tenant ne peut fuiter.
++        N'échoue jamais — un nom manquant dégrade seulement l'affichage.
++        """
++        service_ids = {r.service_id for r in responses if r.service_id}
++        if not service_ids:
++            return
++        try:
++            rows = (await self.db.execute(
++                select(
++                    Service.id,
++                    Service.name,
++                    Branch.name,
++                    Organization.id,
++                    Organization.name,
++                )
++                .select_from(Service)
++                .outerjoin(Branch, Branch.id == Service.branch_id)
++                .outerjoin(Organization, Organization.id == Branch.org_id)
++                .where(Service.id.in_(service_ids))
++            )).all()
++        except Exception as exc:  # noqa: BLE001 — l'affichage ne casse pas la lecture
++            logger.warning(f"Noms d'affichage de l'historique indisponibles : {exc}")
++            return
++        names = {row[0]: row[1:] for row in rows}
++        for response in responses:
++            found = names.get(response.service_id)
++            if found is None:
++                continue
++            service_name, branch_name, org_id, org_name = found
++            response.service_name = service_name
++            response.agency_name = branch_name
++            response.organization_id = org_id
++            response.organization_name = org_name
++
+     async def _fill_client_identity(self, response: TicketResponse, user_id: str) -> None:
+         """
+         Renseigne l'identité du client (nom, téléphone) sur la réponse.
+diff --git a/app/websocket/queue_ws.py b/app/websocket/queue_ws.py
+index 4810b3a..0a2e42f 100644
+--- a/app/websocket/queue_ws.py
++++ b/app/websocket/queue_ws.py
+@@ -44,6 +44,10 @@ PERSONAL_EVENTS = {
+     EventType.TICKET_TRANSFERRED.value,
+     EventType.ABSENT_WARNING.value,
+     EventType.PRIORITY_UPDATED.value,
++    # Ticket annulé par le système (fenêtre de reprise écoulée, agence
++    # fermée…). Publié avec `ticket_id` mais jamais routé : le mobile ne
++    # l'apprenait qu'au prochain rafraîchissement, sans la raison.
++    EventType.TICKET_EXPIRED.value,
+ }
+ 
+ # Événements diffusés à toute la salle d'une branch (champ 'agency_id' obligatoire)
+diff --git a/tests/test_mobile_history_absence_contract.py b/tests/test_mobile_history_absence_contract.py
+new file mode 100644
+index 0000000..5500a81
+--- /dev/null
++++ b/tests/test_mobile_history_absence_contract.py
+@@ -0,0 +1,129 @@
++"""
++Contrat du mobile — historique, absence, annulation système.
++
++Trois manques empêchaient le mobile de dire la vérité :
++
++  1. `/tickets/history` ne portait aucun nom : l'écran « Mes passages » ne
++     pouvait afficher que « B-012, terminé ». Les noms sont désormais remplis
++     en une requête pour toute la page.
++  2. Un client absent ne savait pas s'il avait encore le droit de revenir en
++     file : il l'apprenait par un refus 409. `recovery_allowed` et
++     `missed_limit` le disent avant (réponse ticket, snapshot, `ticket_absent`).
++  3. `ticket_expired` était publié mais jamais routé vers le client.
++"""
++from datetime import datetime, timedelta, timezone
++
++import pytest
++from sqlalchemy import select
++
++from app.core.config import settings
++from app.models.ticket import Ticket
++from app.services.ticket_service import TicketService
++from app.websocket.queue_ws import PERSONAL_EVENTS
++from tests.http_helpers import (  # noqa: F401  (fixtures importées par nom)
++    api, auth, make_user, make_world, real_redis,
++)
++
++
++async def _take_and_call(api, world):
++    org, branch, service, counter, agent, client = world
++    created = await api.post(
++        "/api/v1/tickets",
++        json={"agency_id": branch.id, "service_id": service.id},
++        headers=auth(client),
++    )
++    assert created.status_code == 200, created.text
++    called = await api.post("/api/v1/tickets/counter/call-next", headers=auth(agent), json={
++        "agency_id": branch.id, "service_id": service.id, "counter_id": counter.id,
++    })
++    assert called.status_code == 200, called.text
++    return created.json()["id"]
++
++
++async def _expire_grace(db_session, ticket_id):
++    ticket = (await db_session.execute(select(Ticket).where(Ticket.id == ticket_id))).scalar_one()
++    await db_session.refresh(ticket)
++    ticket.grace_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
++    await db_session.commit()
++
++
++@pytest.mark.asyncio
++async def test_l_historique_porte_les_noms_lisibles(api, db_session):
++    world = await make_world(db_session)
++    org, branch, service, agent, client = world[0], world[1], world[2], world[4], world[5]
++    ticket_id = await _take_and_call(api, world)
++    await api.post(f"/api/v1/tickets/{ticket_id}/serving", headers=auth(agent))
++    await api.post(f"/api/v1/tickets/{ticket_id}/done", headers=auth(agent))
++
++    history = (await api.get("/api/v1/tickets/history", headers=auth(client))).json()
++
++    assert history["total"] == 1
++    item = history["items"][0]
++    assert item["status"] == "done"
++    assert item["service_name"] == service.name
++    assert item["agency_name"] == branch.name
++    assert item["organization_id"] == org.id
++    assert item["organization_name"] == org.name
++    assert item["called_at"] and item["done_at"]
++
++
++@pytest.mark.asyncio
++async def test_une_page_vide_ne_fait_aucune_requete_de_noms(db_session):
++    # Garde-fou : la version groupée accepte une page vide sans requête invalide.
++    await TicketService(db_session)._fill_context_names_bulk([])
++
++
++@pytest.mark.asyncio
++async def test_un_absent_sait_s_il_peut_revenir(api, db_session, monkeypatch):
++    from app.services import ticket_service as module
++
++    published: list[dict] = []
++    original = module.publish_event
++
++    async def capture(org_id, event):
++        published.append(event)
++        return await original(org_id, event)
++
++    monkeypatch.setattr(module, "publish_event", capture)
++    world = await make_world(db_session)
++    agent, client = world[4], world[5]
++    ticket_id = await _take_and_call(api, world)
++    await _expire_grace(db_session, ticket_id)
++
++    marked = await api.post(f"/api/v1/tickets/{ticket_id}/absent", headers=auth(agent))
++    assert marked.status_code == 200, marked.text
++
++    active = (await api.get("/api/v1/tickets/active", headers=auth(client))).json()["data"]
++    assert active["status"] == "absent"
++    assert active["missed_count"] == 1
++    assert active["missed_limit"] == settings.MAX_MISSED_COUNT
++    assert active["recovery_allowed"] is (1 < settings.MAX_MISSED_COUNT)
++    assert active["recovery_expires_at"] is not None
++
++    snapshot = await TicketService(db_session).get_ws_snapshot(ticket_id, client.id)
++    assert snapshot["status"] == "absent"
++    assert snapshot["recovery_allowed"] is active["recovery_allowed"]
++    assert snapshot["missed_limit"] == settings.MAX_MISSED_COUNT
++    assert snapshot["recovery_expires_at"].endswith("+00:00")
++
++    absent = [e for e in published if e.get("type") == "ticket_absent"]
++    assert len(absent) == 1
++    assert absent[0]["missed_limit"] == settings.MAX_MISSED_COUNT
++    assert absent[0]["recovery_allowed"] is active["recovery_allowed"]
++
++
++@pytest.mark.asyncio
++async def test_hors_absence_le_droit_de_reprise_n_est_pas_renseigne(api, db_session):
++    world = await make_world(db_session)
++    client = world[5]
++    await _take_and_call(api, world)
++
++    active = (await api.get("/api/v1/tickets/active", headers=auth(client))).json()["data"]
++
++    assert active["status"] == "called"
++    assert active["recovery_allowed"] is None
++    assert active["missed_limit"] == settings.MAX_MISSED_COUNT
++
++
++def test_ticket_expired_est_route_vers_le_client():
++    assert "ticket_expired" in PERSONAL_EVENTS
+-- 
+2.39.5
+

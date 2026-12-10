@@ -1,0 +1,1156 @@
+From 1e32f11cfd8c5a0ecea204bce493f1751de2ab42 Mon Sep 17 00:00:00 2001
+From: TONDE Mobile <mobile@tonde.app>
+Date: Tue, 8 Dec 2026 13:12:44 +0000
+Subject: [PATCH] =?UTF-8?q?feat:=20mot=20de=20passe=20oubli=C3=A9,=20nouve?=
+ =?UTF-8?q?au=20mot=20de=20passe=20et=20message=20de=20l'agence=20=C3=A0?=
+ =?UTF-8?q?=20la=20salle?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- /forgot-password : demande de lien (POST /auth/forgot-password), réponse
+  neutre, limite 5/min expliquée.
+- /reset-password : page du lien envoyé par e-mail (?token=…), ou lien collé ;
+  INVALID_RESET_TOKEN et PASSWORD_NOT_SET expliqués ; toutes les sessions
+  fermées à la réussite. Le lien « Mot de passe oublié ? » de /login y mène.
+- /broadcast : le superviseur diffuse un message à sa salle (POST/GET/DELETE
+  /organizations/{org}/branches/{agence}/broadcast) — importance, durée,
+  aperçu téléphone, retrait. Sans serveur joignable : relais de démonstration
+  vers l'écran /tv du même navigateur.
+- /tv : bandeau prioritaire « Message de l'agence », expiration respectée.
+---
+ app/(auth)/forgot-password/page.tsx | 114 ++++++++++
+ app/(auth)/login/page.tsx           |   4 +-
+ app/(auth)/reset-password/page.tsx  | 220 ++++++++++++++++++
+ app/(dashboard)/broadcast/page.tsx  | 336 ++++++++++++++++++++++++++++
+ app/(dashboard)/layout.tsx          |   3 +-
+ app/tv/page.tsx                     |  44 ++++
+ components/auth/auth-shell.tsx      |  74 ++++++
+ lib/broadcast.ts                    | 153 +++++++++++++
+ lib/tonde-api.ts                    |  76 +++++++
+ 9 files changed, 1021 insertions(+), 3 deletions(-)
+ create mode 100644 app/(auth)/forgot-password/page.tsx
+ create mode 100644 app/(auth)/reset-password/page.tsx
+ create mode 100644 app/(dashboard)/broadcast/page.tsx
+ create mode 100644 components/auth/auth-shell.tsx
+ create mode 100644 lib/broadcast.ts
+ create mode 100644 lib/tonde-api.ts
+
+diff --git a/app/(auth)/forgot-password/page.tsx b/app/(auth)/forgot-password/page.tsx
+new file mode 100644
+index 0000000..b9fc469
+--- /dev/null
++++ b/app/(auth)/forgot-password/page.tsx
+@@ -0,0 +1,114 @@
++'use client';
++
++import { useState, type FormEvent } from 'react';
++import Link from 'next/link';
++import { ArrowRight, Loader2, MailCheck } from 'lucide-react';
++
++import { AuthAlert, AuthShell } from '@/components/auth/auth-shell';
++import { tondeApi } from '@/lib/tonde-api';
++
++const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@.]+$/;
++
++/**
++ * Demande d'un lien de réinitialisation (`POST /auth/forgot-password`).
++ *
++ * Le serveur répond la même chose que le compte existe ou non : l'écran de
++ * confirmation reste au conditionnel et n'affirme jamais qu'un e-mail est
++ * parti — sinon il dirait qui est inscrit.
++ */
++export default function ForgotPasswordPage() {
++  const [email, setEmail] = useState('');
++  const [loading, setLoading] = useState(false);
++  const [error, setError] = useState('');
++  const [sentTo, setSentTo] = useState<string | null>(null);
++
++  const submit = async (e: FormEvent) => {
++    e.preventDefault();
++    setError('');
++    const value = email.trim();
++    if (!EMAIL.test(value)) {
++      setError('Saisissez une adresse e-mail complète, par exemple vous@institution.bi.');
++      return;
++    }
++    setLoading(true);
++    const result = await tondeApi('/auth/forgot-password', { method: 'POST', body: { email: value } });
++    setLoading(false);
++    if (result.ok) {
++      setSentTo(value);
++      return;
++    }
++    setError(
++      result.code === 'RATE_LIMITED'
++        ? 'Trop de demandes. Patientez une minute avant de réessayer.'
++        : result.code === 'NETWORK_UNAVAILABLE'
++          ? 'Le serveur TONDE est injoignable. Vérifiez votre connexion et réessayez.'
++          : result.message || 'La demande a échoué. Réessayez dans un instant.',
++    );
++  };
++
++  if (sentTo) {
++    return (
++      <AuthShell kicker="Mot de passe oublié" title="Vérifiez vos e-mails">
++        <div className="mt-7 flex flex-col items-start gap-4">
++          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-forest/10 text-brand-forest">
++            <MailCheck size={24} aria-hidden="true" />
++          </span>
++          <p role="status" className="text-[14px] leading-7 text-brand-soil/70">
++            Si un compte existe pour <strong className="text-brand-deep">{sentTo}</strong>, un lien vient d’y être
++            envoyé. Il est valable <strong>30 minutes</strong> et ne sert qu’une fois. Pensez à vérifier vos
++            indésirables.
++          </p>
++          <button type="button" onClick={() => setSentTo(null)} className="btn btn-outline">
++            Renvoyer ou changer d’adresse
++          </button>
++          <Link href="/login" className="text-[12.5px] font-semibold text-brand-leaf hover:text-brand-forest">
++            ← Retour à la connexion
++          </Link>
++        </div>
++      </AuthShell>
++    );
++  }
++
++  return (
++    <AuthShell
++      kicker="Mot de passe oublié"
++      title="Mot de passe oublié"
++      subtitle="Indiquez l’adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe."
++    >
++      {error && <AuthAlert tone="error">{error}</AuthAlert>}
++      <form onSubmit={submit} noValidate className="mt-7">
++        <label htmlFor="email" className="mb-2 block text-[12px] font-semibold text-brand-soil/70">
++          Adresse e-mail
++        </label>
++        <input
++          id="email"
++          type="email"
++          autoComplete="email"
++          value={email}
++          onChange={(e) => setEmail(e.target.value)}
++          placeholder="vous@institution.bi"
++          disabled={loading}
++          className="field"
++        />
++        <button type="submit" disabled={loading} aria-busy={loading} className="btn btn-primary mt-6 w-full">
++          {loading ? (
++            <>
++              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
++              Envoi…
++            </>
++          ) : (
++            <>
++              Envoyer le lien
++              <ArrowRight className="h-4 w-4" aria-hidden="true" />
++            </>
++          )}
++        </button>
++      </form>
++      <p className="mt-6 text-center text-[12.5px] text-brand-soil/55">
++        <Link href="/login" className="font-semibold text-brand-leaf hover:text-brand-forest">
++          ← Retour à la connexion
++        </Link>
++      </p>
++    </AuthShell>
++  );
++}
+diff --git a/app/(auth)/login/page.tsx b/app/(auth)/login/page.tsx
+index 201acaf..5c009e9 100644
+--- a/app/(auth)/login/page.tsx
++++ b/app/(auth)/login/page.tsx
+@@ -210,9 +210,9 @@ export default function LoginPage() {
+                   />
+                   <span className="text-[12px] text-brand-soil/60">{t.remember}</span>
+                 </label>
+-                <button type="button" className="text-[12px] font-semibold text-brand-leaf hover:text-brand-forest">
++                <Link href="/forgot-password" className="text-[12px] font-semibold text-brand-leaf hover:text-brand-forest">
+                   {t.forgotPassword}
+-                </button>
++                </Link>
+               </div>
+ 
+               <button type="submit" disabled={loading} className="btn btn-primary w-full" aria-busy={loading}>
+diff --git a/app/(auth)/reset-password/page.tsx b/app/(auth)/reset-password/page.tsx
+new file mode 100644
+index 0000000..c9d98b5
+--- /dev/null
++++ b/app/(auth)/reset-password/page.tsx
+@@ -0,0 +1,220 @@
++'use client';
++
++import { Suspense, useMemo, useState, type FormEvent } from 'react';
++import Link from 'next/link';
++import { useSearchParams } from 'next/navigation';
++import { CheckCircle2, Eye, EyeOff, Loader2, Smartphone } from 'lucide-react';
++
++import { AuthAlert, AuthShell } from '@/components/auth/auth-shell';
++import { tondeApi } from '@/lib/tonde-api';
++
++/** Jeton du lien, ou jeton tiré d'un lien collé ; null s'il n'est pas plausible. */
++function extractToken(input: string | null): string | null {
++  const text = (input ?? '').trim();
++  if (!text) return null;
++  const match = /[?&#]token=([^&#\s]+)/.exec(text);
++  let candidate = text;
++  if (match) {
++    try {
++      candidate = decodeURIComponent(match[1]);
++    } catch {
++      return null;
++    }
++  }
++  // `secrets.token_urlsafe(32)` : 43 caractères ; le serveur refuse < 20.
++  return /^[A-Za-z0-9_-]{20,256}$/.test(candidate) ? candidate : null;
++}
++
++const utf8Length = (value: string) => new TextEncoder().encode(value).length;
++
++/**
++ * Page ouverte depuis l'e-mail de réinitialisation
++ * (`PASSWORD_RESET_URL?token=…`, défaut `https://app.tonde.app/reset-password`).
++ */
++function ResetPasswordForm() {
++  const params = useSearchParams();
++  const linkToken = useMemo(() => extractToken(params.get('token')), [params]);
++  const [pasted, setPasted] = useState('');
++  const [password, setPassword] = useState('');
++  const [confirm, setConfirm] = useState('');
++  const [show, setShow] = useState(false);
++  const [loading, setLoading] = useState(false);
++  const [error, setError] = useState<{ text: string; relink?: boolean } | null>(null);
++  const [done, setDone] = useState(false);
++
++  const submit = async (e: FormEvent) => {
++    e.preventDefault();
++    setError(null);
++    const token = linkToken ?? extractToken(pasted);
++    if (!token) {
++      setError({ text: 'Ce n’est pas un lien de réinitialisation TONDE. Copiez le lien entier depuis l’e-mail.' });
++      return;
++    }
++    if (password.length < 8) {
++      setError({ text: 'Le mot de passe doit contenir au moins 8 caractères.' });
++      return;
++    }
++    if (utf8Length(password) > 72) {
++      setError({ text: 'Mot de passe trop long : 72 octets au maximum.' });
++      return;
++    }
++    if (password !== confirm) {
++      setError({ text: 'Les deux mots de passe ne correspondent pas.' });
++      return;
++    }
++    setLoading(true);
++    const result = await tondeApi('/auth/reset-password', {
++      method: 'POST',
++      body: { token, new_password: password },
++    });
++    setLoading(false);
++    if (result.ok) {
++      setDone(true);
++      return;
++    }
++    switch (result.code) {
++      case 'INVALID_RESET_TOKEN':
++        setError({
++          text: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il reste valable 30 minutes.',
++          relink: true,
++        });
++        break;
++      case 'PASSWORD_NOT_SET':
++        setError({
++          text: 'Ce compte se connecte sans mot de passe (code reçu par SMS). Utilisez votre numéro de téléphone dans l’application TONDE.',
++        });
++        break;
++      case 'RATE_LIMITED':
++        setError({ text: 'Trop de tentatives. Patientez une minute avant de réessayer.' });
++        break;
++      case 'NETWORK_UNAVAILABLE':
++        setError({ text: 'Le serveur TONDE est injoignable. Vérifiez votre connexion et réessayez.' });
++        break;
++      default:
++        setError({ text: result.message || 'La modification a échoué. Réessayez dans un instant.' });
++    }
++  };
++
++  if (done) {
++    return (
++      <AuthShell kicker="Nouveau mot de passe" title="Mot de passe modifié">
++        <div className="mt-7 flex flex-col items-start gap-4">
++          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#10b981]/12 text-[#10b981]">
++            <CheckCircle2 size={24} aria-hidden="true" />
++          </span>
++          <p role="status" className="text-[14px] leading-7 text-brand-soil/70">
++            Votre nouveau mot de passe est enregistré. Par sécurité, toutes vos sessions ouvertes ont été fermées :
++            reconnectez-vous sur chacun de vos appareils.
++          </p>
++          <p className="flex items-center gap-2 text-[13px] text-brand-soil/60">
++            <Smartphone size={15} aria-hidden="true" /> Sur téléphone, ouvrez l’application TONDE et connectez-vous.
++          </p>
++          <Link href="/login" className="btn btn-primary">
++            Se connecter
++          </Link>
++        </div>
++      </AuthShell>
++    );
++  }
++
++  return (
++    <AuthShell
++      kicker="Nouveau mot de passe"
++      title="Choisissez un nouveau mot de passe"
++      subtitle={
++        linkToken
++          ? 'Lien reconnu. Il ne reste qu’à choisir votre nouveau mot de passe.'
++          : 'Collez le lien reçu par e-mail, puis choisissez votre nouveau mot de passe.'
++      }
++    >
++      {error && (
++        <AuthAlert tone="error">
++          {error.text}{' '}
++          {error.relink && (
++            <Link href="/forgot-password" className="font-semibold underline">
++              Demander un nouveau lien
++            </Link>
++          )}
++        </AuthAlert>
++      )}
++      <form onSubmit={submit} noValidate className="mt-7 space-y-4">
++        {!linkToken && (
++          <div>
++            <label htmlFor="link" className="mb-2 block text-[12px] font-semibold text-brand-soil/70">
++              Lien reçu par e-mail
++            </label>
++            <input
++              id="link"
++              value={pasted}
++              onChange={(e) => setPasted(e.target.value)}
++              placeholder="https://app.tonde.app/reset-password?token=…"
++              disabled={loading}
++              className="field"
++            />
++          </div>
++        )}
++        <div>
++          <label htmlFor="password" className="mb-2 block text-[12px] font-semibold text-brand-soil/70">
++            Nouveau mot de passe
++          </label>
++          <div className="relative">
++            <input
++              id="password"
++              type={show ? 'text' : 'password'}
++              autoComplete="new-password"
++              value={password}
++              onChange={(e) => setPassword(e.target.value)}
++              disabled={loading}
++              className="field pr-11"
++              aria-describedby="password-help"
++            />
++            <button
++              type="button"
++              onClick={() => setShow(!show)}
++              aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
++              className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-soil/35 transition-colors hover:text-brand-forest"
++            >
++              {show ? <EyeOff size={16} /> : <Eye size={16} />}
++            </button>
++          </div>
++          <p id="password-help" className="mt-1.5 text-[11.5px] text-brand-soil/50">
++            8 caractères au minimum.
++          </p>
++        </div>
++        <div>
++          <label htmlFor="confirm" className="mb-2 block text-[12px] font-semibold text-brand-soil/70">
++            Confirmer le mot de passe
++          </label>
++          <input
++            id="confirm"
++            type={show ? 'text' : 'password'}
++            autoComplete="new-password"
++            value={confirm}
++            onChange={(e) => setConfirm(e.target.value)}
++            disabled={loading}
++            className="field"
++          />
++        </div>
++        <button type="submit" disabled={loading} aria-busy={loading} className="btn btn-primary w-full">
++          {loading ? (
++            <>
++              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
++              Enregistrement…
++            </>
++          ) : (
++            'Enregistrer le mot de passe'
++          )}
++        </button>
++      </form>
++    </AuthShell>
++  );
++}
++
++export default function ResetPasswordPage() {
++  // `useSearchParams` exige une frontière Suspense pour le rendu statique.
++  return (
++    <Suspense fallback={null}>
++      <ResetPasswordForm />
++    </Suspense>
++  );
++}
+diff --git a/app/(dashboard)/broadcast/page.tsx b/app/(dashboard)/broadcast/page.tsx
+new file mode 100644
+index 0000000..5d6186b
+--- /dev/null
++++ b/app/(dashboard)/broadcast/page.tsx
+@@ -0,0 +1,336 @@
++"use client";
++
++import { useCallback, useEffect, useState, type FormEvent } from "react";
++import Link from "next/link";
++import {
++  AlertTriangle,
++  Check,
++  Info,
++  Loader2,
++  Megaphone,
++  Send,
++  Smartphone,
++  Trash2,
++  Tv,
++} from "lucide-react";
++
++import {
++  BROADCAST_MAX_LENGTH,
++  BROADCAST_TTL_OPTIONS,
++  clearBroadcast,
++  fetchBroadcast,
++  isActive,
++  sendBroadcast,
++  type AgencyBroadcast,
++  type BroadcastLevel,
++} from "@/lib/broadcast";
++import { useTondeStore } from "@/store/tonde-store";
++
++const LEVELS: { value: BroadcastLevel; label: string; hint: string; color: string; Icon: typeof Info }[] = [
++  { value: "info", label: "Information", hint: "Horaires, rappel de documents…", color: "#0ea5e9", Icon: Info },
++  { value: "warning", label: "Attention", hint: "Guichet fermé, ralentissement…", color: "#d97706", Icon: AlertTriangle },
++  { value: "urgent", label: "Urgent", hint: "Coupure, évacuation, fermeture.", color: "#e11d48", Icon: Megaphone },
++];
++
++const TEMPLATES = [
++  "Le guichet 2 ferme à 15 h. Les tickets en attente seront servis aux autres guichets.",
++  "Coupure réseau en cours : le service reprend dans quelques minutes, gardez votre ticket.",
++  "Munissez-vous d’une pièce d’identité avant de vous présenter au guichet.",
++];
++
++const ERRORS: Record<string, string> = {
++  RATE_LIMITED: "Trop de messages en peu de temps. Patientez une minute.",
++  HTTP_403: "Votre rôle ne permet pas de diffuser dans cette agence (superviseur au minimum).",
++  HTTP_404: "Agence introuvable pour votre organisation.",
++  HTTP_422: "Message refusé : 1 à 280 caractères, durée de 5 à 720 minutes.",
++};
++
++const timeOf = (iso: string) =>
++  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
++
++/**
++ * Message de l'agence à sa salle d'attente.
++ *
++ * Ce que le personnel annonçait à voix haute, et que le client parti attendre
++ * dehors n'entendait pas : le message arrive sur l'application de chaque
++ * client en file dans l'agence (bandeau sur son ticket) et sur l'écran TV.
++ * Un seul message à la fois par agence ; il expire de lui-même.
++ */
++export default function BroadcastPage() {
++  const { organization, branches, activeBranch, setActiveBranchId } = useTondeStore();
++  const [text, setText] = useState("");
++  const [level, setLevel] = useState<BroadcastLevel>("info");
++  const [ttl, setTtl] = useState(60);
++  const [current, setCurrent] = useState<AgencyBroadcast | null>(null);
++  const [mode, setMode] = useState<"live" | "demo" | null>(null);
++  const [busy, setBusy] = useState<"send" | "clear" | null>(null);
++  const [error, setError] = useState("");
++  const [notice, setNotice] = useState("");
++
++  const refresh = useCallback(async () => {
++    const outcome = await fetchBroadcast(organization.id, activeBranch.id);
++    if (outcome.mode === "error") {
++      setError(ERRORS[outcome.code] ?? outcome.message ?? "Lecture du message impossible.");
++      return;
++    }
++    setMode(outcome.mode);
++    setCurrent(outcome.message);
++  }, [organization.id, activeBranch.id]);
++
++  useEffect(() => {
++    void refresh();
++  }, [refresh]);
++
++  const flash = (message: string) => {
++    setNotice(message);
++    window.setTimeout(() => setNotice(""), 3200);
++  };
++
++  const submit = async (e: FormEvent) => {
++    e.preventDefault();
++    setError("");
++    const value = text.trim();
++    if (!value) {
++      setError("Écrivez le message à diffuser.");
++      return;
++    }
++    setBusy("send");
++    const outcome = await sendBroadcast(organization.id, activeBranch.id, value, level, ttl);
++    setBusy(null);
++    if (outcome.mode === "error") {
++      setError(ERRORS[outcome.code] ?? outcome.message ?? "La diffusion a échoué.");
++      return;
++    }
++    setMode(outcome.mode);
++    setCurrent(outcome.message);
++    setText("");
++    flash(
++      outcome.mode === "live"
++        ? "Message diffusé : les clients en file le voient maintenant."
++        : "Démonstration : message affiché sur l’écran TV ouvert dans ce navigateur.",
++    );
++  };
++
++  const remove = async () => {
++    setError("");
++    setBusy("clear");
++    const outcome = await clearBroadcast(organization.id, activeBranch.id);
++    setBusy(null);
++    if (outcome.mode === "error") {
++      setError(ERRORS[outcome.code] ?? outcome.message ?? "Le retrait a échoué.");
++      return;
++    }
++    setCurrent(null);
++    flash("Message retiré des téléphones et de l’écran TV.");
++  };
++
++  const selected = LEVELS.find((l) => l.value === level)!;
++  const live = isActive(current) ? current : null;
++  const preview = text.trim() || "Votre message apparaîtra ici, tel que les clients le verront.";
++
++  return (
++    <div className="p-5 sm:p-7">
++      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
++        <div>
++          <p className="app-label">Salle d’attente</p>
++          <h1 className="mt-1 font-serif text-2xl font-bold text-brand-deep sm:text-3xl">Message de l’agence</h1>
++          <p className="mt-1 text-xs text-brand-soil/60">
++            Une annonce à tous les clients en file dans l’agence : sur leur téléphone, même loin du guichet, et sur
++            l’écran TV.
++          </p>
++        </div>
++        {notice && (
++          <div
++            role="status"
++            className="inline-flex items-center gap-2 rounded-full bg-brand-green/15 px-4 py-2 text-xs font-bold text-brand-green"
++          >
++            <Check size={14} />
++            {notice}
++          </div>
++        )}
++      </div>
++
++      {mode === "demo" && (
++        <p className="mt-4 rounded-xl border border-brand-forest/10 bg-brand-cream px-3.5 py-2.5 text-[11.5px] leading-6 text-brand-soil/60">
++          Mode démonstration : le serveur TONDE n’est pas joignable depuis ce tableau de bord. Le message est relayé à
++          l’écran{" "}
++          <Link href="/tv" target="_blank" className="font-semibold text-brand-leaf underline">
++            /tv
++          </Link>{" "}
++          ouvert dans ce navigateur. En production, il part par{" "}
++          <code className="app-num">POST /organizations/{"{org}"}/branches/{"{agence}"}/broadcast</code>.
++        </p>
++      )}
++
++      <div className="mt-6 grid gap-6 lg:grid-cols-12">
++        <form onSubmit={submit} className="app-surface space-y-5 p-6 lg:col-span-7">
++          <div>
++            <label htmlFor="branch" className="mb-1 block text-xs font-semibold text-brand-soil/75">
++              Agence
++            </label>
++            <select
++              id="branch"
++              value={activeBranch.id}
++              onChange={(e) => setActiveBranchId(e.target.value)}
++              className="app-input"
++            >
++              {branches.map((b) => (
++                <option key={b.id} value={b.id}>
++                  {b.name} — {b.city}
++                </option>
++              ))}
++            </select>
++          </div>
++
++          <div>
++            <div className="mb-1 flex items-center justify-between">
++              <label htmlFor="message" className="text-xs font-semibold text-brand-soil/75">
++                Message
++              </label>
++              <span
++                className={`app-num text-[11px] ${
++                  text.length > BROADCAST_MAX_LENGTH - 20 ? "font-bold text-[#e11d48]" : "text-brand-soil/50"
++                }`}
++              >
++                {text.length}/{BROADCAST_MAX_LENGTH}
++              </span>
++            </div>
++            <textarea
++              id="message"
++              rows={4}
++              maxLength={BROADCAST_MAX_LENGTH}
++              value={text}
++              onChange={(e) => setText(e.target.value)}
++              placeholder="Ex. : Le guichet 2 ferme à 15 h."
++              className="app-input resize-none"
++            />
++            <div className="mt-2 flex flex-wrap gap-2">
++              {TEMPLATES.map((template) => (
++                <button
++                  key={template}
++                  type="button"
++                  onClick={() => setText(template)}
++                  className="rounded-full border border-brand-forest/15 px-3 py-1 text-[11px] text-brand-soil/70 hover:border-brand-forest/40"
++                >
++                  {template.length > 42 ? `${template.slice(0, 42)}…` : template}
++                </button>
++              ))}
++            </div>
++          </div>
++
++          <fieldset>
++            <legend className="mb-2 text-xs font-semibold text-brand-soil/75">Importance</legend>
++            <div className="grid gap-2 sm:grid-cols-3">
++              {LEVELS.map(({ value, label, hint, color, Icon }) => (
++                <label
++                  key={value}
++                  className={`cursor-pointer rounded-xl border p-3 transition-all ${
++                    level === value ? "ring-1" : "border-brand-forest/12 hover:border-brand-forest/35"
++                  }`}
++                  style={level === value ? { borderColor: color, boxShadow: `0 0 0 1px ${color}` } : undefined}
++                >
++                  <input
++                    type="radio"
++                    name="level"
++                    value={value}
++                    checked={level === value}
++                    onChange={() => setLevel(value)}
++                    className="sr-only"
++                  />
++                  <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color }}>
++                    <Icon size={14} aria-hidden="true" /> {label}
++                  </span>
++                  <span className="mt-1 block text-[11px] text-brand-soil/55">{hint}</span>
++                </label>
++              ))}
++            </div>
++          </fieldset>
++
++          <div>
++            <label htmlFor="ttl" className="mb-1 block text-xs font-semibold text-brand-soil/75">
++              Affiché pendant
++            </label>
++            <select id="ttl" value={ttl} onChange={(e) => setTtl(Number(e.target.value))} className="app-input">
++              {BROADCAST_TTL_OPTIONS.map((o) => (
++                <option key={o.minutes} value={o.minutes}>
++                  {o.label}
++                </option>
++              ))}
++            </select>
++            <p className="mt-1 text-[11px] text-brand-soil/50">
++              Le message disparaît seul à l’échéance, y compris sur les téléphones hors ligne.
++            </p>
++          </div>
++
++          {error && (
++            <p role="alert" className="rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/8 px-3.5 py-3 text-[13px] text-[#f43f5e]">
++              {error}
++            </p>
++          )}
++
++          <div className="flex justify-end border-t border-brand-forest/10 pt-4">
++            <button type="submit" disabled={busy !== null} className="app-btn app-btn-primary" aria-busy={busy === "send"}>
++              {busy === "send" ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
++              {live ? "Remplacer le message" : "Diffuser"}
++            </button>
++          </div>
++        </form>
++
++        <div className="space-y-6 lg:col-span-5">
++          <div className="app-surface p-6">
++            <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-brand-deep">
++              <Smartphone size={17} className="text-brand-leaf" /> Aperçu sur le téléphone
++            </h2>
++            <div
++              className="mt-4 flex gap-3 rounded-2xl p-4"
++              style={{ background: `${selected.color}1f`, color: selected.color }}
++            >
++              <selected.Icon size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
++              <div>
++                <p className="text-[11px] font-bold">
++                  Message · {activeBranch.name} · {new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
++                </p>
++                <p className="mt-1 text-[13px] font-medium leading-6 text-brand-deep">{preview}</p>
++              </div>
++            </div>
++            <p className="mt-3 text-[11px] text-brand-soil/50">
++              Affiché en tête du ticket et de l’accueil de l’application, lu par le lecteur d’écran.
++            </p>
++          </div>
++
++          <div className="app-surface p-6">
++            <div className="flex items-center justify-between">
++              <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-brand-deep">
++                <Tv size={17} className="text-brand-leaf" /> En cours dans l’agence
++              </h2>
++              <Link href={`/tv?branch=${encodeURIComponent(activeBranch.id)}`} target="_blank" className="text-[11px] font-semibold text-brand-leaf hover:text-brand-forest">
++                Ouvrir l’écran TV →
++              </Link>
++            </div>
++            {live ? (
++              <div className="mt-4 rounded-xl border border-brand-forest/12 p-4">
++                <p className="text-[13px] font-medium leading-6 text-brand-deep">{live.message}</p>
++                <p className="mt-2 text-[11px] text-brand-soil/55">
++                  Envoyé à {timeOf(live.sent_at)} · visible jusqu’à {timeOf(live.expires_at)} ·{" "}
++                  {LEVELS.find((l) => l.value === live.level)?.label}
++                </p>
++                <button
++                  type="button"
++                  onClick={remove}
++                  disabled={busy !== null}
++                  className="app-btn app-btn-outline mt-3"
++                  aria-busy={busy === "clear"}
++                >
++                  {busy === "clear" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
++                  Retirer maintenant
++                </button>
++              </div>
++            ) : (
++              <p className="mt-4 text-[12.5px] text-brand-soil/55">Aucun message en cours pour cette agence.</p>
++            )}
++          </div>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/app/(dashboard)/layout.tsx b/app/(dashboard)/layout.tsx
+index 4592183..f0d9bd0 100644
+--- a/app/(dashboard)/layout.tsx
++++ b/app/(dashboard)/layout.tsx
+@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
+ import {
+   LayoutDashboard, ListOrdered, MapPin, Users, BarChart3,
+   Settings, LogOut, ChevronDown, ChevronRight, Menu, X,
+-  Bell, Search, BookOpen, UserCog, Wifi, WifiOff, Tv, Smartphone,
++  Bell, Search, BookOpen, UserCog, Wifi, WifiOff, Tv, Smartphone, Megaphone,
+ } from 'lucide-react';
+ import { TondeStoreProvider, useTondeStore } from '@/store/tonde-store';
+ import type { Language, UserRole } from '@/types/tonde';
+@@ -24,6 +24,7 @@ type WsState = 'live' | 'reconnecting' | 'offline';
+ const navItems = [
+   { to: '/dashboard', icon: LayoutDashboard, labels: { FR: 'Aperçu', EN: 'Overview', RN: 'Incamake', SW: 'Muhtasari' } },
+   { to: '/queue', icon: ListOrdered, labels: { FR: "Files d'attente", EN: 'Queues', RN: 'Imirongo', SW: 'Foleni' } },
++  { to: '/broadcast', icon: Megaphone, labels: { FR: 'Message salle', EN: 'Room message', RN: 'Ubutumwa', SW: 'Ujumbe' } },
+   { to: '/locations', icon: MapPin, labels: { FR: 'Agences', EN: 'Locations', RN: 'Amashami', SW: 'Matawi' } },
+   { to: '/agents', icon: Users, labels: { FR: 'Agents', EN: 'Agents', RN: 'Abakozi', SW: 'Mawakala' } },
+   { to: '/analytics', icon: BarChart3, labels: { FR: 'Statistiques', EN: 'Analytics', RN: 'Imibare', SW: 'Takwimu' } },
+diff --git a/app/tv/page.tsx b/app/tv/page.tsx
+index 3dc5451..81650f8 100644
+--- a/app/tv/page.tsx
++++ b/app/tv/page.tsx
+@@ -15,6 +15,7 @@ import {
+ 
+ import { QrCodeSvg } from "@/components/ui/qr-code-svg";
+ import { APK_CONFIG, tondeWs } from "@/lib/tonde-client";
++import { isActive, readLocalBroadcast, subscribeBroadcast, type AgencyBroadcast } from "@/lib/broadcast";
+ 
+ interface CalledTicket {
+   code: string;
+@@ -98,6 +99,27 @@ export default function TvDisplayPage() {
+     "Bienvenue à la Banque de la République — Munissez-vous de votre pièce d’identité avant de vous présenter au guichet appelé."
+   );
+ 
++  // Message de l'agence (superviseur → salle). Agence affichée : `?branch=`,
++  // à défaut l'agence principale de la démo.
++  const [agencyMessage, setAgencyMessage] = useState<AgencyBroadcast | null>(null);
++  useEffect(() => {
++    const branchId = new URLSearchParams(window.location.search).get("branch") ?? "1";
++    setAgencyMessage(readLocalBroadcast(branchId));
++    return subscribeBroadcast((id, message) => {
++      if (id === branchId) setAgencyMessage(message);
++    });
++  }, []);
++  useEffect(() => {
++    if (!agencyMessage) return;
++    const left = new Date(agencyMessage.expires_at).getTime() - Date.now();
++    if (left <= 0) {
++      setAgencyMessage(null);
++      return;
++    }
++    const timer = window.setTimeout(() => setAgencyMessage(null), left + 500);
++    return () => window.clearTimeout(timer);
++  }, [agencyMessage]);
++
+   useEffect(() => {
+     const updateClock = () => {
+       const now = new Date();
+@@ -415,6 +437,28 @@ export default function TvDisplayPage() {
+         </div>
+       </div>
+ 
++      {/* ── MESSAGE DE L'AGENCE : prioritaire sur le bandeau d'information ── */}
++      {agencyMessage && isActive(agencyMessage) && (
++        <div
++          role="status"
++          aria-live="polite"
++          className="relative z-10 flex items-center gap-4 px-6 py-4 lg:px-10"
++          style={{
++            background:
++              agencyMessage.level === "urgent"
++                ? "#be123c"
++                : agencyMessage.level === "warning"
++                  ? "#b45309"
++                  : "rgba(14,165,233,0.25)",
++          }}
++        >
++          <span className="shrink-0 rounded-md bg-white px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-brand-deep">
++            {agencyMessage.level === "urgent" ? "URGENT" : "MESSAGE DE L’AGENCE"}
++          </span>
++          <p className="text-lg font-semibold text-white lg:text-2xl">{agencyMessage.message}</p>
++        </div>
++      )}
++
+       {/* ── BANDEAU D'INFORMATION CONTINU EN BAS D'ÉCRAN ── */}
+       <footer className="relative z-10 border-t border-white/12 bg-brand-deep px-6 py-3.5 lg:px-10">
+         <div className="flex items-center gap-4">
+diff --git a/components/auth/auth-shell.tsx b/components/auth/auth-shell.tsx
+new file mode 100644
+index 0000000..0b91973
+--- /dev/null
++++ b/components/auth/auth-shell.tsx
+@@ -0,0 +1,74 @@
++import Link from "next/link";
++import type { ReactNode } from "react";
++
++/**
++ * Cadre commun des écrans « mot de passe oublié » et « nouveau mot de passe ».
++ *
++ * Volontairement sobre : une seule colonne, lisible sur téléphone — c'est là
++ * que le lien de réinitialisation est le plus souvent ouvert.
++ */
++export function AuthShell({
++  kicker,
++  title,
++  subtitle,
++  children,
++}: {
++  kicker: string;
++  title: string;
++  subtitle?: string;
++  children: ReactNode;
++}) {
++  return (
++    <div className="flex min-h-screen flex-col bg-brand-canvas">
++      <div className="flex items-center justify-between px-6 pt-6 sm:px-10">
++        <Link href="/" className="flex items-center gap-2.5" aria-label="TONDE — retour à l’accueil">
++          {/* eslint-disable-next-line @next/next/no-img-element */}
++          <img
++            src="/assets/logo/Glossy%20Blue%20Circuit%20Network%20Icon.png"
++            alt=""
++            width={36}
++            height={36}
++            className="h-9 w-9 shrink-0 rounded-[10px] object-cover"
++            aria-hidden="true"
++          />
++          <span className="flex flex-col leading-none">
++            <span className="font-serif text-[17px] font-semibold text-brand-deep">TONDE</span>
++            <span className="mt-0.5 whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.26em] text-brand-leaf">
++              Queue intelligence
++            </span>
++          </span>
++        </Link>
++      </div>
++      <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10">
++        <div className="w-full max-w-[400px]">
++          <span className="kicker">
++            <span className="kicker-number">Compte</span>
++            {kicker}
++          </span>
++          <h1 className="display-md mt-4 text-brand-deep">{title}</h1>
++          {subtitle && <p className="mt-3 text-[14px] leading-7 text-brand-soil/60">{subtitle}</p>}
++          {children}
++        </div>
++      </div>
++      <div className="px-6 pb-6 text-[11px] text-brand-soil/40 sm:px-10">
++        © {new Date().getFullYear()} TONDE. Tous droits réservés.
++      </div>
++    </div>
++  );
++}
++
++export function AuthAlert({ tone, children }: { tone: "error" | "success"; children: ReactNode }) {
++  const color = tone === "error" ? "#f43f5e" : "#10b981";
++  return (
++    <div
++      role={tone === "error" ? "alert" : "status"}
++      className="mt-6 flex items-start gap-2 rounded-xl border px-3.5 py-3"
++      style={{ borderColor: `${color}4d`, background: `${color}14` }}
++    >
++      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />
++      <span className="text-[13px] leading-6" style={{ color }}>
++        {children}
++      </span>
++    </div>
++  );
++}
+diff --git a/lib/broadcast.ts b/lib/broadcast.ts
+new file mode 100644
+index 0000000..3a84833
+--- /dev/null
++++ b/lib/broadcast.ts
+@@ -0,0 +1,153 @@
++import { sessionToken, tondeApi, type ApiResult } from "@/lib/tonde-api";
++
++/** Importance d'un message, comme côté backend et mobile. */
++export type BroadcastLevel = "info" | "warning" | "urgent";
++
++/** Message de l'agence à sa salle d'attente (contrat `broadcast_message`). */
++export interface AgencyBroadcast {
++  type?: "broadcast_message";
++  id: string;
++  agency_id: string;
++  message: string;
++  level: BroadcastLevel;
++  sent_at: string;
++  expires_at: string;
++}
++
++export const BROADCAST_MAX_LENGTH = 280;
++
++export const BROADCAST_TTL_OPTIONS = [
++  { minutes: 15, label: "15 min" },
++  { minutes: 30, label: "30 min" },
++  { minutes: 60, label: "1 h" },
++  { minutes: 120, label: "2 h" },
++  { minutes: 240, label: "4 h" },
++  { minutes: 720, label: "Journée (12 h)" },
++] as const;
++
++const path = (orgId: string, branchId: string) =>
++  `/organizations/${encodeURIComponent(orgId)}/branches/${encodeURIComponent(branchId)}/broadcast`;
++
++export function isActive(message: AgencyBroadcast | null, now = Date.now()) {
++  return !!message && new Date(message.expires_at).getTime() > now;
++}
++
++// ── Relais de démonstration ────────────────────────────────────────────────
++// Sans backend joignable, le message est gardé dans le navigateur et relayé
++// aux autres onglets (écran /tv) par BroadcastChannel : la démo montre le même
++// parcours que la production, où le relais est le WebSocket du serveur.
++
++const CHANNEL = "tonde-broadcast";
++const storageKey = (branchId: string) => `tonde:broadcast:${branchId}`;
++
++export function readLocalBroadcast(branchId: string): AgencyBroadcast | null {
++  if (typeof window === "undefined") return null;
++  try {
++    const raw = window.localStorage.getItem(storageKey(branchId));
++    const parsed = raw ? (JSON.parse(raw) as AgencyBroadcast) : null;
++    return isActive(parsed) ? parsed : null;
++  } catch {
++    return null;
++  }
++}
++
++function relay(branchId: string, message: AgencyBroadcast | null) {
++  if (typeof window === "undefined") return;
++  try {
++    if (message) window.localStorage.setItem(storageKey(branchId), JSON.stringify(message));
++    else window.localStorage.removeItem(storageKey(branchId));
++  } catch {
++    // Stockage indisponible (navigation privée) : le relais direct suffit.
++  }
++  try {
++    const channel = new BroadcastChannel(CHANNEL);
++    channel.postMessage({ branchId, message });
++    channel.close();
++  } catch {
++    // Navigateur sans BroadcastChannel.
++  }
++}
++
++/** Écoute les messages relayés (écran TV). Retourne la fonction d'arrêt. */
++export function subscribeBroadcast(
++  listener: (branchId: string, message: AgencyBroadcast | null) => void,
++): () => void {
++  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
++    return () => {};
++  }
++  const channel = new BroadcastChannel(CHANNEL);
++  channel.onmessage = (event: MessageEvent) => {
++    const data = event.data as { branchId?: string; message?: AgencyBroadcast | null };
++    if (data?.branchId) listener(data.branchId, data.message ?? null);
++  };
++  return () => channel.close();
++}
++
++// ── API ────────────────────────────────────────────────────────────────────
++
++export type BroadcastOutcome =
++  | { mode: "live"; message: AgencyBroadcast | null }
++  | { mode: "demo"; message: AgencyBroadcast | null }
++  | { mode: "error"; code: string; message: string };
++
++function demoMessage(branchId: string, text: string, level: BroadcastLevel, ttl: number) {
++  const now = new Date();
++  return {
++    type: "broadcast_message" as const,
++    id: `demo-${now.getTime().toString(36)}`,
++    agency_id: branchId,
++    message: text,
++    level,
++    sent_at: now.toISOString(),
++    expires_at: new Date(now.getTime() + ttl * 60_000).toISOString(),
++  };
++}
++
++/** Le serveur est-il absent (démo) plutôt qu'en train de refuser ? */
++const unreachable = (r: ApiResult<unknown>) =>
++  !r.ok && (r.code === "NETWORK_UNAVAILABLE" || r.status === 401) && !sessionToken();
++
++export async function sendBroadcast(
++  orgId: string,
++  branchId: string,
++  text: string,
++  level: BroadcastLevel,
++  ttlMinutes: number,
++): Promise<BroadcastOutcome> {
++  const result = await tondeApi<AgencyBroadcast>(path(orgId, branchId), {
++    method: "POST",
++    body: { message: text, level, ttl_minutes: ttlMinutes },
++    token: sessionToken(),
++  });
++  if (result.ok) {
++    relay(branchId, result.data);
++    return { mode: "live", message: result.data };
++  }
++  if (unreachable(result)) {
++    const message = demoMessage(branchId, text, level, ttlMinutes);
++    relay(branchId, message);
++    return { mode: "demo", message };
++  }
++  return { mode: "error", code: result.code, message: result.message };
++}
++
++export async function fetchBroadcast(orgId: string, branchId: string): Promise<BroadcastOutcome> {
++  const result = await tondeApi<{ data: AgencyBroadcast | null }>(path(orgId, branchId), {
++    token: sessionToken(),
++  });
++  if (result.ok) return { mode: "live", message: result.data?.data ?? null };
++  if (unreachable(result)) return { mode: "demo", message: readLocalBroadcast(branchId) };
++  return { mode: "error", code: result.code, message: result.message };
++}
++
++export async function clearBroadcast(orgId: string, branchId: string): Promise<BroadcastOutcome> {
++  const result = await tondeApi<unknown>(path(orgId, branchId), {
++    method: "DELETE",
++    token: sessionToken(),
++  });
++  if (result.ok || unreachable(result)) {
++    relay(branchId, null);
++    return { mode: result.ok ? "live" : "demo", message: null };
++  }
++  return { mode: "error", code: result.code, message: result.message };
++}
+diff --git a/lib/tonde-api.ts b/lib/tonde-api.ts
+new file mode 100644
+index 0000000..3a68a80
+--- /dev/null
++++ b/lib/tonde-api.ts
+@@ -0,0 +1,76 @@
++import { getTondeEnv } from "@/lib/tonde-client";
++
++/**
++ * Appel HTTP vers le backend TONDE, avec le statut et le code métier.
++ *
++ * `tondeFetch` renvoie le corps JSON brut ; les écrans d'authentification et
++ * de diffusion ont besoin de distinguer un refus (400/409, code métier) d'un
++ * serveur injoignable — d'où ce petit utilitaire dédié.
++ */
++export type ApiResult<T> =
++  | { ok: true; status: number; data: T }
++  | { ok: false; status: number; code: string; message: string };
++
++export async function tondeApi<T>(
++  path: string,
++  init: { method?: string; body?: unknown; token?: string | null } = {},
++): Promise<ApiResult<T>> {
++  const { apiUrl } = getTondeEnv();
++  const headers = new Headers({ "Content-Type": "application/json" });
++  if (init.token) headers.set("Authorization", `Bearer ${init.token}`);
++  let response: Response;
++  try {
++    response = await fetch(`${apiUrl}/api/v1${path}`, {
++      method: init.method ?? "GET",
++      headers,
++      body: init.body === undefined ? undefined : JSON.stringify(init.body),
++    });
++  } catch {
++    return {
++      ok: false,
++      status: 0,
++      code: "NETWORK_UNAVAILABLE",
++      message: "Le serveur TONDE est injoignable.",
++    };
++  }
++  let json: unknown = null;
++  try {
++    json = await response.json();
++  } catch {
++    // Corps vide (204) ou non JSON.
++  }
++  if (response.ok) return { ok: true, status: response.status, data: json as T };
++
++  const detail = (json as { detail?: unknown } | null)?.detail;
++  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
++    const d = detail as { code?: string; message?: string };
++    return {
++      ok: false,
++      status: response.status,
++      code: d.code ?? `HTTP_${response.status}`,
++      message: d.message ?? "",
++    };
++  }
++  // Erreurs de validation FastAPI : liste d'objets `{msg}`.
++  const message = Array.isArray(detail)
++    ? detail.map((e) => (e as { msg?: string }).msg ?? "").filter(Boolean).join(" ")
++    : typeof detail === "string"
++      ? detail
++      : "";
++  return {
++    ok: false,
++    status: response.status,
++    code: response.status === 429 ? "RATE_LIMITED" : `HTTP_${response.status}`,
++    message,
++  };
++}
++
++/** Jeton d'accès de la session web, s'il y en a une (démo : aucun). */
++export function sessionToken(): string | null {
++  if (typeof window === "undefined") return null;
++  try {
++    return window.localStorage.getItem("tonde:access_token");
++  } catch {
++    return null;
++  }
++}
+-- 
+2.39.5
+

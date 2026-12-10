@@ -10,6 +10,7 @@ import 'package:tonde/core/settings/settings_providers.dart';
 import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/notifications/presentation/controllers/push_providers.dart';
 import 'package:tonde/features/tickets/presentation/controllers/home_widget_driver.dart';
+import 'package:tonde/features/tracking/presentation/widgets/call_takeover.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Délégués de localisation communs à toute l'application.
@@ -76,7 +77,17 @@ class TondeApp extends ConsumerWidget {
       // Plafond du facteur de police : au-delà de 1,3, les rangées de la carte
       // de ticket et les libellés de navigation débordent. Appliqué ici et non
       // écran par écran, pour qu'aucun ne puisse l'oublier.
-      builder: clampTextScale,
+      //
+      // L'écran d'appel « C'est votre tour » se pose au même niveau, au-dessus
+      // du routeur : il recouvre n'importe quelle page ouverte et hérite du
+      // même plafond de police.
+      builder: (context, child) => clampTextScale(
+        context,
+        CallTakeoverHost(
+          backButtonDispatcher: router.backButtonDispatcher,
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
       debugShowCheckedModeBanner: false,
     );
   }

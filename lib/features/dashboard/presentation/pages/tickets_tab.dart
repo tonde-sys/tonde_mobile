@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
+import 'package:tonde/features/tickets/presentation/controllers/visit_history_controller.dart';
+import 'package:tonde/features/tickets/presentation/widgets/visit_history.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -19,13 +22,42 @@ class TicketsTab extends ConsumerWidget {
     final ticketAsync = ref.watch(activeTicketProvider);
 
     return ticketAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: SkeletonTicketCard(),
+        ),
+      ),
       error: (error, stackTrace) => AsyncErrorView(
         error: error,
         onRetry: () => ref.invalidate(activeTicketProvider),
       ),
       data: (ticket) {
         if (ticket == null) {
+          final visits =
+              ref.watch(visitHistoryProvider).value ?? const <Ticket>[];
+          final closed = ref.watch(lastClosedTicketProvider).value;
+          if (visits.isNotEmpty) {
+            // Des passages existent : l'invitation à prendre un ticket reste
+            // en haut, le journal suit — l'onglet devient un carnet de bord.
+            return SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    l10n.tabTickets,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  _EmptyState(closed: closed),
+                  const SizedBox(height: 32),
+                  VisitHistorySection(visits: visits),
+                ],
+              ),
+            );
+          }
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -40,9 +72,7 @@ class TicketsTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   Expanded(
-                    child: _EmptyState(
-                      closed: ref.watch(lastClosedTicketProvider).value,
-                    ),
+                    child: _EmptyState(closed: closed),
                   ),
                 ],
               ),
@@ -51,7 +81,7 @@ class TicketsTab extends ConsumerWidget {
         }
         // Même pass que celui présenté juste après la prise de ticket : un
         // seul écran, une seule source de vérité (le flux de la file).
-        return TicketPass(ticket: ticket);
+        return TicketPass(ticket: ticket, variant: TicketPassVariant.tab);
       },
     );
   }
@@ -90,6 +120,7 @@ class _EmptyState extends StatelessWidget {
 
     return Center(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(

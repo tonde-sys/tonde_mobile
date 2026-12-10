@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tonde/app/theme/app_colors.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 
 /// Thèmes Material 3 clair et sombre de l'application.
 abstract final class AppTheme {
@@ -20,6 +21,8 @@ abstract final class AppTheme {
       textTheme: base.textTheme.apply(
         fontFamilyFallback: const ['Inter', 'Roboto'],
       ),
+      // Navigation courte (200 ms) : voir `TondePageTransitionsBuilder`.
+      pageTransitionsTheme: tondePageTransitions,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,

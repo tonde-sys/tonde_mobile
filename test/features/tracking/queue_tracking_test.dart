@@ -129,6 +129,33 @@ ApiClient _client({String? token = 'jeton-de-test'}) {
 
 void main() {
   group('QueueSnapshot.fromJson', () {
+    test("l'echeance d'appel suit le statut appele, et lui seul", () {
+      final deadline = DateTime(2026, 12, 6, 10, 3);
+      final called = QueueSnapshot(
+        ticketNumber: 'T-9999',
+        position: 0,
+        estimatedMinutes: null,
+        status: QueueStatus.called,
+        updatedAt: DateTime(2026, 12, 6, 10),
+        presentBefore: deadline,
+        absentWarning: true,
+      );
+
+      final moved = QueueSnapshot.fromJson(
+        const {'position': 0},
+        previous: called,
+      );
+      expect(moved.presentBefore, deadline);
+      expect(moved.absentWarning, isTrue);
+
+      final served = QueueSnapshot.fromJson(
+        const {'status': 'serving'},
+        previous: called,
+      );
+      expect(served.presentBefore, isNull);
+      expect(served.absentWarning, isFalse);
+    });
+
     test('lit les clés du contrat et les variantes de statut', () {
       final snapshot = QueueSnapshot.fromJson({
         'ticket_number': 'B-138',
@@ -408,6 +435,94 @@ void main() {
       // Le QR vient du ticket, jamais du flux : sans ce repli, l'ecran
       // perdrait le code a la premiere mise a jour.
       expect(snapshot.qrPayload, _ticket.qrToken);
+      // `timeout_seconds` fixe l'heure limite de presentation : c'est elle
+      // qu'affiche le compte a rebours de l'ecran d'appel.
+      final left = snapshot.presentBefore!.difference(DateTime.now());
+      expect(left.inSeconds, inInclusiveRange(170, 180));
+      expect(snapshot.absentWarning, isFalse);
+    });
+
+    test("l'avertissement d'absence recale l'echeance sans changer le statut",
+        () async {
+      final socket = _FakeSocket();
+      final service = WebSocketQueueTrackingService(
+        config: _config(),
+        client: _client(),
+        connect: (_) => socket,
+      );
+      final updates = <QueueUpdate>[];
+      final subscription = service.watch(_ticket).listen(updates.add);
+
+      socket.push(
+        jsonEncode({
+          'type': 'your_turn',
+          'ticket_number': 'T-9999',
+          'counter_name': 'Guichet 4',
+          'timeout_seconds': 180,
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      socket.push(
+        jsonEncode({
+          'type': 'absent_warning',
+          'ticket_number': 'T-9999',
+          'counter_name': 'Guichet 4',
+          'seconds_left': 60,
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final warned = updates.last.snapshot;
+      expect(warned.status, QueueStatus.called);
+      expect(warned.absentWarning, isTrue);
+      expect(
+        warned.presentBefore!.difference(DateTime.now()).inSeconds,
+        inInclusiveRange(50, 60),
+      );
+
+      // Un mouvement de file ne transporte ni statut ni echeance : l'ecran
+      // d'appel ne doit pas perdre son compte a rebours pour autant.
+      socket.push(
+        jsonEncode({
+          'type': 'queue_update',
+          'ticket_number': 'T-9999',
+          'position': 0,
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(updates.last.snapshot.presentBefore, warned.presentBefore);
+      expect(updates.last.snapshot.absentWarning, isTrue);
+
+      // Un rappel du guichet relance un delai complet et leve l'alerte.
+      socket.push(
+        jsonEncode({
+          'type': 'your_turn',
+          'ticket_number': 'T-9999',
+          'counter_name': 'Guichet 4',
+          'timeout_seconds': 180,
+          'recall': true,
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(updates.last.snapshot.absentWarning, isFalse);
+      expect(
+        updates.last.snapshot.presentBefore!
+            .difference(DateTime.now())
+            .inSeconds,
+        greaterThan(150),
+      );
+
+      // Quitter l'appel efface l'echeance : elle n'a plus de sens.
+      socket.push(
+        jsonEncode({'type': 'ticket_absent', 'ticket_number': 'T-9999'}),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(updates.last.snapshot.status, QueueStatus.absent);
+      expect(updates.last.snapshot.presentBefore, isNull);
+      expect(updates.last.snapshot.absentWarning, isFalse);
+
+      await subscription.cancel();
     });
 
     test('la cloture du service termine le suivi', () async {
@@ -560,10 +675,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('T-9999'), findsOneWidget);
-      expect(find.text('Waiting'), findsOneWidget);
+      expect(find.text('WAITING'), findsOneWidget);
       expect(find.text('T-9997'), findsOneWidget);
       expect(find.text('Guichet 3'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
+      // C'est l'ecran de detail : ni marque TONDE, ni bouton vers lui-meme,
+      // mais une fleche de retour.
+      expect(find.text('TONDE'), findsNothing);
+      expect(find.text('View details'), findsNothing);
+      expect(find.byType(BackButtonIcon), findsOneWidget);
     });
 
     testWidgets('sans prévision fiable, annonce l’attente au lieu de 0 min', (
