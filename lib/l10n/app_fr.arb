@@ -1513,5 +1513,22 @@
   "claimFailed": "L'ajout a échoué. Réessayez dans un instant.",
   "@claimFailed": {
     "description": "Échec générique du rattachement."
+  },
+  "homeGreeting": "Bonjour, {name}",
+  "@homeGreeting": {
+    "description": "Salutation de l'accueil, avec le prénom.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moreAccountSubtitle": "Photo, nom et coordonnées",
+  "@moreAccountSubtitle": {
+    "description": "Sous-titre de la tuile de compte (onglet Plus)."
+  },
+  "organizationsTitle": "Organisations",
+  "@organizationsTitle": {
+    "description": "Titre de la liste des organisations."
   }
 }

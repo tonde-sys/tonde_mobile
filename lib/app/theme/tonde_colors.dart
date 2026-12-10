@@ -78,12 +78,12 @@ abstract final class TondeColors {
   /// Fond de page autour du coupon.
   static Color passBackground(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF0F172A)
-      : const Color(0xFFEFF4FF);
+      ? const Color(0xFF000000)
+      : const Color(0xFFF2F2F7);
 
   /// Corps du coupon.
   static Color passCard(Brightness brightness) =>
-      brightness == Brightness.dark ? const Color(0xFF172033) : Colors.white;
+      brightness == Brightness.dark ? const Color(0xFF1C1C1E) : Colors.white;
 
   /// Encre (texte et icônes) sur le coupon.
   static Color passInk(Brightness brightness) =>
@@ -94,8 +94,18 @@ abstract final class TondeColors {
   /// Liseré et ligne de perforation sur le coupon.
   static Color passOutline(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF334155)
-      : const Color(0xFFDCE5F5);
+      ? const Color(0xFF38383A)
+      : const Color(0xFFE3E3E8);
+
+  /// Dégradé de marque (bannière d'accueil, connexion, ticket scanné).
+  ///
+  /// Bleu vers bleu nuit, identique en clair et en sombre : le texte blanc y
+  /// reste lisible partout, et la carte garde sa présence sur fond noir au
+  /// lieu de virer au pastel.
+  static const List<Color> brandGradient = [
+    Color(0xFF2F6BF0),
+    Color(0xFF1C3A99),
+  ];
 
   /// Bout du dégradé d'en-tête : [primary] assombri vers le bleu nuit.
   static Color passDeepBlue(Color primary) =>

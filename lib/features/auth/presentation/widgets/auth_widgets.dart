@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -17,10 +18,10 @@ class AuthBrandHeader extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(TondeRadius.xxl),
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [scheme.primary, scheme.tertiary],
+          colors: TondeColors.brandGradient,
         ),
       ),
       child: Padding(

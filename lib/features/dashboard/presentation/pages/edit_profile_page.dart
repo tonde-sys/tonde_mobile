@@ -143,7 +143,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: l10n.nameLabel,
                   prefixIcon: const Icon(Icons.person_outline),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) => value == null || value.trim().isEmpty
                     ? l10n.fieldRequired
@@ -162,7 +161,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: l10n.profileEmail,
                   prefixIcon: const Icon(Icons.email_outlined),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: _validateEmail,
               ),
@@ -175,7 +173,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: l10n.profilePhone,
                   prefixIcon: const Icon(Icons.phone_outlined),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: _validatePhone,
               ),
@@ -188,7 +185,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: l10n.profileRole,
                   prefixIcon: const Icon(Icons.badge_outlined),
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
@@ -200,7 +196,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: l10n.profileOrganization,
                   prefixIcon: const Icon(Icons.business_outlined),
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 28),

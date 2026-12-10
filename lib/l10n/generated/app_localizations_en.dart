@@ -1484,4 +1484,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get claimFailed => 'Adding failed. Try again in a moment.';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get moreAccountSubtitle => 'Photo, name and contact details';
+
+  @override
+  String get organizationsTitle => 'Organizations';
 }

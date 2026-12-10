@@ -74,7 +74,7 @@ class _AssistanceTabState extends ConsumerState<AssistanceTab>
           Text(
             l10n.helpCenterTitle,
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
@@ -153,7 +153,7 @@ class _HelpCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final background = emphasized ? scheme.primaryContainer : scheme.surface;
+    final background = emphasized ? scheme.primaryContainer : null;
     final foreground = emphasized
         ? scheme.onPrimaryContainer
         : scheme.onSurface;
@@ -207,8 +207,10 @@ class _HelpCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    // Pas de flèche typographique : toutes les polices ne la
+                    // dessinent pas, et le chevron dit déjà « ouvrir ».
                     Text(
-                      '$action →',
+                      action,
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w700,

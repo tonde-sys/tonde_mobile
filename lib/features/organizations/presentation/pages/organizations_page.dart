@@ -27,7 +27,7 @@ class _OrganizationsPageState extends ConsumerState<OrganizationsPage> {
     final organizationsAsync = ref.watch(organizationsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.appTitle)),
+      appBar: AppBar(title: Text(l10n.organizationsTitle)),
       body: organizationsAsync.when(
         loading: () => const SkeletonList(),
         error: (error, stackTrace) => AsyncErrorView(
@@ -53,11 +53,8 @@ class _OrganizationsPageState extends ConsumerState<OrganizationsPage> {
                     onChanged: (value) => setState(() => _query = value),
                     decoration: InputDecoration(
                       hintText: l10n.organizationsSearchHint,
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search_rounded),
                       isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
                     ),
                   ),
                 ),

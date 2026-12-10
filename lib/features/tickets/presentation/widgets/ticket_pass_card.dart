@@ -106,11 +106,13 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(24),
             child: Ink(
+              // Carte blanche sur fond gris en clair, sans contour ; en sombre
+              // un filet discret détache la carte du noir.
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
-                ),
+                border: theme.brightness == Brightness.dark
+                    ? Border.all(color: scheme.outlineVariant)
+                    : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,9 +138,11 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                             widget.ticket.number,
                             key: ValueKey(widget.ticket.number),
                             style: theme.textTheme.headlineMedium?.copyWith(
-                              fontFamily: 'monospace',
+                              // Inter en chiffres tabulaires : la police
+                              // « monospace » n'existe pas sur tous les
+                              // Android et s'affichait en rectangles.
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 2,
+                              letterSpacing: 0.5,
                               color: scheme.primary,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -411,8 +415,13 @@ class _PassMetric extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        TondeValueSwitcher(
-          child: valueWidget ??
+        // Une seule ligne, réduite au besoin : « Bientôt votre tour » ne
+        // doit pas casser la rangée en deux hauteurs différentes.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: TondeValueSwitcher(
+            child: valueWidget ??
               Text(
                 value,
                 key: ValueKey(value),
@@ -424,6 +433,7 @@ class _PassMetric extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+          ),
         ),
       ],
     );
@@ -481,12 +491,15 @@ class _PassFooter extends StatelessWidget {
               height: 72,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
-                pendingSync ? Icons.cloud_off_outlined : Icons.qr_code_2,
-                color: scheme.onSurfaceVariant,
+                pendingSync
+                    ? Icons.cloud_off_rounded
+                    : Icons.qr_code_2_rounded,
+                size: 40,
+                color: scheme.primary,
               ),
             ),
           const SizedBox(width: 14),

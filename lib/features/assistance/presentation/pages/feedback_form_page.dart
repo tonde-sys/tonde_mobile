@@ -187,7 +187,6 @@ class _FeedbackFormPageState extends ConsumerState<FeedbackFormPage> {
                 labelText: l10n.feedbackMessage,
                 hintText: l10n.feedbackMessageHint,
                 alignLabelWithHint: true,
-                border: const OutlineInputBorder(),
                 counterText: l10n.feedbackMessageCounter(_length),
                 helperText: _length == 0 || _length >= _minLength
                     ? null
