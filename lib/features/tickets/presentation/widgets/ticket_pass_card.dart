@@ -236,8 +236,14 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                                 ),
                                 const _MetricSeparator(),
                                 _MetricRow(
-                                  icon: Icons.schedule_rounded,
-                                  label: l10n.trackingWaitTime,
+                                  icon: next
+                                      ? Icons.near_me_outlined
+                                      : Icons.schedule_rounded,
+                                  // « État » est court : la valeur garde
+                                  // toute la place, sans libellé tronqué.
+                                  label: next
+                                      ? l10n.stateLabel
+                                      : l10n.trackingWaitTime,
                                   // Personne devant : on le dit tel quel,
                                   // plutôt qu'un compte à rebours approximatif.
                                   value: next
