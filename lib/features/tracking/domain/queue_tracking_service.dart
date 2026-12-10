@@ -8,6 +8,9 @@ enum QueueFeedSource {
 
   /// Repli sur un rafraîchissement périodique HTTP.
   polling,
+
+  /// Dernier instantané conservé localement, avant la prochaine réponse serveur.
+  cached,
 }
 
 /// Mise à jour de la file, avec son origine.
@@ -24,8 +27,8 @@ final class QueueUpdate {
 /// Suivi temps réel de la file d'attente.
 ///
 /// Le flux est froid : une souscription ouvre la connexion, son annulation la
-/// ferme. Aucun état n'est conservé côté mobile — le backend reste la source de
-/// vérité de la position et du statut.
+/// ferme. Le dernier instantané confirmé peut être conservé localement pour un
+/// affichage hors ligne ; le backend reste la source de vérité.
 abstract interface class QueueTrackingService {
   /// Émet une mise à jour à chaque changement de position ou de statut.
   Stream<QueueUpdate> watch(Ticket ticket);

@@ -386,6 +386,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackingPolling => 'Fallback';
 
   @override
+  String get trackingCached => 'Local cache';
+
+  @override
   String trackingUpdatedAt(String time) {
     return 'Updated at $time';
   }

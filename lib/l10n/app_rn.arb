@@ -113,6 +113,7 @@
   "trackingQrHint": "Erekana iyi kode ku biro",
   "trackingLive": "Mu gihe nyacyo",
   "trackingPolling": "Uburyo bw'inyuma",
+  "trackingCached": "Amakuru yabitswe",
   "trackingUpdatedAt": "Yavuguruwe {time}",
   "trackingCalledBanner": "Ni igihe cawe",
   "trackingCalledBannerBody": "Erekana kode yawe ya QR ku biro.",

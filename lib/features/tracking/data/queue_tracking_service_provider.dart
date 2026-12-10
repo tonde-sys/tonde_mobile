@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/core/config/app_config_provider.dart';
 import 'package:tonde/core/network/dio_provider.dart';
+import 'package:tonde/core/offline/local_cache_provider.dart';
 import 'package:tonde/features/tracking/data/mock_queue_tracking_service.dart';
 import 'package:tonde/features/tracking/data/websocket_queue_tracking_service.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
@@ -19,5 +20,6 @@ final queueTrackingServiceProvider = Provider<QueueTrackingService>((ref) {
   return WebSocketQueueTrackingService(
     config: config,
     client: ref.watch(apiClientProvider),
+    cache: ref.watch(localCacheProvider),
   );
 });

@@ -113,6 +113,7 @@
   "trackingQrHint": "Show this code at the counter",
   "trackingLive": "Live",
   "trackingPolling": "Fallback",
+  "trackingCached": "Local cache",
   "trackingUpdatedAt": "Updated at {time}",
   "trackingCalledBanner": "It's your turn",
   "trackingCalledBannerBody": "Show your QR code at the counter.",

@@ -66,10 +66,9 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
     // Une action laissée en attente lors d'une session hors ligne doit aussi
     // être rejouée au démarrage si le réseau est déjà revenu : sans cela, elle
     // resterait bloquée jusqu'à la prochaine coupure.
-    if (ticket != null &&
-        ticket.pendingSync &&
-        service is CachedTicketService &&
-        ref.read(isOnlineProvider)) {
+    if (service is CachedTicketService &&
+        ref.read(isOnlineProvider) &&
+        await service.pendingCount() > 0) {
       final synced = await service.syncPending();
       if (synced != null) {
         _watchStatus(synced);

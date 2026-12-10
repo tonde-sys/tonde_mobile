@@ -389,6 +389,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trackingPolling => 'Mode secours';
 
   @override
+  String get trackingCached => 'Cache local';
+
+  @override
   String trackingUpdatedAt(String time) {
     return 'Mis à jour à $time';
   }

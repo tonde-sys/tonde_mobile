@@ -388,6 +388,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get trackingPolling => 'Uburyo bw\'inyuma';
 
   @override
+  String get trackingCached => 'Amakuru yabitswe';
+
+  @override
   String trackingUpdatedAt(String time) {
     return 'Yavuguruwe $time';
   }

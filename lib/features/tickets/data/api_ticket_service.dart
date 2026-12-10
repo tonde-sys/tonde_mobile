@@ -32,10 +32,13 @@ final class ApiTicketService implements TicketService {
     required Organization organization,
     required Agency agency,
     required AgencyService service,
+    String? clientActionId,
   }) async {
+    final actionId = clientActionId ?? _newActionId();
     try {
       final payload = await _client.post(
         '/tickets',
+        headers: <String, String>{'Idempotency-Key': actionId},
         body: <String, Object?>{
           'agency_id': agency.id,
           'service_id': service.id,
@@ -43,7 +46,7 @@ final class ApiTicketService implements TicketService {
           // le réseau a coupé la réponse sans couper la requête. Sans cet
           // identifiant, un client qui insiste se retrouve avec deux tickets
           // (ou un 409 qu'il ne comprend pas).
-          'client_action_id': _newActionId(),
+          'client_action_id': actionId,
         },
       );
       final ticket = ticketFromBackend(payload);

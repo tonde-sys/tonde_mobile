@@ -151,6 +151,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
         : switch (update?.source) {
             QueueFeedSource.live => l10n.passLive,
             QueueFeedSource.polling => l10n.trackingPolling,
+            QueueFeedSource.cached => l10n.trackingCached,
             null => l10n.passOffline,
           };
 

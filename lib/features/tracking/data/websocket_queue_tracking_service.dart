@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/logging/app_logger.dart';
 import 'package:tonde/core/network/api_client.dart';
+import 'package:tonde/core/offline/local_cache.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
 import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
@@ -60,6 +62,7 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
   WebSocketQueueTrackingService({
     required AppConfig config,
     required ApiClient client,
+    LocalCache? cache,
     this.pollInterval = const Duration(seconds: 15),
     this.reconnectEveryPolls = 4,
     this.pingInterval = const Duration(seconds: 25),
@@ -67,12 +70,14 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
     Future<Map<String, dynamic>> Function(Ticket ticket)? pollOverride,
   }) : _config = config,
        _client = client,
+       _cache = cache,
        _connect =
            connect ?? ((uri) => _ChannelSocket(WebSocketChannel.connect(uri))),
        _pollOverride = pollOverride;
 
   final AppConfig _config;
   final ApiClient _client;
+  final LocalCache? _cache;
 
   /// Période du repli HTTP.
   final Duration pollInterval;
@@ -107,6 +112,7 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
     var closed = false;
     var pollsSinceSocket = 0;
     var generation = 0;
+    var receivedNetworkSnapshot = false;
     QueueSnapshot? last;
 
     // Le QR vient du ticket, jamais du flux : les événements de file ne le
@@ -120,6 +126,10 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
       }
       last = snapshot;
       controller.add(QueueUpdate(snapshot: snapshot, source: source));
+      if (source != QueueFeedSource.cached) {
+        receivedNetworkSnapshot = true;
+        _persistSnapshot(ticket, snapshot);
+      }
     }
 
     void emitFrom(Map<String, dynamic> json, QueueFeedSource source) {
@@ -128,6 +138,34 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
         previous: last,
       ).copyWith(qrPayload: last?.qrPayload ?? qrFallback);
       emit(snapshot, source);
+    }
+
+    Future<void> restoreCachedSnapshot() async {
+      final cache = _cache;
+      if (cache == null || ticket.id == null) return;
+      try {
+        final document = await cache.read(_cacheKey(ticket));
+        if (closed ||
+            receivedNetworkSnapshot ||
+            last != null ||
+            document is! Map) {
+          return;
+        }
+        final data = Map<String, dynamic>.from(document);
+        final updatedAt = DateTime.tryParse('${data['updated_at']}');
+        if (updatedAt == null) return;
+        final snapshot = QueueSnapshot.fromJson(
+          data,
+          now: updatedAt,
+        ).copyWith(qrPayload: qrFallback);
+        emit(snapshot, QueueFeedSource.cached);
+      } on Object catch (error, stackTrace) {
+        AppLogger.debug(
+          'Restauration du snapshot de file impossible.',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
     }
 
     /// Applique un changement de statut sans toucher au reste.
@@ -220,10 +258,7 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
           final called = decoded['called_number']?.toString();
           if (called != null && last != null) {
             emit(
-              last!.copyWith(
-                calledNumber: called,
-                updatedAt: DateTime.now(),
-              ),
+              last!.copyWith(calledNumber: called, updatedAt: DateTime.now()),
               QueueFeedSource.live,
             );
           }
@@ -296,7 +331,10 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
     };
 
     controller = StreamController<QueueUpdate>(
-      onListen: openSocket,
+      onListen: () {
+        unawaited(restoreCachedSnapshot());
+        openSocket();
+      },
       onCancel: () {
         closed = true;
         generation++;
@@ -310,6 +348,55 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
     );
 
     return controller.stream;
+  }
+
+  String _cacheKey(Ticket ticket) =>
+      'queue.snapshot.${ticket.agencyId}.${ticket.id}';
+
+  void _persistSnapshot(Ticket ticket, QueueSnapshot snapshot) {
+    final cache = _cache;
+    if (cache == null || ticket.id == null) return;
+    unawaited(
+      cache
+          .write(_cacheKey(ticket), <String, Object?>{
+            'ticket_number': snapshot.ticketNumber,
+            'position': snapshot.position,
+            'estimated_wait_minutes': snapshot.estimatedMinutes,
+            'status': switch (snapshot.status) {
+              QueueStatus.waiting => 'waiting',
+              QueueStatus.called => 'called',
+              QueueStatus.inService => 'in_service',
+              QueueStatus.absent => 'absent',
+              QueueStatus.done => 'done',
+            },
+            'updated_at': snapshot.updatedAt.toUtc().toIso8601String(),
+            'current_called_number': snapshot.calledNumber,
+            'counter_name': snapshot.counterLabel,
+            'qr_payload': snapshot.qrPayload,
+            'eta_version': snapshot.etaVersion,
+            'eta_calculated_at': snapshot.etaCalculatedAt
+                ?.toUtc()
+                .toIso8601String(),
+            'total_in_queue': snapshot.totalInQueue,
+            'paused_counters': snapshot.pausedCounters
+                .map(
+                  (counter) => <String, Object?>{
+                    'name': counter.name,
+                    'paused_until': counter.pausedUntil
+                        ?.toUtc()
+                        .toIso8601String(),
+                  },
+                )
+                .toList(growable: false),
+          })
+          .catchError((Object error, StackTrace stackTrace) {
+            AppLogger.debug(
+              'Mise en cache du snapshot de file impossible.',
+              error: error,
+              stackTrace: stackTrace,
+            );
+          }),
+    );
   }
 
   /// État complet par HTTP, quand le socket n'est pas disponible.

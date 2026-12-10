@@ -22,6 +22,7 @@ abstract interface class TicketService {
     required Organization organization,
     required Agency agency,
     required AgencyService service,
+    String? clientActionId,
   });
 
   /// Enregistre l'état courant de [ticket] dans la mémoire locale.

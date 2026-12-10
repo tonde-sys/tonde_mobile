@@ -790,6 +790,12 @@ abstract class AppLocalizations {
   /// **'Mode secours'**
   String get trackingPolling;
 
+  /// Indique que le dernier instantané affiché vient du cache local et non d'une réponse récente du serveur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cache local'**
+  String get trackingCached;
+
   /// Heure de la dernière mise à jour reçue.
   ///
   /// In fr, this message translates to:

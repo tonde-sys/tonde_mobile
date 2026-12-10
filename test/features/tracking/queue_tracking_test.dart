@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/app.dart';
 import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/core/network/api_client.dart';
+import 'package:tonde/core/offline/local_cache.dart';
 import 'package:tonde/core/security/auth_token_store.dart';
 import 'package:tonde/core/security/secure_key_value_store.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
@@ -159,47 +160,47 @@ void main() {
       expect(snapshot.calledNumber, isNull);
     });
 
-    test('un ETA null du serveur AWTE ne réutilise pas une ancienne valeur', () {
-      final previous = QueueSnapshot.fromJson(const {
-        'ticket_number': 'A-001',
-        'estimated_wait_minutes': 12,
-        'eta_version': 3,
-      });
-      final next = QueueSnapshot.fromJson(
-        const {
+    test(
+      'un ETA null du serveur AWTE ne réutilise pas une ancienne valeur',
+      () {
+        final previous = QueueSnapshot.fromJson(const {
+          'ticket_number': 'A-001',
+          'estimated_wait_minutes': 12,
+          'eta_version': 3,
+        });
+        final next = QueueSnapshot.fromJson(const {
           'ticket_number': 'A-001',
           'estimated_wait_minutes': null,
           'eta_version': 4,
-        },
-        previous: previous,
-      );
+        }, previous: previous);
 
-      expect(next.estimatedMinutes, isNull);
-    });
+        expect(next.estimatedMinutes, isNull);
+      },
+    );
 
-    test('date le calcul ETA pour servir de point de départ au compte à rebours', () {
-      final snapshot = QueueSnapshot.fromJson(
-        {
-          'estimated_wait_minutes': 4,
-          'eta_calculated_at': '2026-12-04T12:00:00Z',
-        },
-        // Le message met 30 secondes à arriver : le compte à rebours doit
-        // partir du calcul du serveur, pas de la réception sur le téléphone.
-        now: DateTime.utc(2026, 12, 4, 12, 0, 30),
-      );
+    test(
+      'date le calcul ETA pour servir de point de départ au compte à rebours',
+      () {
+        final snapshot = QueueSnapshot.fromJson(
+          {
+            'estimated_wait_minutes': 4,
+            'eta_calculated_at': '2026-12-04T12:00:00Z',
+          },
+          // Le message met 30 secondes à arriver : le compte à rebours doit
+          // partir du calcul du serveur, pas de la réception sur le téléphone.
+          now: DateTime.utc(2026, 12, 4, 12, 0, 30),
+        );
 
-      expect(snapshot.etaCalculatedAt, DateTime.utc(2026, 12, 4, 12, 0));
-      expect(snapshot.etaStart, DateTime.utc(2026, 12, 4, 12, 0));
-      expect(snapshot.updatedAt, DateTime.utc(2026, 12, 4, 12, 0, 30));
-    });
+        expect(snapshot.etaCalculatedAt, DateTime.utc(2026, 12, 4, 12, 0));
+        expect(snapshot.etaStart, DateTime.utc(2026, 12, 4, 12, 0));
+        expect(snapshot.updatedAt, DateTime.utc(2026, 12, 4, 12, 0, 30));
+      },
+    );
 
     test('lit les guichets en pause avec leur heure de reprise', () {
       final snapshot = QueueSnapshot.fromJson({
         'paused_counters': [
-          {
-            'name': 'Guichet 1',
-            'paused_until': '2026-11-22T12:45:00Z',
-          },
+          {'name': 'Guichet 1', 'paused_until': '2026-11-22T12:45:00Z'},
         ],
       });
 
@@ -468,27 +469,30 @@ void main() {
       await subscription.cancel();
     });
 
-    test('sans jeton, le service ne tente pas un socket voue au refus', () async {
-      var attempts = 0;
-      final service = WebSocketQueueTrackingService(
-        config: _config(),
-        client: _client(token: null),
-        connect: (_) {
-          attempts++;
-          return _FakeSocket();
-        },
-        pollOverride: (ticket) async => {
-          'ticket_number': ticket.number,
-          'position': 2,
-          'status': 'waiting',
-        },
-      );
+    test(
+      'sans jeton, le service ne tente pas un socket voue au refus',
+      () async {
+        var attempts = 0;
+        final service = WebSocketQueueTrackingService(
+          config: _config(),
+          client: _client(token: null),
+          connect: (_) {
+            attempts++;
+            return _FakeSocket();
+          },
+          pollOverride: (ticket) async => {
+            'ticket_number': ticket.number,
+            'position': 2,
+            'status': 'waiting',
+          },
+        );
 
-      final update = await service.watch(_ticket).first;
+        final update = await service.watch(_ticket).first;
 
-      expect(attempts, 0);
-      expect(update.source, QueueFeedSource.polling);
-    });
+        expect(attempts, 0);
+        expect(update.source, QueueFeedSource.polling);
+      },
+    );
 
     test('bascule en polling quand le socket tombe', () async {
       final socket = _FakeSocket();
@@ -534,6 +538,36 @@ void main() {
       expect(update.source, QueueFeedSource.polling);
       expect(update.snapshot.position, 7);
     });
+
+    test(
+      'restaure hors ligne le dernier snapshot avec son heure réelle',
+      () async {
+        final cache = MemoryLocalCache();
+        final updatedAt = DateTime.utc(2026, 3, 16, 10, 30);
+        await cache.write(
+          'queue.snapshot.${_ticket.agencyId}.${_ticket.id}',
+          <String, Object?>{
+            'ticket_number': _ticket.number,
+            'position': 4,
+            'estimated_wait_minutes': 8,
+            'status': 'waiting',
+            'updated_at': updatedAt.toIso8601String(),
+          },
+        );
+        final service = WebSocketQueueTrackingService(
+          config: _config(),
+          client: _client(),
+          cache: cache,
+          connect: (_) => _FakeSocket(),
+        );
+
+        final update = await service.watch(_ticket).first;
+
+        expect(update.source, QueueFeedSource.cached);
+        expect(update.snapshot.position, 4);
+        expect(update.snapshot.updatedAt, updatedAt);
+      },
+    );
   });
 
   group('QueueTrackingPage', () {

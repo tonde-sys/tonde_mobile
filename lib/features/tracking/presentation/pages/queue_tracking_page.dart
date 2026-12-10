@@ -34,8 +34,10 @@ class QueueTrackingPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.ticketDetailsTitle)),
       body: ticketAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            AsyncErrorView(error: error, onRetry: () => ref.invalidate(activeTicketProvider)),
+        error: (error, stackTrace) => AsyncErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(activeTicketProvider),
+        ),
         data: (ticket) {
           if (ticket == null) {
             return _NoTicket(
@@ -183,7 +185,7 @@ class _DetailsContentState extends ConsumerState<_DetailsContent> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final snapshot = _snapshot;
-    final updatedAt = DateFormat('HH:mm').format(snapshot.updatedAt);
+    final updatedAt = DateFormat('dd/MM HH:mm').format(snapshot.updatedAt);
 
     return RefreshIndicator(
       onRefresh: () async => _refresh(),
@@ -620,7 +622,8 @@ class _DetailRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: valueWidget ??
+            child:
+                valueWidget ??
                 Text(
                   value,
                   textAlign: TextAlign.right,
@@ -839,7 +842,12 @@ class _SourcePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isLive = source == QueueFeedSource.live;
-    final color = isLive ? const Color(0xFF1D9E75) : const Color(0xFFBA7517);
+    final isCached = source == QueueFeedSource.cached;
+    final color = isLive
+        ? const Color(0xFF1D9E75)
+        : isCached
+        ? const Color(0xFF667085)
+        : const Color(0xFFBA7517);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -850,10 +858,22 @@ class _SourcePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(isLive ? Icons.bolt : Icons.sync, size: 13, color: color),
+          Icon(
+            isLive
+                ? Icons.bolt
+                : isCached
+                ? Icons.storage_outlined
+                : Icons.sync,
+            size: 13,
+            color: color,
+          ),
           const SizedBox(width: 5),
           Text(
-            isLive ? l10n.trackingLive : l10n.trackingPolling,
+            isLive
+                ? l10n.trackingLive
+                : isCached
+                ? l10n.trackingCached
+                : l10n.trackingPolling,
             style: TextStyle(
               color: color,
               fontSize: 12,

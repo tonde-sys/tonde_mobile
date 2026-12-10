@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:tonde/core/errors/app_exception.dart';
 import 'package:tonde/core/logging/app_logger.dart';
 import 'package:tonde/core/offline/local_cache.dart';
@@ -33,9 +35,11 @@ final class CachedTicketService implements TicketService {
     required TicketService remote,
     required LocalCache cache,
     required bool Function() isOnline,
+    String Function()? actionIdGenerator,
   }) : _remote = remote,
        _cache = cache,
-       _isOnline = isOnline;
+       _isOnline = isOnline,
+       _actionIdGenerator = actionIdGenerator ?? _newClientActionId;
 
   static const String activeKey = 'ticket.active';
   static const String pendingKey = 'ticket.pending';
@@ -50,6 +54,17 @@ final class CachedTicketService implements TicketService {
   final TicketService _remote;
   final LocalCache _cache;
   final bool Function() _isOnline;
+  final String Function() _actionIdGenerator;
+
+  static String _newClientActionId() {
+    final random = Random.secure();
+    final entropy = List<String>.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      growable: false,
+    ).join();
+    return 'mob-$entropy';
+  }
 
   @override
   Future<Ticket?> activeTicket() async {
@@ -63,7 +78,7 @@ final class CachedTicketService implements TicketService {
         // Le serveur dit « aucun ticket » : seul un ticket encore en attente
         // de synchronisation garde sa valeur locale, tout autre ticket
         // confirmé est périmé (servi, annulé ou expiré).
-        final cached = await _readActive();
+        final cached = await _readActive() ?? await _readPendingTicket();
         if (cached != null && cached.pendingSync) {
           return cached;
         }
@@ -84,7 +99,7 @@ final class CachedTicketService implements TicketService {
         // Réseau tombé pendant l'appel : on retombe sur le cache.
       }
     }
-    return _readActive();
+    return await _readActive() ?? await _readPendingTicket();
   }
 
   @override
@@ -92,37 +107,12 @@ final class CachedTicketService implements TicketService {
     required Organization organization,
     required Agency agency,
     required AgencyService service,
+    String? clientActionId,
   }) async {
-    if (_isOnline()) {
-      try {
-        final ticket = await _remote.createTicket(
-          organization: organization,
-          agency: agency,
-          service: service,
-        );
-        await _writeActive(ticket);
-        return ticket;
-      } on TicketAlreadyActiveException {
-        // Invariant métier, pas une panne réseau : il doit remonter tel quel.
-        rethrow;
-      } on Object catch (error) {
-        // Seul un échec de transport justifie le mode hors ligne. Tout le reste
-        // est une réponse du serveur : elle doit atteindre l'écran.
-        if (!_isTransportFailure(error)) {
-          rethrow;
-        }
-      }
-    }
-
-    final existing = await _readActive();
-    if (existing != null && !existing.isClosed) {
-      throw TicketAlreadyActiveException(existing);
-    }
+    final actionId = clientActionId ?? _actionIdGenerator();
     final pending = Ticket(
       number: 'L-${DateTime.now().millisecondsSinceEpoch % 100000}',
       position: service.waitingCount + 1,
-      // Estimation locale, identique à celle du mock (une minute par
-      // personne devant) : elle sera remplacée par la valeur du serveur.
       estimatedMinutes: service.waitingCount,
       organizationId: organization.id,
       organizationName: organization.name,
@@ -133,14 +123,67 @@ final class CachedTicketService implements TicketService {
       pendingSync: true,
       issuedAt: DateTime.now(),
     );
+    final previous = await _readActive();
+    if (!_isOnline() && previous != null && !previous.isClosed) {
+      throw TicketAlreadyActiveException(previous);
+    }
+
+    // Persist the intent before sending it: a process shutdown after the server
+    // commits but before the response arrives must replay the same action ID.
+    await _writePending(
+      ticket: pending,
+      organization: organization,
+      agency: agency,
+      service: service,
+      clientActionId: actionId,
+    );
     await _writeActive(pending);
+
+    if (_isOnline()) {
+      try {
+        final ticket = await _remote.createTicket(
+          organization: organization,
+          agency: agency,
+          service: service,
+          clientActionId: actionId,
+        );
+        await _writeActive(ticket);
+        await _cache.write(pendingKey, null);
+        return ticket;
+      } on TicketAlreadyActiveException catch (error) {
+        // Invariant métier, pas une panne réseau : il doit remonter tel quel.
+        await _writeActive(error.existingTicket);
+        await _cache.write(pendingKey, null);
+        rethrow;
+      } on Object catch (error) {
+        // Seul un échec de transport justifie le mode hors ligne. Tout le reste
+        // est une réponse du serveur : elle doit atteindre l'écran.
+        if (_isTransportFailure(error)) {
+          return pending;
+        }
+        await _cache.write(pendingKey, null);
+        await _writeActive(previous);
+        rethrow;
+      }
+    }
+
+    return pending;
+  }
+
+  Future<void> _writePending({
+    required Ticket ticket,
+    required Organization organization,
+    required Agency agency,
+    required AgencyService service,
+    required String clientActionId,
+  }) async {
     await _cache.write(pendingKey, <String, Object?>{
-      'ticket': ticketToJson(pending),
+      'client_action_id': clientActionId,
+      'ticket': ticketToJson(ticket),
       'organization': organizationToJson(organization),
       'agency': agencyToJson(agency),
       'service': agencyServiceToJson(service),
     });
-    return pending;
   }
 
   /// Rejoue la prise de ticket mise en attente.
@@ -161,6 +204,10 @@ final class CachedTicketService implements TicketService {
     if (organization == null || agency == null) {
       // Charge utile inexploitable : on la retire pour ne pas boucler.
       await _cache.write(pendingKey, null);
+      final cached = await _readActive();
+      if (cached != null && cached.pendingSync) {
+        await _writeActive(null);
+      }
       return null;
     }
     // Une action mise en attente par une version antérieure ne porte pas de
@@ -173,11 +220,24 @@ final class CachedTicketService implements TicketService {
           name: '',
           waitingCount: agency.waitingCount,
         );
+    final savedActionId = document['client_action_id']?.toString();
+    final clientActionId =
+        savedActionId != null &&
+            RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(savedActionId)
+        ? savedActionId
+        : _actionIdGenerator();
+    if (clientActionId != savedActionId) {
+      await _cache.write(pendingKey, <String, Object?>{
+        ...Map<String, Object?>.from(document),
+        'client_action_id': clientActionId,
+      });
+    }
     try {
       final ticket = await _remote.createTicket(
         organization: organization,
         agency: agency,
         service: service,
+        clientActionId: clientActionId,
       );
       await _writeActive(ticket);
       await _cache.write(pendingKey, null);
@@ -291,7 +351,8 @@ final class CachedTicketService implements TicketService {
       return null;
     }
     final closedAt = DateTime.tryParse('${document['closed_at']}');
-    if (closedAt == null || DateTime.now().toUtc().difference(closedAt) > lastClosedTtl) {
+    if (closedAt == null ||
+        DateTime.now().toUtc().difference(closedAt) > lastClosedTtl) {
       await _cache.write(lastClosedKey, null);
       return null;
     }
@@ -300,6 +361,11 @@ final class CachedTicketService implements TicketService {
 
   Future<Ticket?> _readActive() async =>
       ticketFromJson(await _cache.read(activeKey));
+
+  Future<Ticket?> _readPendingTicket() async {
+    final document = await _cache.read(pendingKey);
+    return document is Map ? ticketFromJson(document['ticket']) : null;
+  }
 
   /// Écrit le ticket courant, et efface l'avis de clôture.
   ///

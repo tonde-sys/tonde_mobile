@@ -109,13 +109,16 @@ final class ApiClient {
   Future<Map<String, dynamic>> post(
     String path, {
     Object? body,
+    Map<String, String>? headers,
     bool authenticated = true,
   }) {
     return _execute(
-      (headers) => _dio.post<dynamic>(
+      (requestHeaders) => _dio.post<dynamic>(
         path,
         data: body,
-        options: Options(headers: headers),
+        options: Options(
+          headers: <String, String>{...requestHeaders, ...?headers},
+        ),
       ),
       authenticated: authenticated,
     );

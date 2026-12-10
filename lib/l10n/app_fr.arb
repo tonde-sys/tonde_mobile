@@ -495,6 +495,10 @@
   "@trackingPolling": {
     "description": "Indique que les mises à jour arrivent par rafraîchissement périodique."
   },
+  "trackingCached": "Cache local",
+  "@trackingCached": {
+    "description": "Indique que le dernier instantané affiché vient du cache local et non d'une réponse récente du serveur."
+  },
   "trackingUpdatedAt": "Mis à jour à {time}",
   "@trackingUpdatedAt": {
     "description": "Heure de la dernière mise à jour reçue.",

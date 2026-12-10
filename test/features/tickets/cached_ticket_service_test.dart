@@ -38,6 +38,7 @@ final class _FailingTicketService implements TicketService {
     required Organization organization,
     required Agency agency,
     required AgencyService service,
+    String? clientActionId,
   }) async => throw error;
 
   @override
@@ -54,6 +55,54 @@ final class _FailingTicketService implements TicketService {
 
   @override
   Future<Ticket> resumeTicket(Ticket ticket) async => throw error;
+}
+
+final class _CommitThenTimeoutTicketService implements TicketService {
+  final List<String?> actionIds = <String?>[];
+  bool _firstAttempt = true;
+  Ticket? _created;
+
+  @override
+  Future<Ticket> createTicket({
+    required Organization organization,
+    required Agency agency,
+    required AgencyService service,
+    String? clientActionId,
+  }) async {
+    actionIds.add(clientActionId);
+    _created ??= Ticket(
+      id: 'ticket-server-1',
+      number: 'T-1042',
+      position: 4,
+      estimatedMinutes: 3,
+      organizationId: organization.id,
+      organizationName: organization.name,
+      agencyId: agency.id,
+      agencyName: agency.name,
+      serviceId: service.id,
+      serviceName: service.name,
+    );
+    if (_firstAttempt) {
+      _firstAttempt = false;
+      throw const RequestTimeoutException();
+    }
+    return _created!;
+  }
+
+  @override
+  Future<Ticket?> activeTicket() async => _created;
+
+  @override
+  Future<Ticket?> lastClosedTicket() async => null;
+
+  @override
+  Future<void> saveStatus(Ticket ticket) async {}
+
+  @override
+  Future<void> cancelTicket() async {}
+
+  @override
+  Future<Ticket> resumeTicket(Ticket ticket) async => ticket;
 }
 
 CachedTicketService _serviceOn(LocalCache cache, Object error) =>
@@ -93,6 +142,30 @@ void main() {
       expect(ticket.pendingSync, isTrue);
       expect(await service.pendingCount(), 1);
     });
+
+    test(
+      'rejoue après un timeout avec la même clé, sans créer un second ticket',
+      () async {
+        final cache = MemoryLocalCache();
+        final remote = _CommitThenTimeoutTicketService();
+        final service = CachedTicketService(
+          remote: remote,
+          cache: cache,
+          isOnline: () => true,
+          actionIdGenerator: () => 'mobile-action-123',
+        );
+
+        final pending = await _take(service);
+        expect(pending.pendingSync, isTrue);
+        expect(await service.pendingCount(), 1);
+
+        final synced = await service.syncPending();
+
+        expect(synced?.id, 'ticket-server-1');
+        expect(remote.actionIds, ['mobile-action-123', 'mobile-action-123']);
+        expect(await service.pendingCount(), 0);
+      },
+    );
 
     test(
       'une agence fermée remonte au lieu de fabriquer un ticket fantôme',
