@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/profile_widgets.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/settings_sheets.dart';
@@ -288,7 +289,7 @@ class _MenuTile extends StatelessWidget {
       leading: Icon(icon, color: colorScheme.primary),
       title: Text(title),
       subtitle: value == null ? null : Text(value!),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const TondeChevron(),
       onTap: onTap,
     );
   }

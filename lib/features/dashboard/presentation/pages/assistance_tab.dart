@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
 import 'package:tonde/features/assistance/presentation/widgets/contact_sheet.dart';
@@ -399,7 +400,7 @@ class _FeedbackSection extends ConsumerWidget {
                 leading: const Icon(Icons.star_outline),
                 title: Text(l10n.assistanceGiveFeedback),
                 subtitle: Text(l10n.assistanceGiveFeedbackBody),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const TondeChevron(),
                 onTap: () => context.push(
                   '${AppRoutes.feedbackNew}?categorie=${FeedbackCategory.review.wire}',
                 ),
@@ -409,7 +410,7 @@ class _FeedbackSection extends ConsumerWidget {
                 leading: const Icon(Icons.bug_report_outlined),
                 title: Text(l10n.assistanceReportBug),
                 subtitle: Text(l10n.assistanceReportBugBody),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const TondeChevron(),
                 onTap: () => context.push(
                   '${AppRoutes.feedbackNew}?categorie=${FeedbackCategory.bug.wire}',
                 ),
@@ -422,12 +423,12 @@ class _FeedbackSection extends ConsumerWidget {
                 // La pastille évite d'ouvrir l'historique pour découvrir qu'il
                 // est vide.
                 trailing: count == 0
-                    ? const Icon(Icons.chevron_right)
+                    ? const TondeChevron()
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Badge(label: Text('$count')),
-                          const Icon(Icons.chevron_right),
+                          const TondeChevron(),
                         ],
                       ),
                 onTap: () => context.push(AppRoutes.myFeedback),

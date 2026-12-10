@@ -138,15 +138,12 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                             widget.ticket.number,
                             key: ValueKey(widget.ticket.number),
                             style: theme.textTheme.headlineMedium?.copyWith(
-                              // Inter en chiffres tabulaires : la police
-                              // « monospace » n'existe pas sur tous les
-                              // Android et s'affichait en rectangles.
+                              // Inter, sans chiffres tabulaires (ils élargissent
+                              // le tiret) : la police « monospace » n'existe pas
+                              // partout et s'affichait parfois en rectangles.
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
+                              letterSpacing: -0.2,
                               color: scheme.primary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
                             ),
                           ),
                         ),

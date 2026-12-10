@@ -695,7 +695,8 @@ class _PassCard extends StatelessWidget {
                 fontSize: 48,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -1,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                // Pas de chiffres tabulaires ici : avec Inter, ils élargissent
+                // le tiret (« A - 042 ») et le numéro ne change jamais.
               ),
             ),
           ),

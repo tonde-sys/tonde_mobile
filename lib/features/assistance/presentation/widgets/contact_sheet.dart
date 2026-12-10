@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/core/config/tonde_support.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -349,7 +350,7 @@ class _InstitutionPicker extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.apartment_rounded),
             title: Text(organization.name),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const TondeChevron(),
             onTap: () => onSelected(organization),
           ),
       ],
