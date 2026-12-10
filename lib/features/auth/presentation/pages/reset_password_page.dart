@@ -137,7 +137,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                         decoration: InputDecoration(
                           labelText: l10n.resetTokenLabel,
                           prefixIcon: const Icon(Icons.link_rounded),
-                          border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             tooltip: l10n.resetPasteLink,
                             icon: const Icon(Icons.content_paste_rounded),
@@ -164,7 +163,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                         labelText: l10n.newPasswordLabel,
                         helperText: l10n.newPasswordHelper,
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           tooltip: l10n.passwordLabel,
                           icon: Icon(
@@ -187,7 +185,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                       decoration: InputDecoration(
                         labelText: l10n.confirmPasswordLabel,
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                       ),
                       validator: (value) {
                         if ((value ?? '').isEmpty) {

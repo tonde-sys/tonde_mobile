@@ -105,7 +105,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       decoration: InputDecoration(
                         labelText: l10n.emailLabel,
                         prefixIcon: const Icon(Icons.alternate_email),
-                        border: const OutlineInputBorder(),
                       ),
                       validator: (value) => validateEmail(l10n, value),
                     ),
@@ -118,7 +117,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       decoration: InputDecoration(
                         labelText: l10n.passwordLabel,
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           tooltip: l10n.passwordLabel,
                           icon: Icon(

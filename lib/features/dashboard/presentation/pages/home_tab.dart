@@ -8,6 +8,7 @@ import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
+import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/animated_sphere.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
@@ -128,43 +129,41 @@ class HomeTab extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.onNotifications});
 
   final VoidCallback onNotifications;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    // Le prénom suffit : « Bonjour, Aline » se lit d'un coup d'œil, le nom
+    // complet fait une ligne de formulaire.
+    final name = ref.watch(authControllerProvider).value?.name.trim() ?? '';
+    final firstName = name.isEmpty ? '' : name.split(RegExp(r'\s+')).first;
 
     return Row(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.asset(
-            'assets/images/app_logo.png',
-            width: 40,
-            height: 40,
-          ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 l10n.appTitle,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                style: theme.textTheme.labelLarge?.copyWith(
                   color: colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
                 ),
               ),
+              const SizedBox(height: 2),
               Text(
-                l10n.tagline,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                firstName.isEmpty ? l10n.tagline : l10n.homeGreeting(firstName),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineSmall,
               ),
             ],
           ),
@@ -174,7 +173,7 @@ class _Header extends StatelessWidget {
         IconButton(
           tooltip: l10n.tabNotifications,
           onPressed: onNotifications,
-          icon: const Icon(Icons.notifications_outlined),
+          icon: const Icon(Icons.notifications_none_rounded),
         ),
         const SizedBox(width: 4),
         const _Avatar(),
@@ -268,11 +267,11 @@ class _HeroBannerState extends ConsumerState<_HeroBanner> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [colorScheme.primary, colorScheme.tertiary],
+            colors: TondeColors.brandGradient,
           ),
         ),
         child: Stack(
@@ -752,7 +751,10 @@ class _OrganizationsSection extends ConsumerWidget {
             onRetry: () => ref.invalidate(organizationsProvider),
           ),
           data: (organizations) => SizedBox(
-            height: 128,
+            // Partie fixe (marges, icône) + partie texte qui suit la taille
+            // de police choisie : deux lignes de nom ne débordent jamais,
+            // même à 130 %.
+            height: 62 + MediaQuery.textScalerOf(context).scale(60),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: organizations.length,
@@ -807,13 +809,17 @@ class _OrganizationMiniCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: colorScheme.primaryContainer,
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         child: Icon(
                           organization.type.icon,
-                          size: 18,
-                          color: colorScheme.onPrimaryContainer,
+                          size: 19,
+                          color: colorScheme.primary,
                         ),
                       ),
                       const Spacer(),
@@ -829,15 +835,13 @@ class _OrganizationMiniCard extends StatelessWidget {
                     organization.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     organization.type.label(l10n),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colorScheme.primary,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -863,15 +867,15 @@ class _HelpBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+        color: colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(TondeRadius.xl),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: colorScheme.primary,
-            child: Icon(Icons.info_outline, color: colorScheme.onPrimary),
+            backgroundColor: colorScheme.primaryContainer,
+            child: Icon(Icons.support_agent_rounded, color: colorScheme.primary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -882,14 +886,11 @@ class _HelpBanner extends StatelessWidget {
                   l10n.needHelp,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: colorScheme.onPrimaryContainer,
                   ),
                 ),
                 Text(
                   l10n.helpBody,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onPrimaryContainer,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
@@ -897,8 +898,9 @@ class _HelpBanner extends StatelessWidget {
           const SizedBox(width: 8),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: colorScheme.onPrimaryContainer,
-              foregroundColor: colorScheme.primaryContainer,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              shape: const StadiumBorder(),
             ),
             onPressed: onContact,
             icon: const Icon(Icons.headset_mic_outlined, size: 18),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/profile_widgets.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/settings_sheets.dart';
@@ -14,10 +15,11 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Plus : accès au profil, préférences d'affichage et déconnexion.
 ///
-/// Aucune donnée personnelle n'est affichée ici : la tuile de compte ne montre
-/// que l'icône de l'utilisateur, et les informations (nom, e-mail,
-/// téléphone, rôle, organisation) s'ouvrent au clic sur la page profil. C'est
-/// aussi ce qui rend l'onglet présentable sur un téléphone partagé.
+/// Aucune donnée personnelle n'est affichée ici : la tuile de compte montre
+/// l'avatar et un libellé générique (« Mon profil »), et les informations
+/// (nom, e-mail, téléphone, rôle, organisation) s'ouvrent au clic sur la page
+/// profil. C'est aussi ce qui rend l'onglet présentable sur un téléphone
+/// partagé.
 class MoreTab extends ConsumerWidget {
   const MoreTab({super.key});
 
@@ -30,7 +32,14 @@ class MoreTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // ---- Compte : icône seule, le détail vit sur la page profil ----
+          Text(
+            l10n.tabMore,
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 16),
+          // ---- Compte : le détail vit sur la page profil ----
           _AccountTile(onTap: () => context.push(AppRoutes.profile)),
           const SizedBox(height: 24),
 
@@ -165,10 +174,10 @@ class _AccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    // Le libellé reste accessible aux lecteurs d'écran alors que la tuile
-    // n'affiche aucun texte.
+    // Un seul nœud pour les lecteurs d'écran : le bouton « Mon profil ».
     return Card(
       margin: EdgeInsets.zero,
       child: Semantics(
@@ -176,13 +185,31 @@ class _AccountTile extends StatelessWidget {
         label: l10n.profileTitle,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 const ProfileAvatar(radius: 26),
-                const Spacer(),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.profileTitle,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.moreAccountSubtitle,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
               ],
             ),
@@ -262,7 +289,7 @@ class _MenuTile extends StatelessWidget {
       leading: Icon(icon, color: colorScheme.primary),
       title: Text(title),
       subtitle: value == null ? null : Text(value!),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const TondeChevron(),
       onTap: onTap,
     );
   }

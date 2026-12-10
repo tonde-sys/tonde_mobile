@@ -304,6 +304,27 @@ correspondance unique. Aucun `Color(0xFF…)` ni `Colors.green` dans `lib/featur
 
 ---
 
+### 3.5 Direction visuelle v1.1 — « sobre, façon Apple » (fait)
+
+Refonte appliquée en v1.1.0, presque entièrement par le thème
+(`lib/app/theme/app_theme.dart`) pour que les 60 cartes et tous les écrans
+suivent sans retouche locale :
+
+- **Police Inter embarquée** (`assets/fonts/`, licence OFL) ; grands titres en
+  Inter Display, corps sans interlettrage, graisses 400/500/600/700 seulement.
+- **Un bleu, des gris** : fond de page `#F2F2F7` / noir, cartes blanches /
+  `#1C1C1E`, aucune teinte lavande (schéma « fidelity » puis surfaces
+  remplacées). Dégradé de marque bleu → bleu nuit
+  (`TondeColors.brandGradient`), identique en clair et en sombre.
+- **Composants plats** : cartes sans ombre ni contour, champs gris pleins à
+  coins 14, boutons 50 dp, feuilles et dialogues arrondis, snackbars flottants.
+- **Barre d'onglets iOS** : filet supérieur, onglet actif en bleu, sans pastille.
+- Chevrons gris (`TondeChevron`), pas de glyphes typographiques fragiles
+  (flèches), pas de police `monospace` pour les numéros.
+
+Vérification visuelle : workflow `design-screenshots.yml` (19 captures
+publiées sur `refs/design-shots/<branche>`).
+
 ## 4. Motion design — plan d'animations
 
 **Principe :** une motion language unique — `easeOutCubic`, 180-320 ms, jamais plus de 400 ms,

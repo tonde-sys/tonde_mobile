@@ -1499,4 +1499,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get claimFailed => 'L\'ajout a échoué. Réessayez dans un instant.';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Bonjour, $name';
+  }
+
+  @override
+  String get moreAccountSubtitle => 'Photo, nom et coordonnées';
+
+  @override
+  String get organizationsTitle => 'Organisations';
 }

@@ -25,9 +25,11 @@ class TondeNavigationDestination {
 ///
 /// Ici chaque libellé est réduit d'un bloc (`FittedBox`) pour tenir sur une
 /// seule ligne : le mot reste entier à toutes les largeurs, et la taille du
-/// texte s'adapte au lieu de casser. L'apparence Material 3 est conservée —
-/// pastille du parent sélectionné, icône pleine, encrage au toucher — ainsi
-/// que la sémantique attendue par les lecteurs d'écran.
+/// texte s'adapte au lieu de casser.
+///
+/// Apparence d'une barre d'onglets iOS : fond de carte séparé du contenu par
+/// un filet, onglet actif signalé par la couleur de marque et l'icône pleine,
+/// sans pastille. La sémantique attendue par les lecteurs d'écran est gardée.
 class TondeNavigationBar extends StatelessWidget {
   const TondeNavigationBar({
     super.key,
@@ -42,7 +44,7 @@ class TondeNavigationBar extends StatelessWidget {
 
   /// Hauteur de la barre, hors zone système. Assez haute pour la pastille et
   /// le libellé, assez basse pour laisser respirer le contenu.
-  static const double height = 68;
+  static const double height = 62;
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +52,10 @@ class TondeNavigationBar extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Material(
-      // Même teinte que la barre Material : le changement est invisible à
-      // l'œil, seul le comportement des libellés diffère.
       color: scheme.surfaceContainer,
+      shape: Border(
+        top: BorderSide(color: scheme.outlineVariant, width: 0.6),
+      ),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -90,37 +93,31 @@ class _Destination extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final foreground = selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
+    final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
 
     return Semantics(
       selected: selected,
       button: true,
       label: destination.label,
       excludeSemantics: true,
-      child: InkWell(
+      child: InkResponse(
         onTap: onTap,
-        // L'encrage déborde de la pastille : c'est le comportement Material
-        // attendu quand on touche un onglet.
-        borderRadius: BorderRadius.circular(16),
+        // Pas d'encrage étalé : un léger halo, comme une barre d'onglets iOS.
+        highlightShape: BoxShape.rectangle,
+        containedInkWell: true,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedContainer(
+            AnimatedScale(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
-              width: 56,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? scheme.secondaryContainer : Colors.transparent,
-                borderRadius: BorderRadius.circular(15),
-              ),
+              scale: selected ? 1.06 : 1,
               child: IconTheme(
-                data: IconThemeData(color: foreground, size: 22),
+                data: IconThemeData(color: foreground, size: 25),
                 child: selected ? destination.selectedIcon : destination.icon,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Padding(
               // Deux pixels de retrait de chaque côté : sur un écran de 320 dp
               // cela suffit à éviter que deux libellés voisins se touchent.
@@ -132,7 +129,8 @@ class _Destination extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.visible,
-                  style: theme.textTheme.labelMedium?.copyWith(
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
                     color: foreground,
                     // L'interlettrage par défaut coûte six pixels sur
                     // « Notifications » : autant les rendre à la lisibilité.

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
 import 'package:tonde/features/assistance/presentation/widgets/contact_sheet.dart';
@@ -74,7 +75,7 @@ class _AssistanceTabState extends ConsumerState<AssistanceTab>
           Text(
             l10n.helpCenterTitle,
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
@@ -153,7 +154,7 @@ class _HelpCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final background = emphasized ? scheme.primaryContainer : scheme.surface;
+    final background = emphasized ? scheme.primaryContainer : null;
     final foreground = emphasized
         ? scheme.onPrimaryContainer
         : scheme.onSurface;
@@ -207,8 +208,10 @@ class _HelpCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    // Pas de flèche typographique : toutes les polices ne la
+                    // dessinent pas, et le chevron dit déjà « ouvrir ».
                     Text(
-                      '$action →',
+                      action,
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w700,
@@ -397,7 +400,7 @@ class _FeedbackSection extends ConsumerWidget {
                 leading: const Icon(Icons.star_outline),
                 title: Text(l10n.assistanceGiveFeedback),
                 subtitle: Text(l10n.assistanceGiveFeedbackBody),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const TondeChevron(),
                 onTap: () => context.push(
                   '${AppRoutes.feedbackNew}?categorie=${FeedbackCategory.review.wire}',
                 ),
@@ -407,7 +410,7 @@ class _FeedbackSection extends ConsumerWidget {
                 leading: const Icon(Icons.bug_report_outlined),
                 title: Text(l10n.assistanceReportBug),
                 subtitle: Text(l10n.assistanceReportBugBody),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const TondeChevron(),
                 onTap: () => context.push(
                   '${AppRoutes.feedbackNew}?categorie=${FeedbackCategory.bug.wire}',
                 ),
@@ -420,12 +423,12 @@ class _FeedbackSection extends ConsumerWidget {
                 // La pastille évite d'ouvrir l'historique pour découvrir qu'il
                 // est vide.
                 trailing: count == 0
-                    ? const Icon(Icons.chevron_right)
+                    ? const TondeChevron()
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Badge(label: Text('$count')),
-                          const Icon(Icons.chevron_right),
+                          const TondeChevron(),
                         ],
                       ),
                 onTap: () => context.push(AppRoutes.myFeedback),

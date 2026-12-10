@@ -12,7 +12,7 @@
 /// Le numéro de build (`+N`) n'est pas montré.
 const String kAppVersion = String.fromEnvironment(
   'TONDE_APP_VERSION',
-  defaultValue: '1.0.11',
+  defaultValue: '1.1.0',
 );
 
 /// Environnements d'exécution de l'application.

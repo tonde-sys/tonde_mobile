@@ -2685,6 +2685,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'ajout a échoué. Réessayez dans un instant.'**
   String get claimFailed;
+
+  /// Salutation de l'accueil, avec le prénom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonjour, {name}'**
+  String homeGreeting(String name);
+
+  /// Sous-titre de la tuile de compte (onglet Plus).
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo, nom et coordonnées'**
+  String get moreAccountSubtitle;
+
+  /// Titre de la liste des organisations.
+  ///
+  /// In fr, this message translates to:
+  /// **'Organisations'**
+  String get organizationsTitle;
 }
 
 class _AppLocalizationsDelegate

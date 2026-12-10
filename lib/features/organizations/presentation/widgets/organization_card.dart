@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
@@ -43,7 +44,7 @@ class OrganizationCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const TondeChevron(),
       ),
     );
   }

@@ -259,7 +259,7 @@ class _ServiceTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(
-            Icons.assignment_outlined,
+            serviceIconFor(service.name),
             size: 20,
             color: scheme.primary,
           ),
@@ -301,4 +301,61 @@ class _ServiceTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Icône d'un service, devinée d'après son nom.
+///
+/// Le backend ne transmet pas de catégorie de service : une même icône sur
+/// toute la liste obligeait à lire chaque ligne. Quelques mots-clés courants
+/// (français, anglais, kirundi) suffisent à distinguer les guichets ; à défaut
+/// on garde l'icône générique.
+IconData serviceIconFor(String name) {
+  final n = name.toLowerCase();
+  bool has(List<String> words) => words.any(n.contains);
+  if (has(['retrait', 'dépôt', 'depot', 'cash', 'espèce', 'withdraw'])) {
+    return Icons.payments_outlined;
+  }
+  if (has(['virement', 'transfert', 'transfer', 'envoi'])) {
+    return Icons.swap_horiz_rounded;
+  }
+  if (has(['crédit', 'credit', 'prêt', 'pret', 'loan', 'financement'])) {
+    return Icons.request_quote_outlined;
+  }
+  if (has(['change', 'devise', 'currency'])) {
+    return Icons.currency_exchange_rounded;
+  }
+  if (has(['compte', 'account', 'konte'])) {
+    return Icons.account_balance_wallet_outlined;
+  }
+  if (has(['carte', 'card'])) {
+    return Icons.credit_card_rounded;
+  }
+  if (has(['laboratoire', 'labo', 'analyse', 'laboratory'])) {
+    return Icons.biotech_outlined;
+  }
+  if (has(['pharmac', 'médicament', 'medicine'])) {
+    return Icons.medication_outlined;
+  }
+  if (has(['maternité', 'maternite', 'grossesse', 'maternity'])) {
+    return Icons.pregnant_woman_rounded;
+  }
+  if (has(['imagerie', 'radio', 'échographie', 'imaging', 'scanner'])) {
+    return Icons.monitor_heart_outlined;
+  }
+  if (has(['vaccin', 'vaccine'])) {
+    return Icons.vaccines_outlined;
+  }
+  if (has(['consult', 'médecin', 'medecin', 'doctor', 'soin'])) {
+    return Icons.medical_services_outlined;
+  }
+  if (has(['paiement', 'facture', 'payment', 'bill'])) {
+    return Icons.receipt_long_outlined;
+  }
+  if (has(['information', 'renseignement', 'accueil', 'info'])) {
+    return Icons.info_outline_rounded;
+  }
+  if (has(['document', 'passeport', 'identité', 'passport'])) {
+    return Icons.badge_outlined;
+  }
+  return Icons.assignment_outlined;
 }

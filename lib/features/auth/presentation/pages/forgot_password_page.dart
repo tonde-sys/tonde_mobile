@@ -134,7 +134,6 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             decoration: InputDecoration(
               labelText: l10n.emailLabel,
               prefixIcon: const Icon(Icons.alternate_email),
-              border: const OutlineInputBorder(),
             ),
             validator: (value) => validateEmail(l10n, value),
           ),

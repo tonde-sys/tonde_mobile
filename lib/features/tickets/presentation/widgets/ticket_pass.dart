@@ -695,7 +695,8 @@ class _PassCard extends StatelessWidget {
                 fontSize: 48,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -1,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                // Pas de chiffres tabulaires ici : avec Inter, ils élargissent
+                // le tiret (« A - 042 ») et le numéro ne change jamais.
               ),
             ),
           ),
@@ -957,13 +958,6 @@ class _ProgressCard extends StatelessWidget {
         color: cardColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: outline),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -1148,17 +1142,27 @@ class _Metric extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: blue),
         const SizedBox(height: 3),
-        valueWidget ??
-            Text(
-              value ?? fallback ?? '',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
-              ),
-            ),
+        // Une ligne, réduite si besoin : « Bientôt votre tour » cassait la
+        // rangée des trois mesures sur deux hauteurs.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child:
+                valueWidget ??
+                Text(
+                  value ?? fallback ?? '',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+          ),
+        ),
         const SizedBox(height: 3),
         Text(
           label,

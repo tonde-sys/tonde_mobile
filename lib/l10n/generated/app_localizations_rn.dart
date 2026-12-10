@@ -1488,4 +1488,15 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get claimFailed => 'Kwongeramwo vyanse. Subira ugerageze mu kanya.';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Amahoro, $name';
+  }
+
+  @override
+  String get moreAccountSubtitle => 'Ifoto, izina n\'aho ubonekera';
+
+  @override
+  String get organizationsTitle => 'Ibigo';
 }
