@@ -1,0 +1,48 @@
+name: Design screenshots
+
+# Photographie les écrans clés avec les vraies polices, pour relire le design
+# sans téléphone. Ne bloque jamais rien : les images sont publiées en artefact.
+
+on:
+  push:
+    branches: ['arena/**']
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'screenshots/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/design-screenshots.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: design-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Captures
+        run: |
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          flutter test screenshots --update-goldens --reporter expanded 2>&1 | tee shots.log
+          exit ${PIPESTATUS[0]}
+      - name: Erreurs en annotations
+        if: failure()
+        run: |
+          grep -n -A12 "EXCEPTION CAUGHT\|Error:\|error:" shots.log | head -c 6000 \
+            | python3 -c "import sys; print('::error title=screenshots::' + sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/goldens/
+          if-no-files-found: warn
