@@ -1599,4 +1599,54 @@ class AppLocalizationsFr extends AppLocalizations {
   String liveEta(int minutes) {
     return 'environ $minutes min d\'attente';
   }
+
+  @override
+  String get legalSection => 'Informations légales';
+
+  @override
+  String get legalPrivacy => 'Politique de confidentialité';
+
+  @override
+  String get legalTerms => 'Conditions d\'utilisation';
+
+  @override
+  String get legalNotice => 'Mentions légales';
+
+  @override
+  String get legalLicenses => 'Licences';
+
+  @override
+  String get legalOpenError => 'Impossible d\'ouvrir cette page.';
+
+  @override
+  String get deleteAccount => 'Supprimer mon compte';
+
+  @override
+  String get deleteAccountConfirmTitle =>
+      'Supprimer définitivement mon compte ?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Vos données personnelles seront anonymisées, votre ticket en cours annulé et votre session fermée. Saisissez votre mot de passe pour confirmer.';
+
+  @override
+  String get deleteAccountSecret => 'Mot de passe';
+
+  @override
+  String get deleteAccountConfirm => 'Supprimer définitivement';
+
+  @override
+  String get deleteAccountSuccess => 'Compte supprimé.';
+
+  @override
+  String deleteAccountError(String reason) {
+    return 'Suppression impossible : $reason';
+  }
+
+  @override
+  String get deleteAccountBadPassword => 'Mot de passe incorrect ou manquant.';
+
+  @override
+  String get deleteAccountNeedsSupport =>
+      'Ce compte n\'a pas de mot de passe. Contactez l\'assistance TONDE pour le supprimer.';
 }

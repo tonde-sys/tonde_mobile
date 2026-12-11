@@ -158,11 +158,13 @@ final class ApiClient {
 
   Future<Map<String, dynamic>> delete(
     String path, {
+    Object? body,
     bool authenticated = true,
   }) {
     return _execute(
       (headers) => _dio.delete<dynamic>(
         path,
+        data: body,
         options: Options(headers: headers),
       ),
       authenticated: authenticated,

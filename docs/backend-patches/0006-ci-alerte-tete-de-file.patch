@@ -1,0 +1,141 @@
+From 61da53534fc75668b842a936c48bf7f88b811ee2 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Fri, 11 Dec 2026 19:00:52 +0000
+Subject: [PATCH] =?UTF-8?q?fix(notifications):=20pas=20d'alerte=20de=20t?=
+ =?UTF-8?q?=C3=AAte=20de=20file=20=C3=A0=20la=20prise=20du=20ticket?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Depuis les alertes de tête de file, un client qui prenait un ticket dans
+une file vide recevait aussitôt « vous êtes le prochain » en push et dans
+sa boîte, alors que la position est déjà à son écran. La CI le signalait
+(test_client_full_journey_over_http, test_sync_state_returns_active_ticket
+_recent_and_unread). Les paliers vus à la création sont désormais
+mémorisés comme annoncés : l'alerte part quand le client avance.
+---
+ app/services/ticket_service.py      | 29 +++++++++++++++++++++++++++--
+ tests/test_http_tickets_sync_api.py | 22 ++++++++++++++++++++++
+ tests/test_queue_front_alerts.py    | 22 ++++++++++++++++++++++
+ 3 files changed, 71 insertions(+), 2 deletions(-)
+
+diff --git a/app/services/ticket_service.py b/app/services/ticket_service.py
+index af4b3d0..ab3f3c7 100644
+--- a/app/services/ticket_service.py
++++ b/app/services/ticket_service.py
+@@ -772,6 +772,9 @@ class TicketService:
+         # sondage. C'est le cas le plus fréquent de la journée (un client arrive),
+         # et c'est précisément celui que le poste desktop devait attendre 7 secondes.
+         await self._publish_counter_activity(ticket, "ticket_created")
++        # La position est déjà à l'écran du client qui vient de prendre son
++        # ticket : on ne lui annonce pas « vous êtes le prochain » en plus.
++        await self._mark_queue_front_known(ticket, position)
+         await self._publish_queue_snapshot(ticket.org_id, ticket.agency_id, ticket.service_id)
+ 
+         response = self._to_response(ticket, position=position, total=total, eta=eta)
+@@ -2885,6 +2888,29 @@ class TicketService:
+             return
+         await self._notify_queue_front(org_id, ids[:QUEUE_FRONT_SIZE])
+ 
++    @staticmethod
++    def _queue_front_key(ticket: Ticket, step: str) -> str:
++        return f"queue-front:{ticket.id}:{ticket.missed_count or 0}:{step}"
++
++    async def _mark_queue_front_known(self, ticket: Ticket, position: int) -> None:
++        """
++        Enregistre comme « déjà annoncés » les paliers de tête de file que le
++        client connaît déjà parce qu'il les voit à la prise du ticket.
++
++        Sans cela, un client qui prend un ticket dans une file vide recevait
++        aussitôt « vous êtes le prochain » en push et dans sa boîte : du bruit,
++        pas une information. Les alertes restent envoyées quand le client
++        AVANCE vers la tête de file. Ne lève jamais.
++        """
++        if position < 1 or position > QUEUE_FRONT_SIZE:
++            return
++        steps = ("next", "near") if position == 1 else ("near",)
++        try:
++            for step in steps:
++                await mark_once(self._queue_front_key(ticket, step), QUEUE_FRONT_TTL_SECONDS)
++        except Exception as exc:  # noqa: BLE001 — au pire une alerte de trop
++            logger.warning(f"Paliers de tête de file non mémorisés ({ticket.number}): {exc}")
++
+     async def _notify_queue_front(self, org_id: str, ticket_ids: list[str]) -> None:
+         """
+         Push « vous êtes le prochain » / « votre tour approche » à la tête de file.
+@@ -2916,8 +2942,7 @@ class TicketService:
+                     continue
+                 position = index + 1
+                 step = "next" if position == 1 else "near"
+-                key = f"queue-front:{ticket_id}:{ticket.missed_count or 0}:{step}"
+-                if not await mark_once(key, QUEUE_FRONT_TTL_SECONDS):
++                if not await mark_once(self._queue_front_key(ticket, step), QUEUE_FRONT_TTL_SECONDS):
+                     continue
+                 await service.notify_queue_front(ticket, position)
+         except Exception as exc:  # noqa: BLE001 — jamais bloquant
+diff --git a/tests/test_http_tickets_sync_api.py b/tests/test_http_tickets_sync_api.py
+index da4a5f3..edfcede 100644
+--- a/tests/test_http_tickets_sync_api.py
++++ b/tests/test_http_tickets_sync_api.py
+@@ -53,6 +53,28 @@ async def test_client_full_journey_over_http(api, db_session):
+     assert inbox.json()["data"]["unread"] == 1, "notification « service terminé » dans la boîte"
+ 
+ 
++@pytest.mark.asyncio
++async def test_queue_front_alert_only_when_the_client_moves_up(api, db_session):
++    """Pas de « vous êtes le prochain » à la prise du ticket, seulement en avançant."""
++    org, branch, service, counter, agent, first = await make_world(db_session)
++    second = await make_user(db_session)
++
++    await api.post("/api/v1/tickets", json=create_body(branch, service), headers=auth(first))
++    await api.post("/api/v1/tickets", json=create_body(branch, service), headers=auth(second))
++    for user in (first, second):
++        inbox = await api.get("/api/v1/notifications", headers=auth(user))
++        assert inbox.json()["data"]["unread"] == 0, "la position est déjà à l'écran"
++
++    called = await api.post("/api/v1/tickets/counter/call-next", headers=auth(agent), json={
++        "agency_id": branch.id, "service_id": service.id, "counter_id": counter.id,
++    })
++    assert called.status_code == 200 and called.json()["ticket_number"] == "A-001"
++
++    inbox = await api.get("/api/v1/notifications", headers=auth(second))
++    titles = [n["title"] for n in inbox.json()["data"]["items"]]
++    assert len(titles) == 1 and "prochain" in titles[0].lower(), titles
++
++
+ @pytest.mark.asyncio
+ async def test_client_can_cancel_and_second_ticket_is_blocked_while_active(api, db_session):
+     org, branch, service, counter, agent, client = await make_world(db_session)
+diff --git a/tests/test_queue_front_alerts.py b/tests/test_queue_front_alerts.py
+index f405681..9c2f808 100644
+--- a/tests/test_queue_front_alerts.py
++++ b/tests/test_queue_front_alerts.py
+@@ -156,3 +156,25 @@ def test_canal_intermediaire_pour_la_tete_de_file():
+ 
+     called = fcm_gateway.build_message("jeton", "t", "b", {"type": "ticket_called"})
+     assert called["android"]["notification"]["channel_id"] == fcm_gateway.CHANNEL_URGENT
++
++
++@pytest.mark.asyncio
++async def test_la_position_vue_a_la_prise_du_ticket_n_est_pas_annoncee(
++    db_session, monkeypatch, mock_redis
++):
++    org, tickets = await _queue(db_session, 1)
++    mark_once = AsyncMock(return_value=True)
++    monkeypatch.setattr("app.services.ticket_service.mark_once", mark_once)
++    service = TicketService(db_session)
++    ticket = tickets[0]
++
++    await service._mark_queue_front_known(ticket, 1)
++    await service._mark_queue_front_known(ticket, 3)
++    await service._mark_queue_front_known(ticket, QUEUE_FRONT_SIZE + 1)
++
++    keys = [call.args[0] for call in mark_once.await_args_list]
++    assert keys == [
++        f"queue-front:{ticket.id}:0:next",
++        f"queue-front:{ticket.id}:0:near",
++        f"queue-front:{ticket.id}:0:near",
++    ]
+-- 
+2.39.5
+
