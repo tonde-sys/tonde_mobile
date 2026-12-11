@@ -246,7 +246,27 @@ final class WebSocketQueueTrackingService implements QueueTrackingService {
       }
       switch (decoded['type']) {
         case 'queue_update':
-          emitFrom(decoded, QueueFeedSource.live);
+          // Un ticket absent n'a pas de place dans la file : s'il reçoit un
+          // rang, c'est qu'il y est revenu — remis en file au guichet, ou
+          // repris depuis un autre appareil. Le message ne porte pas le
+          // statut ; sans cette lecture, le téléphone restait « absent » et
+          // l'appel suivant passait inaperçu.
+          //
+          // Uniquement depuis l'absence : un ticket APPELÉ peut recevoir un
+          // rang périmé (snapshot calculé juste avant l'appel), et le faire
+          // repasser « en attente » masquerait l'écran d'appel.
+          final position = _asInt(decoded['position']);
+          final returned =
+              decoded['status'] == null &&
+              last?.status == QueueStatus.absent &&
+              position != null &&
+              position > 0;
+          emitFrom(
+            returned
+                ? <String, dynamic>{...decoded, 'status': 'waiting'}
+                : decoded,
+            QueueFeedSource.live,
+          );
         case 'your_turn':
           // `timeout_seconds` dit combien de temps le client a pour se
           // présenter avant d'être déclaré absent. Un rappel du guichet renvoie

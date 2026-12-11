@@ -45,7 +45,14 @@ QueueStatus effectiveQueueStatusOf(Ticket ticket, QueueSnapshot? snapshot) {
   if (ticket.isClosed) {
     return QueueStatus.done;
   }
-  return snapshot?.status ?? queueStatusOf(ticket.status);
+  final live = snapshot?.status;
+  // Reprise acceptée par le serveur : le ticket dit déjà « en attente »
+  // pendant que le flux répète encore l'absence d'avant. Le geste du client
+  // est plus récent que l'écho — c'est lui qu'on affiche.
+  if (live == QueueStatus.absent && ticket.status == TicketStatus.waiting) {
+    return QueueStatus.waiting;
+  }
+  return live ?? queueStatusOf(ticket.status);
 }
 
 /// Vrai quand le client attend et que personne n'est devant lui.

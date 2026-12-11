@@ -62,6 +62,7 @@ QueueSnapshot _snapshot({
   int position = 12,
   QueueStatus status = QueueStatus.waiting,
   String? counter,
+  int? missedCount,
 }) {
   return QueueSnapshot(
     ticketNumber: _ticket.number,
@@ -70,6 +71,7 @@ QueueSnapshot _snapshot({
     status: status,
     updatedAt: DateTime(2026, 11, 15, 10),
     counterLabel: counter,
+    missedCount: missedCount,
   );
 }
 
@@ -267,6 +269,50 @@ void main() {
         .map((n) => n.dedupKey)
         .toSet();
     expect(keys.length, 2);
+  });
+
+  test(
+    'remis en file au guichet puis rappelé aussitôt : l’appel sonne encore',
+    () async {
+      // Le téléphone ne voit pas toujours le passage « en attente » : le
+      // guichet remet le ticket en file et l'appelle dans la foulée.
+      watcher.onTicket(_ticket);
+      watcher.onSnapshot(
+        _snapshot(position: 1, status: QueueStatus.called, counter: 'G1'),
+      );
+      watcher.onSnapshot(
+        _snapshot(position: 0, status: QueueStatus.absent, missedCount: 1),
+      );
+      watcher.onSnapshot(
+        _snapshot(position: 0, status: QueueStatus.called, counter: 'G2'),
+      );
+      await pumpEventQueue();
+
+      final called = service.sent
+          .where((n) => n.kind == TondeNotificationKind.called)
+          .toList();
+      expect(called, hasLength(2));
+      expect(called.last.urgent, isTrue);
+      expect(called.last.body, contains('G2'));
+    },
+  );
+
+  test('une deuxième absence est annoncée elle aussi', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.called));
+    watcher.onSnapshot(
+      _snapshot(position: 0, status: QueueStatus.absent, missedCount: 1),
+    );
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.called));
+    watcher.onSnapshot(
+      _snapshot(position: 0, status: QueueStatus.absent, missedCount: 2),
+    );
+    await pumpEventQueue();
+
+    expect(
+      kinds().where((k) => k == TondeNotificationKind.absent).length,
+      2,
+    );
   });
 
   test('ticket annulé : alerte « annulé », pas « passage terminé »', () async {

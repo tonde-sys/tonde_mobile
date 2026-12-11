@@ -154,6 +154,46 @@ void main() {
       expect(snapshot.missedLimit, 2);
     });
 
+    test(
+      'remis en file au guichet : le rang poussé repasse le ticket en attente',
+      () async {
+        final socket = _FakeSocket();
+        final service = WebSocketQueueTrackingService(
+          config: _config(),
+          client: _client(),
+          connect: (_) => socket,
+        );
+        final updates = service.watch(_ticket).take(3).toList();
+
+        socket
+          ..push(jsonEncode({'type': 'ticket_absent', 'ticket_id': 't-9999'}))
+          // Serveur antérieur : le rang arrive sans statut.
+          ..push(
+            jsonEncode({
+              'type': 'queue_update',
+              'ticket_id': 't-9999',
+              'position': 4,
+              'total_in_queue': 9,
+            }),
+          )
+          ..push(
+            jsonEncode({
+              'type': 'your_turn',
+              'ticket_id': 't-9999',
+              'counter_name': 'Guichet 2',
+              'timeout_seconds': 180,
+            }),
+          );
+
+        final statuses = (await updates).map((u) => u.snapshot.status).toList();
+        expect(statuses, [
+          QueueStatus.absent,
+          QueueStatus.waiting,
+          QueueStatus.called,
+        ]);
+      },
+    );
+
     test('un transfert relit le ticket tout de suite', () async {
       final socket = _FakeSocket();
       var polls = 0;

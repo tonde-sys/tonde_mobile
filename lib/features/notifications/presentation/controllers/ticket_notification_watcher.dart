@@ -173,12 +173,28 @@ final class TicketNotificationWatcher {
     final counter = snapshot.counterLabel;
     var emitted = false;
 
+    // Sortie de l'absence : le ticket est revenu en file, que ce soit depuis
+    // le téléphone ou depuis le guichet. C'est un nouveau passage — l'appel
+    // qui suit doit sonner comme le premier. Le retour en file n'est pas
+    // toujours vu (application en arrière-plan, appel immédiat au guichet) :
+    // on ne peut donc pas compter sur l'état « en attente » pour l'annoncer.
+    final leftAbsence =
+        previous == QueueStatus.absent && snapshot.status != QueueStatus.absent;
+    if (leftAbsence) {
+      _startCycle();
+    }
+
     switch (snapshot.status) {
       case QueueStatus.absent:
         _reminder?.cancel();
         emitted |= _emit(
           TondeNotificationKind.absent,
           important: true,
+          // Chaque absence compte : la deuxième n'est pas un doublon de la
+          // première, elle rapproche du plafond.
+          step: snapshot.missedCount == null
+              ? null
+              : 'm${snapshot.missedCount}',
           compose: (l10n) => (
             title: l10n.notifAbsentTitle,
             body: l10n.notifAbsentBody(snapshot.ticketNumber),
@@ -253,9 +269,9 @@ final class TicketNotificationWatcher {
       case QueueStatus.waiting:
         if (previous != null && previous != QueueStatus.waiting) {
           // Retour en file : nouveau cycle, les étapes peuvent se rejouer.
-          _reminder?.cancel();
-          _cycle++;
-          _maxAhead = 0;
+          if (!leftAbsence) {
+            _startCycle();
+          }
           emitted |= _emit(
             TondeNotificationKind.resumed,
             compose: (l10n) => (
@@ -268,6 +284,13 @@ final class TicketNotificationWatcher {
     }
 
     _publishLive(snapshot, alreadyShown: emitted);
+  }
+
+  /// Nouveau passage dans la file : appel, tour proche… peuvent se rejouer.
+  void _startCycle() {
+    _reminder?.cancel();
+    _cycle++;
+    _maxAhead = 0;
   }
 
   bool _emitProgress(QueueSnapshot snapshot) {
