@@ -1,0 +1,369 @@
+From 8fc923bae51df028e9ab48e46ab63624005e6c0e Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Fri, 11 Dec 2026 16:39:39 +0000
+Subject: [PATCH] =?UTF-8?q?feat(guichet):=20tickets=20en=20suspens=20parta?=
+ =?UTF-8?q?g=C3=A9s=20par=20toute=20l'agence?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+GET /tickets/held?agency_id=... : absents et services interrompus de la
+branche, avec l'échéance et le droit de reprise. Le poste guichet tirait ce
+panneau de son cache local : une reprise faite depuis le téléphone, une
+absence automatique ou l'action d'un collègue n'y apparaissaient jamais.
+---
+ app/routers/tickets.py         |  22 +++++
+ app/schemas/ticket.py          |  31 +++++++
+ app/services/ticket_service.py |  87 +++++++++++++++++++
+ tests/test_held_tickets.py     | 152 +++++++++++++++++++++++++++++++++
+ 4 files changed, 292 insertions(+)
+ create mode 100644 tests/test_held_tickets.py
+
+diff --git a/app/routers/tickets.py b/app/routers/tickets.py
+index ae7d216..6aeb450 100644
+--- a/app/routers/tickets.py
++++ b/app/routers/tickets.py
+@@ -29,6 +29,7 @@ from app.schemas.ticket import (
+     ClaimTicketRequest,
+     CloseTicketRequest,
+     CreateTicketRequest,
++    HeldTicketsResponse,
+     QueueListResponse,
+     SetPriorityRequest,
+     TransferTicketRequest,
+@@ -160,6 +161,27 @@ async def list_queue(
+     return await service.list_queue(agency_id, service_id, current_user)
+ 
+ 
++@router.get(
++    "/held",
++    summary="Tickets en suspens d'une agence (staff)",
++    response_model=HeldTicketsResponse,
++)
++async def list_held_tickets(
++    agency_id: str = Query(..., description="Branch dont on liste les tickets en suspens"),
++    current_user: User = Depends(get_current_agent),
++    db: AsyncSession = Depends(get_db),
++):
++    """
++    Clients absents et services interrompus de l'agence, pour TOUS les guichets.
++
++    Le poste guichet affiche cette liste dans son panneau « En suspens » et la
++    relit à chaque événement `counter_queue_changed` : une reprise faite par le
++    client depuis son téléphone, une absence automatique ou l'action d'un
++    collègue y apparaissent dans la seconde.
++    """
++    return await TicketService(db).list_held_tickets(agency_id, current_user)
++
++
+ @router.get("/qr/{qr_token}", summary="Valider un QR code de ticket")
+ @limiter.limit("60/minute")
+ async def get_ticket_by_qr(
+diff --git a/app/schemas/ticket.py b/app/schemas/ticket.py
+index 7f55c64..2852081 100644
+--- a/app/schemas/ticket.py
++++ b/app/schemas/ticket.py
+@@ -192,6 +192,37 @@ class QueueListResponse(BaseModel):
+     generated_at: datetime
+ 
+ 
++class HeldTicketEntry(BaseModel):
++    """
++    Un ticket « en suspens » d'une agence : client absent ou service interrompu.
++
++    C'est la même liste pour tous les guichets de l'agence. Avant elle, chaque
++    poste ne voyait que les absents qu'IL avait déclarés, lus dans son cache
++    local : une reprise faite depuis le téléphone, une absence automatique ou
++    l'action d'un collègue n'y apparaissaient jamais.
++    """
++    ticket_id: str
++    number: str
++    status: str                                  # absent | incomplete
++    priority: str
++    service_id: str
++    service_name: Optional[str] = None
++    counter_name: Optional[str] = None           # Guichet qui l'avait appelé
++    missed_count: int = 0
++    max_missed_count: int
++    recovery_expires_at: Optional[datetime] = None
++    recovery_allowed: bool                       # Reprise encore possible
++    held_since: Optional[datetime] = None        # Début de l'absence / interruption
++    created_at: datetime
++
++
++class HeldTicketsResponse(BaseModel):
++    """Tickets en suspens d'une agence, du plus récent au plus ancien."""
++    agency_id: str
++    entries: list[HeldTicketEntry]
++    generated_at: datetime
++
++
+ class QueueUpdateEvent(BaseModel):
+     """Structure des messages WebSocket envoyés au client mobile."""
+     type: str                     # "queue_update", "your_turn", "absent_warning"
+diff --git a/app/services/ticket_service.py b/app/services/ticket_service.py
+index 0a7c3f9..af4b3d0 100644
+--- a/app/services/ticket_service.py
++++ b/app/services/ticket_service.py
+@@ -75,6 +75,8 @@ from app.models.ticket import (
+ from app.models.user import User, UserRole
+ from app.schemas.ticket import (
+     CreateTicketRequest,
++    HeldTicketEntry,
++    HeldTicketsResponse,
+     QueueEntry,
+     QueueListResponse,
+     TicketHistoryResponse,
+@@ -1204,6 +1206,91 @@ class TicketService:
+             generated_at=now,
+         )
+ 
++    #: Au-delà, un ticket en suspens n'a plus rien à faire sur l'écran du
++    #: guichet : il date d'une autre journée de travail.
++    HELD_TICKETS_MAX_AGE = timedelta(hours=24)
++
++    async def list_held_tickets(self, agency_id: str, actor: User) -> HeldTicketsResponse:
++        """
++        Tickets en suspens d'une agence : ABSENT et INCOMPLETE.
++
++        Une seule vérité pour tous les guichets. Chaque poste affichait jusque-là
++        sa propre liste, tirée de son cache local : le client qui reprenait sa
++        place depuis son téléphone restait « absent » au guichet, et un agent
++        pouvait tenter de remettre en file un ticket déjà revenu.
++
++        Même périmètre que `list_queue` : un agent ou un superviseur ne voit que
++        ses agences d'affectation.
++        """
++        if ROLE_RANK[actor.role] < ROLE_RANK[UserRole.AGENT]:
++            raise forbidden("Réservé au personnel d'agence", code="STAFF_ONLY")
++
++        branch = await self._get_agency(agency_id, actor.org_id)
++        if actor.role not in ORG_WIDE_ROLES:
++            if branch.id not in await get_staff_branch_ids(self.db, actor):
++                raise forbidden(
++                    "Vous n'êtes pas affecté à cette agence", code="BRANCH_FORBIDDEN"
++                )
++
++        now = datetime.now(timezone.utc)
++        rows = (
++            await self.db.execute(
++                select(Ticket).where(
++                    Ticket.org_id == branch.org_id,
++                    Ticket.agency_id == branch.id,
++                    Ticket.status.in_([TicketStatus.ABSENT, TicketStatus.INCOMPLETE]),
++                    Ticket.created_at >= now - self.HELD_TICKETS_MAX_AGE,
++                )
++            )
++        ).scalars().all()
++
++        service_names: dict[str, str] = {}
++        service_ids = {ticket.service_id for ticket in rows}
++        if service_ids:
++            service_names = {
++                row.id: row.name
++                for row in (
++                    await self.db.execute(
++                        select(Service.id, Service.name).where(Service.id.in_(service_ids))
++                    )
++                ).all()
++            }
++
++        entries: list[HeldTicketEntry] = []
++        for ticket in rows:
++            missed = ticket.missed_count or 0
++            if ticket.status == TicketStatus.ABSENT:
++                deadline = self._recovery_deadline(ticket)
++                allowed = (
++                    missed < settings.MAX_MISSED_COUNT
++                    and (deadline is None or now < deadline)
++                )
++                since = ticket.last_missed_at or ticket.called_at
++            else:
++                deadline = None
++                allowed = True
++                since = ticket.served_at or ticket.called_at
++            entries.append(HeldTicketEntry(
++                ticket_id=ticket.id,
++                number=ticket.number,
++                status=ticket.status.value,
++                priority=ticket.priority.value,
++                service_id=ticket.service_id,
++                service_name=service_names.get(ticket.service_id),
++                counter_name=ticket.counter_name,
++                missed_count=missed,
++                max_missed_count=settings.MAX_MISSED_COUNT,
++                recovery_expires_at=deadline,
++                recovery_allowed=allowed,
++                held_since=since,
++                created_at=ticket.created_at,
++            ))
++
++        entries.sort(
++            key=lambda e: as_utc(e.held_since or e.created_at), reverse=True
++        )
++        return HeldTicketsResponse(agency_id=branch.id, entries=entries, generated_at=now)
++
+     @staticmethod
+     def _queue_entry(ticket: Ticket, *, position: int, now: datetime) -> QueueEntry:
+         """Sérialise un ticket pour la liste de file (aucun objet ORM en sortie)."""
+diff --git a/tests/test_held_tickets.py b/tests/test_held_tickets.py
+new file mode 100644
+index 0000000..f4d5430
+--- /dev/null
++++ b/tests/test_held_tickets.py
+@@ -0,0 +1,152 @@
++"""
++Tickets en suspens (absents / interrompus) : une seule liste pour toute l'agence.
++
++Le poste guichet tirait ce panneau de son cache local. Conséquences observées
++en agence : un client qui reprenait sa place depuis son téléphone restait
++« absent » au guichet, et l'agent tentait de le remettre en file une seconde
++fois. `GET /tickets/held` donne la vérité serveur à tous les postes.
++"""
++from datetime import timedelta
++
++import pytest
++from fastapi import HTTPException
++
++from app.core.config import settings
++from app.models.ticket import TicketStatus
++from app.models.user import UserRole
++from app.services.ticket_service import TicketService
++
++from tests.http_helpers import api, real_redis  # noqa: F401  (fixtures importées par nom)
++from tests.test_queue_listing import NOW, _branch, _org, _service, _ticket, _user
++
++
++async def _absent(db, org, branch, service, number, **extra):
++    ticket = await _ticket(db, org.id, branch.id, service.id, number,
++                           status=TicketStatus.ABSENT, called_at=NOW - timedelta(minutes=4),
++                           counter_name="Guichet 2")
++    for key, value in extra.items():
++        setattr(ticket, key, value)
++    await db.commit()
++    return ticket
++
++
++@pytest.mark.asyncio
++async def test_absents_et_interrompus_de_toute_l_agence(db_session):
++    org = await _org(db_session)
++    branch = await _branch(db_session, org.id)
++    caisse = await _service(db_session, org.id, branch.id, name="Caisse", prefix="A")
++    credit = await _service(db_session, org.id, branch.id, name="Crédit", prefix="C")
++    agent = await _user(db_session, org.id, UserRole.AGENT, branch.id)
++
++    absent = await _absent(
++        db_session, org, branch, caisse, "A-004",
++        missed_count=1,
++        last_missed_at=NOW - timedelta(minutes=3),
++        recovery_expires_at=NOW + timedelta(minutes=27),
++    )
++    incomplete = await _ticket(db_session, org.id, branch.id, credit.id, "C-002",
++                               status=TicketStatus.INCOMPLETE, called_at=NOW,
++                               served_at=NOW - timedelta(minutes=1))
++    # Hors liste : en attente, terminé, et un ticket d'une autre journée.
++    await _ticket(db_session, org.id, branch.id, caisse.id, "A-005")
++    await _ticket(db_session, org.id, branch.id, caisse.id, "A-001", status=TicketStatus.DONE)
++    await _ticket(db_session, org.id, branch.id, caisse.id, "A-090",
++                  status=TicketStatus.ABSENT, created_at=NOW - timedelta(days=2))
++
++    held = await TicketService(db_session).list_held_tickets(branch.id, agent)
++
++    assert [e.number for e in held.entries] == ["C-002", "A-004"], "plus récent d'abord"
++    first, second = held.entries
++    assert first.ticket_id == incomplete.id and first.status == "incomplete"
++    assert first.service_name == "Crédit" and first.recovery_allowed is True
++    assert second.ticket_id == absent.id and second.status == "absent"
++    assert second.service_name == "Caisse" and second.counter_name == "Guichet 2"
++    assert second.missed_count == 1
++    assert second.max_missed_count == settings.MAX_MISSED_COUNT
++    assert second.recovery_allowed is True
++    assert second.recovery_expires_at is not None
++
++
++@pytest.mark.asyncio
++async def test_la_reprise_impossible_est_signalee(db_session):
++    org = await _org(db_session)
++    branch = await _branch(db_session, org.id)
++    service = await _service(db_session, org.id, branch.id)
++    agent = await _user(db_session, org.id, UserRole.AGENT, branch.id)
++
++    await _absent(db_session, org, branch, service, "A-010",
++                  recovery_expires_at=NOW - timedelta(minutes=1))
++    await _absent(db_session, org, branch, service, "A-011",
++                  missed_count=settings.MAX_MISSED_COUNT,
++                  recovery_expires_at=NOW + timedelta(minutes=10))
++
++    held = await TicketService(db_session).list_held_tickets(branch.id, agent)
++
++    assert {e.number: e.recovery_allowed for e in held.entries} == {
++        "A-010": False,
++        "A-011": False,
++    }
++
++
++@pytest.mark.asyncio
++async def test_un_ticket_revenu_en_file_quitte_la_liste(db_session):
++    """Le cas exact du terrain : le client reprend depuis son téléphone."""
++    org = await _org(db_session)
++    branch = await _branch(db_session, org.id)
++    service = await _service(db_session, org.id, branch.id)
++    agent = await _user(db_session, org.id, UserRole.AGENT, branch.id)
++    ticket = await _absent(db_session, org, branch, service, "A-020",
++                           recovery_expires_at=NOW + timedelta(minutes=20))
++
++    service_obj = TicketService(db_session)
++    assert [e.number for e in (await service_obj.list_held_tickets(branch.id, agent)).entries] == ["A-020"]
++
++    ticket.status = TicketStatus.WAITING
++    await db_session.commit()
++
++    assert (await service_obj.list_held_tickets(branch.id, agent)).entries == []
++
++
++@pytest.mark.asyncio
++async def test_perimetre_agence_et_role(db_session):
++    org = await _org(db_session)
++    branch = await _branch(db_session, org.id)
++    other = await _branch(db_session, org.id, name="Agence Nord")
++    stranger = await _user(db_session, org.id, UserRole.AGENT, other.id)
++    client = await _user(db_session, None, UserRole.CLIENT)
++
++    with pytest.raises(HTTPException) as refused:
++        await TicketService(db_session).list_held_tickets(branch.id, stranger)
++    assert refused.value.status_code == 403
++
++    with pytest.raises(HTTPException) as refused_client:
++        await TicketService(db_session).list_held_tickets(branch.id, client)
++    assert refused_client.value.status_code == 403
++
++
++def test_la_route_held_passe_avant_le_detail_de_ticket():
++    """`/held` déclaré après `/{ticket_id}` serait lu comme un identifiant."""
++    from app.core.deps import get_current_agent
++    from app.routers.tickets import router
++
++    paths = [getattr(r, "path", None) for r in router.routes]
++    assert paths.index("/held") < paths.index("/{ticket_id}")
++    route = next(r for r in router.routes if getattr(r, "path", None) == "/held")
++    assert get_current_agent in {d.call for d in route.dependant.dependencies}
++
++
++@pytest.mark.asyncio
++async def test_http_le_guichet_lit_les_tickets_en_suspens(api, db_session):
++    from tests.http_helpers import auth, make_world
++
++    org, branch, service, counter, agent, client = await make_world(db_session)
++    response = await api.get(
++        "/api/v1/tickets/held", params={"agency_id": branch.id}, headers=auth(agent)
++    )
++    assert response.status_code == 200, response.text
++    assert response.json()["entries"] == []
++
++    refused = await api.get(
++        "/api/v1/tickets/held", params={"agency_id": branch.id}, headers=auth(client)
++    )
++    assert refused.status_code == 403
+-- 
+2.39.5
+

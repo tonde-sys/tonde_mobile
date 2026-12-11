@@ -1,0 +1,759 @@
+From 2274ab45c85a2a47bf7c123204ac7e1ca4b369b1 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Fri, 11 Dec 2026 16:39:15 +0000
+Subject: [PATCH] =?UTF-8?q?fix(absence):=20panneau=20=C2=AB=20En=20suspens?=
+ =?UTF-8?q?=20=C2=BB=20partag=C3=A9=20et=20reprise=20visible=20au=20guiche?=
+ =?UTF-8?q?t?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Les tickets en suspens viennent du serveur (GET /tickets/held) : la même
+  liste pour tous les guichets, relue à chaque counter_queue_changed.
+- Le client qui reprend sa place depuis son téléphone quitte le panneau et
+  l'agent est prévenu (« Le client A-004 a repris sa place »).
+- Remettre en file un ticket déjà revenu n'affiche plus d'erreur.
+- Absence automatique du ticket affiché : il passe dans le panneau.
+- Échéance de reprise affichée ; bouton désactivé quand la reprise est close.
+- Version 0.3.4.
+---
+ package-lock.json                |   4 +-
+ package.json                     |   2 +-
+ src-tauri/Cargo.lock             |   2 +-
+ src-tauri/Cargo.toml             |   2 +-
+ src-tauri/tauri.conf.json        |   2 +-
+ src/lib/WebSocketManager.test.ts |  35 +++++++
+ src/lib/WebSocketManager.ts      |   6 ++
+ src/locales/en.json              |   2 +
+ src/locales/fr.json              |   2 +
+ src/pages/AgentDashboard.tsx     |  23 ++++-
+ src/services/api/apiService.ts   |  56 +++++++++++
+ src/store/heldTickets.test.ts    | 154 +++++++++++++++++++++++++++++
+ src/store/ticketStore.ts         | 160 ++++++++++++++++++++++++++++---
+ src/types/index.ts               |   7 ++
+ 14 files changed, 438 insertions(+), 19 deletions(-)
+ create mode 100644 src/store/heldTickets.test.ts
+
+diff --git a/package-lock.json b/package-lock.json
+index c677812..9490daa 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "tonde-desktop",
+-  "version": "0.3.3",
++  "version": "0.3.4",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "tonde-desktop",
+-      "version": "0.3.3",
++      "version": "0.3.4",
+       "dependencies": {
+         "@hookform/resolvers": "^5.4.0",
+         "@tanstack/react-query": "^5.101.0",
+diff --git a/package.json b/package.json
+index 3d83173..8ab0771 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "tonde-desktop",
+   "private": true,
+-  "version": "0.3.3",
++  "version": "0.3.4",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index e1d8f3c..cf7b724 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -4907,7 +4907,7 @@ checksum = "756daf9b1013ebe47a8776667b466417e2d4c5679d441c26230efd9ef78692db"
+ 
+ [[package]]
+ name = "tonde-desktop"
+-version = "0.3.3"
++version = "0.3.4"
+ dependencies = [
+  "keyring",
+  "rusqlite",
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index dccf69f..4cb601e 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "tonde-desktop"
+-version = "0.3.3"
++version = "0.3.4"
+ description = "TONDE Desktop — Application guichetier Tauri"
+ authors = ["Vital"]
+ edition = "2021"
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+index 7136f3b..0de6b5e 100644
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "TONDE Desktop",
+-  "version": "0.3.3",
++  "version": "0.3.4",
+   "identifier": "app.tonde.desktop",
+   "build": {
+     "beforeDevCommand": "npm run dev",
+diff --git a/src/lib/WebSocketManager.test.ts b/src/lib/WebSocketManager.test.ts
+index f36879e..eefe84d 100644
+--- a/src/lib/WebSocketManager.test.ts
++++ b/src/lib/WebSocketManager.test.ts
+@@ -7,6 +7,7 @@ vi.mock("../config/api", async (importOriginal) => {
+ 
+ import { useQueueStore } from "../store/queueStore";
+ import { useCounterStore } from "../store/counterStore";
++import { useTicketStore } from "../store/ticketStore";
+ import { wsManager } from "./WebSocketManager";
+ 
+ class MockWebSocket {
+@@ -47,18 +48,26 @@ describe("WebSocketManager counter queue events", () => {
+   let socket: MockWebSocket;
+   let loadQueues: ReturnType<typeof vi.spyOn>;
+   let loadMyCounter: ReturnType<typeof vi.spyOn>;
++  let loadHeldTickets: ReturnType<typeof vi.spyOn>;
++  let applyCounterEvent: ReturnType<typeof vi.spyOn>;
+ 
+   beforeEach(() => {
+     MockWebSocket.instances = [];
+     vi.stubGlobal("WebSocket", MockWebSocket);
+     loadQueues = vi.spyOn(useQueueStore.getState(), "loadQueues").mockResolvedValue();
+     loadMyCounter = vi.spyOn(useCounterStore.getState(), "loadMyCounter").mockResolvedValue();
++    loadHeldTickets = vi.spyOn(useTicketStore.getState(), "loadHeldTickets").mockResolvedValue();
++    applyCounterEvent = vi
++      .spyOn(useTicketStore.getState(), "applyCounterEvent")
++      .mockImplementation(() => undefined);
+   });
+ 
+   afterEach(() => {
+     wsManager.disconnect();
+     loadQueues.mockRestore();
+     loadMyCounter.mockRestore();
++    loadHeldTickets.mockRestore();
++    applyCounterEvent.mockRestore();
+     vi.unstubAllGlobals();
+     vi.useRealTimers();
+   });
+@@ -85,6 +94,32 @@ describe("WebSocketManager counter queue events", () => {
+     expect(loadQueues).toHaveBeenLastCalledWith("branch-1");
+   });
+ 
++  it("keeps the held tickets panel in sync with the server", async () => {
++    // Le client reprend sa place depuis son téléphone : tous les guichets
++    // de l'agence doivent le voir quitter le panneau « En suspens ».
++    wsManager.connect("counter-1", "token-1", "branch-1");
++    socket = MockWebSocket.instances[0];
++    socket.open();
++
++    await vi.waitFor(() => expect(loadHeldTickets).toHaveBeenCalledTimes(1));
++    socket.receive({
++      type: "counter_queue_changed",
++      agency_id: "branch-1",
++      service_id: "service-1",
++      reason: "ticket_returned",
++      ticket_number: "A-004",
++      status: "waiting",
++      counter_id: null,
++      counter_name: null,
++    });
++
++    await vi.waitFor(() => expect(loadHeldTickets).toHaveBeenCalledTimes(2));
++    expect(loadHeldTickets).toHaveBeenLastCalledWith("branch-1");
++    expect(applyCounterEvent).toHaveBeenCalledWith(
++      expect.objectContaining({ reason: "ticket_returned", ticket_number: "A-004" })
++    );
++  });
++
+   it("refreshes the local counter when its status changes", async () => {
+     wsManager.connect("counter-1", "token-1", "branch-1");
+     socket = MockWebSocket.instances[0];
+diff --git a/src/lib/WebSocketManager.ts b/src/lib/WebSocketManager.ts
+index 13f2134..11c07ed 100644
+--- a/src/lib/WebSocketManager.ts
++++ b/src/lib/WebSocketManager.ts
+@@ -14,6 +14,7 @@ import { API_PREFIX, IS_MOCK_MODE, WS_BASE_URL } from "../config/api";
+ import { useOfflineStore } from "../store/offlineStore";
+ import { useQueueStore } from "../store/queueStore";
+ import { useCounterStore } from "../store/counterStore";
++import { useTicketStore, type CounterQueueEvent } from "../store/ticketStore";
+ 
+ type EventHandler<T = unknown> = (payload: T) => void;
+ 
+@@ -197,6 +198,9 @@ class WebSocketManager {
+         break;
+       }
+       case "COUNTER_QUEUE_CHANGED":
++        // Absence, reprise depuis le téléphone, action d'un collègue : le
++        // panneau « En suspens » suit, comme la file.
++        useTicketStore.getState().applyCounterEvent(event.payload as CounterQueueEvent);
+         void this._refreshQueues();
+         // Filet de sécurité : un événement peut décrire un changement dont
+         // l'écriture n'est pas encore visible (file Redis mise à jour juste
+@@ -275,6 +279,8 @@ class WebSocketManager {
+       while (this.branchId) {
+         const branchId = this.branchId;
+         this.refreshAgain = false;
++        // Les tickets en suspens se relisent avec la file, sans la retarder.
++        void useTicketStore.getState().loadHeldTickets(branchId);
+         await useQueueStore.getState().loadQueues(branchId);
+         if (!this.refreshAgain) break;
+       }
+diff --git a/src/locales/en.json b/src/locales/en.json
+index a94bd5b..7711cb0 100644
+--- a/src/locales/en.json
++++ b/src/locales/en.json
+@@ -69,6 +69,8 @@
+     "requeueShort": "Requeue",
+     "closeTicket": "Close",
+     "heldTickets": "Held tickets",
++    "recoveryUntil": "until {{time}}",
++    "recoveryClosed": "Can't resume",
+     "lookupButton": "Ticket / QR",
+     "lookupTitle": "Find or scan a ticket",
+     "lookupPlaceholder": "QR token or ticket ID…",
+diff --git a/src/locales/fr.json b/src/locales/fr.json
+index 1047a3a..bdfd815 100644
+--- a/src/locales/fr.json
++++ b/src/locales/fr.json
+@@ -69,6 +69,8 @@
+     "requeueShort": "En file",
+     "closeTicket": "Clôturer",
+     "heldTickets": "Tickets en suspens",
++    "recoveryUntil": "jusqu'à {{time}}",
++    "recoveryClosed": "Reprise impossible",
+     "lookupButton": "Ticket / QR",
+     "lookupTitle": "Rechercher ou scanner un ticket",
+     "lookupPlaceholder": "Code QR ou identifiant du ticket…",
+diff --git a/src/pages/AgentDashboard.tsx b/src/pages/AgentDashboard.tsx
+index 4aad3f8..6fa02c9 100644
+--- a/src/pages/AgentDashboard.tsx
++++ b/src/pages/AgentDashboard.tsx
+@@ -37,6 +37,13 @@ import {
+   ShieldCheck,
+ } from "lucide-react";
+ 
++/** Heure locale « 19:30 » d'une échéance serveur ; vide si illisible. */
++function formatClock(iso: string): string {
++  const date = new Date(iso);
++  if (Number.isNaN(date.getTime())) return "";
++  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
++}
++
+ export function AgentDashboard() {
+   const { t } = useTranslation();
+   const user = useAuthStore((s) => s.user);
+@@ -521,11 +528,25 @@ export function AgentDashboard() {
+                       >
+                         {t(`ticket.status.${item.status.toLowerCase()}`)}
+                       </span>
++                      {item.status === "ABSENT" && (
++                        <span className="text-[10px] text-text-muted truncate">
++                          {item.recovery_allowed === false
++                            ? t("ticket.recoveryClosed")
++                            : item.recovery_expires_at
++                              ? t("ticket.recoveryUntil", {
++                                  time: formatClock(item.recovery_expires_at),
++                                })
++                              : null}
++                        </span>
++                      )}
+                     </div>
+                     <div className="flex items-center gap-1">
+                       <button
+                         type="button"
+-                        disabled={isLoading}
++                        disabled={
++                          isLoading ||
++                          (item.status === "ABSENT" && item.recovery_allowed === false)
++                        }
+                         onClick={() => void returnToQueue(item)}
+                         className="btn-ghost text-[11px] py-1 px-2 border border-border-subtle flex items-center gap-1"
+                         title={t("ticket.requeue")}
+diff --git a/src/services/api/apiService.ts b/src/services/api/apiService.ts
+index 6df6670..258e814 100644
+--- a/src/services/api/apiService.ts
++++ b/src/services/api/apiService.ts
+@@ -188,6 +188,13 @@ const mockApi = {
+     return { position: 1, queue_degraded: false };
+   },
+ 
++  async getHeldTickets(_branchId: string): Promise<Ticket[]> {
++    await delay(100);
++    return mockTickets
++      .filter((t) => t.status === "ABSENT" || t.status === "INCOMPLETE")
++      .map((t) => ({ ...t, recovery_allowed: true }));
++  },
++
+   async requeueTicket(ticketId: string): Promise<void> {
+     await delay(200);
+     const ticket = mockTickets.find((t) => t.id === ticketId);
+@@ -850,6 +857,41 @@ interface BackendTicket {
+   client_phone?: string | null;
+ }
+ 
++/** Ligne de `GET /tickets/held` : un ticket en suspens de l'agence. */
++interface BackendHeldTicket {
++  ticket_id: string;
++  number: string;
++  status: string;
++  priority: string;
++  service_id: string;
++  service_name?: string | null;
++  counter_name?: string | null;
++  missed_count?: number | null;
++  recovery_expires_at?: string | null;
++  recovery_allowed?: boolean | null;
++  held_since?: string | null;
++  created_at: string;
++}
++
++function mapHeldTicket(dto: BackendHeldTicket, branchId: string): Ticket {
++  return {
++    id: dto.ticket_id,
++    number: dto.number,
++    status: TICKET_STATUS_MAP[dto.status] ?? "ABSENT",
++    priority: mapTicketPriority(dto.priority),
++    created_at: dto.created_at,
++    // Début de l'absence : sert de repère au panneau et au cache local.
++    closed_at: dto.held_since ?? undefined,
++    service_id: dto.service_id,
++    branch_id: branchId,
++    missed_count: dto.missed_count ?? undefined,
++    recovery_expires_at: dto.recovery_expires_at ?? undefined,
++    recovery_allowed: dto.recovery_allowed ?? undefined,
++    service_name: dto.service_name ?? undefined,
++    counter_name: dto.counter_name ?? undefined,
++  };
++}
++
+ interface BackendService {
+   id: string;
+   name: string;
+@@ -1439,6 +1481,20 @@ export const apiService = {
+     return httpClient.post<RequeueResult>(`/tickets/${ticketId}/return`);
+   },
+ 
++  /**
++   * Tickets en suspens de l'agence (absents, interrompus) — la MÊME liste
++   * pour tous les guichets. Remplace la liste locale de chaque poste, qui
++   * ignorait les reprises faites depuis le téléphone, les absences
++   * automatiques et les actions des collègues.
++   */
++  async getHeldTickets(branchId: string): Promise<Ticket[]> {
++    if (apiImpl) return apiImpl.getHeldTickets(branchId);
++    const data = await httpClient.get<{ entries?: BackendHeldTicket[] }>(
++      `/tickets/held?agency_id=${encodeURIComponent(branchId)}`
++    );
++    return (data.entries ?? []).map((dto) => mapHeldTicket(dto, branchId));
++  },
++
+   async requeueTicket(ticketId: string): Promise<void> {
+     if (apiImpl) return apiImpl.requeueTicket(ticketId);
+     await httpClient.post(`/tickets/${ticketId}/requeue`);
+diff --git a/src/store/heldTickets.test.ts b/src/store/heldTickets.test.ts
+new file mode 100644
+index 0000000..cf0a45c
+--- /dev/null
++++ b/src/store/heldTickets.test.ts
+@@ -0,0 +1,154 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++import type { Ticket } from "../types";
++import { ApiError, apiService } from "../services/api/apiService";
++import { useOfflineStore } from "./offlineStore";
++import { useAppStore } from "./app.store";
++import { useTicketStore } from "./ticketStore";
++
++vi.mock("../services/database/db", () => ({
++  db: {
++    upsertTicket: vi.fn().mockResolvedValue(undefined),
++    getTicketsByStatus: vi.fn().mockResolvedValue([]),
++  },
++}));
++
++vi.mock("../utils/sound", () => ({
++  playAlertSound: vi.fn(),
++  playCallSound: vi.fn(),
++}));
++
++vi.mock("../services/api/apiService", async (importOriginal) => {
++  const actual = await importOriginal<typeof import("../services/api/apiService")>();
++  return {
++    ...actual,
++    apiService: {
++      ...actual.apiService,
++      getHeldTickets: vi.fn(),
++      getTicket: vi.fn(),
++      returnTicketToQueue: vi.fn(),
++      getQueues: vi.fn().mockResolvedValue([]),
++      getServices: vi.fn().mockResolvedValue([]),
++    },
++  };
++});
++
++const absent: Ticket = {
++  id: "ticket-4",
++  number: "A-004",
++  status: "ABSENT",
++  priority: 0,
++  service_id: "service-1",
++  branch_id: "branch-1",
++  created_at: new Date().toISOString(),
++  recovery_expires_at: new Date(Date.now() + 20 * 60_000).toISOString(),
++  recovery_allowed: true,
++};
++
++const heldMock = vi.mocked(apiService.getHeldTickets);
++const getTicketMock = vi.mocked(apiService.getTicket);
++const returnMock = vi.mocked(apiService.returnTicketToQueue);
++
++function titles(): string[] {
++  return useAppStore.getState().notifications.map((n) => n.title);
++}
++
++describe("panneau « En suspens » partagé par tous les guichets", () => {
++  beforeEach(() => {
++    heldMock.mockReset();
++    getTicketMock.mockReset();
++    returnMock.mockReset();
++    useTicketStore.setState({
++      currentTicket: null,
++      processingStartedAt: null,
++      heldTickets: [],
++      isLoading: false,
++      error: null,
++    });
++    useOfflineStore.setState({ isOnline: true });
++    useAppStore.setState({ notifications: [] });
++  });
++
++  it("affiche la liste du serveur, y compris les absents d'un collègue", async () => {
++    heldMock.mockResolvedValue([absent]);
++
++    await useTicketStore.getState().loadHeldTickets("branch-1");
++
++    expect(useTicketStore.getState().heldTickets.map((t) => t.number)).toEqual(["A-004"]);
++    expect(heldMock).toHaveBeenCalledWith("branch-1");
++  });
++
++  it("le client reprend depuis son téléphone : le guichet le voit et est prévenu", async () => {
++    useTicketStore.setState({ heldTickets: [absent] });
++    heldMock.mockResolvedValue([]);
++    getTicketMock.mockResolvedValue({ ...absent, status: "WAITING" });
++
++    useTicketStore.getState().applyCounterEvent({
++      reason: "ticket_returned",
++      status: "waiting",
++      ticket_number: "A-004",
++    });
++    await useTicketStore.getState().loadHeldTickets("branch-1");
++
++    expect(useTicketStore.getState().heldTickets).toEqual([]);
++    expect(titles()).toContain("Le client A-004 a repris sa place");
++  });
++
++  it("remettre en file un ticket déjà revenu n'est pas une erreur", async () => {
++    useTicketStore.setState({ heldTickets: [absent] });
++    returnMock.mockRejectedValue(
++      new ApiError("Transition interdite : waiting → waiting", 400, "INVALID_TRANSITION")
++    );
++    getTicketMock.mockResolvedValue({ ...absent, status: "WAITING" });
++
++    const ok = await useTicketStore.getState().returnToQueue(absent);
++
++    expect(ok).toBe(true);
++    expect(useTicketStore.getState().heldTickets).toEqual([]);
++    expect(titles()).toContain("Ticket A-004 déjà revenu en file");
++    expect(useAppStore.getState().notifications.some((n) => n.type === "error")).toBe(false);
++  });
++
++  it("sa propre remise en file n'est pas annoncée comme une reprise du client", async () => {
++    useTicketStore.setState({ heldTickets: [absent] });
++    returnMock.mockResolvedValue({ position: 3, queue_degraded: false });
++    heldMock.mockResolvedValue([]);
++
++    await useTicketStore.getState().returnToQueue(absent);
++    useTicketStore.getState().applyCounterEvent({
++      reason: "ticket_returned",
++      status: "waiting",
++      ticket_number: "A-004",
++    });
++    await useTicketStore.getState().loadHeldTickets("branch-1");
++
++    expect(titles()).toContain("Ticket A-004 remis en file");
++    expect(titles()).not.toContain("Le client A-004 a repris sa place");
++  });
++
++  it("absence automatique du ticket affiché : il passe dans le panneau", () => {
++    useTicketStore.setState({
++      currentTicket: { ...absent, status: "CALLED", called_at: new Date().toISOString() },
++    });
++
++    useTicketStore.getState().applyCounterEvent({
++      reason: "absent",
++      status: "absent",
++      ticket_number: "A-004",
++    });
++
++    const state = useTicketStore.getState();
++    expect(state.currentTicket).toBeNull();
++    expect(state.heldTickets.map((t) => [t.number, t.status])).toEqual([["A-004", "ABSENT"]]);
++    expect(titles()).toContain("Ticket A-004 passé absent");
++  });
++
++  it("hors ligne : la dernière liste connue reste affichée", async () => {
++    useTicketStore.setState({ heldTickets: [absent] });
++    useOfflineStore.setState({ isOnline: false });
++
++    await useTicketStore.getState().loadHeldTickets("branch-1");
++
++    expect(heldMock).not.toHaveBeenCalled();
++    expect(useTicketStore.getState().heldTickets).toEqual([absent]);
++  });
++});
+diff --git a/src/store/ticketStore.ts b/src/store/ticketStore.ts
+index 9e046f1..f4f53f5 100644
+--- a/src/store/ticketStore.ts
++++ b/src/store/ticketStore.ts
+@@ -43,6 +43,7 @@ interface TicketState {
+     priority?: "standard" | "priority" | "vip" | "emergency"
+   ) => Promise<Ticket | null>;
+   loadHeldTickets: (branchId: string) => Promise<void>;
++  applyCounterEvent: (event: CounterQueueEvent) => void;
+   complete: (ticketId: string, counterId: string) => Promise<void>;
+   transfer: (ticketId: string, toCounterId: string, toServiceId: string) => Promise<boolean>;
+ 
+@@ -55,8 +56,34 @@ interface TicketState {
+   getProcessingDuration: () => number;
+ }
+ 
++/** Événement `counter_queue_changed` reçu par le guichet (voir le backend). */
++export interface CounterQueueEvent {
++  reason?: string | null;
++  status?: string | null;
++  ticket_number?: string | null;
++  counter_id?: string | null;
++}
++
+ type NotificationType = "info" | "success" | "warning" | "error";
+ 
++/**
++ * Tickets que CE poste est en train de remettre en file. L'événement serveur
++ * de la reprise arrive parfois avant la réponse HTTP : sans cette mémoire, le
++ * poste annoncerait « le client a repris sa place » pour sa propre action.
++ */
++const pendingReturns = new Set<string>();
++
++/** Reprises annoncées par le serveur, en attente de la relecture du panneau. */
++const announcedReturns = new Set<string>();
++
++const HELD_MAX = 10;
++const HELD_MAX_AGE_MS = 12 * 3600 * 1000;
++
++function isRecentHeld(ticket: Ticket, nowMs = Date.now()): boolean {
++  const createdMs = Date.parse(ticket.created_at);
++  return Number.isNaN(createdMs) || createdMs >= nowMs - HELD_MAX_AGE_MS;
++}
++
+ function notify(type: NotificationType, title: string, message?: string): void {
+   useAppStore.getState().addNotification({ type, title, message });
+ }
+@@ -104,6 +131,17 @@ function refreshQueues(): void {
+   }
+ }
+ 
++/** Relit un ticket qui a quitté le panneau et met le cache local à jour. */
++async function reconcileHeldTicket(ticket: Ticket): Promise<Ticket | null> {
++  try {
++    const fresh = await apiService.getTicket(ticket.id);
++    await db.upsertTicket(fresh);
++    return fresh;
++  } catch {
++    return null;
++  }
++}
++
+ function nowIso(): string {
+   return new Date().toISOString();
+ }
+@@ -515,6 +553,7 @@ export const useTicketStore = create<TicketState>()((set, get) => ({
+   returnToQueue: async (ticket) => {
+     if (get().isLoading) return false;
+     set({ isLoading: true });
++    pendingReturns.add(ticket.number);
+     try {
+       let degrade = false;
+       if (ticket.status === "INCOMPLETE") {
+@@ -552,6 +591,27 @@ export const useTicketStore = create<TicketState>()((set, get) => ({
+       );
+       return true;
+     } catch (err) {
++      // Le ticket n'est plus absent : quelqu'un a agi avant ce poste — le
++      // client depuis son téléphone, un collègue, ou le serveur qui a clos
++      // la fenêtre de reprise. On relit l'état réel au lieu d'afficher une
++      // erreur pour une situation déjà réglée.
++      if (err instanceof ApiError && err.code === "INVALID_TRANSITION") {
++        const settled = await reconcileHeldTicket(ticket);
++        set((state) => ({
++          heldTickets: state.heldTickets.filter((t) => t.id !== ticket.id),
++        }));
++        refreshQueues();
++        notify(
++          "info",
++          settled?.status === "WAITING"
++            ? `Ticket ${ticket.number} déjà revenu en file`
++            : `Ticket ${ticket.number} n'est plus en suspens`,
++          settled?.status === "WAITING"
++            ? "Le client avait déjà repris sa place depuis son téléphone."
++            : undefined
++        );
++        return settled?.status === "WAITING";
++      }
+       const notice = absenceErrorMessage(err);
+       notify(
+         notice ? "warning" : "error",
+@@ -560,6 +620,8 @@ export const useTicketStore = create<TicketState>()((set, get) => ({
+       );
+       return false;
+     } finally {
++      // Laisse passer l'écho serveur de cette remise en file avant d'oublier.
++      setTimeout(() => pendingReturns.delete(ticket.number), 5000);
+       set({ isLoading: false });
+     }
+   },
+@@ -620,20 +682,94 @@ export const useTicketStore = create<TicketState>()((set, get) => ({
+ 
+   loadHeldTickets: async (branchId) => {
+     if (!branchId) return;
++    // 1. Le cache local s'affiche tout de suite, réseau ou pas.
++    if (get().heldTickets.length === 0) {
++      try {
++        const [absentTickets, incompleteTickets] = await Promise.all([
++          db.getTicketsByStatus(branchId, "ABSENT"),
++          db.getTicketsByStatus(branchId, "INCOMPLETE"),
++        ]);
++        const cached = [...incompleteTickets, ...absentTickets].filter((t) =>
++          isRecentHeld(t)
++        );
++        if (get().heldTickets.length === 0 && cached.length > 0) {
++          set({ heldTickets: cached.slice(0, HELD_MAX) });
++        }
++      } catch {
++        // Cache SQLite indisponible : le serveur prendra le relais.
++      }
++    }
++
++    // 2. Puis la vérité serveur, la même pour tous les guichets de l'agence.
++    if (!useOfflineStore.getState().isOnline) return;
++    let server: Ticket[];
+     try {
+-      const [absentTickets, incompleteTickets] = await Promise.all([
+-        db.getTicketsByStatus(branchId, "ABSENT"),
+-        db.getTicketsByStatus(branchId, "INCOMPLETE"),
+-      ]);
+-      const cached = [...incompleteTickets, ...absentTickets];
+-      const cutoffMs = Date.now() - 12 * 3600 * 1000;
+-      const held = cached.filter((t) => {
+-        const createdMs = Date.parse(t.created_at);
+-        return Number.isNaN(createdMs) || createdMs >= cutoffMs;
+-      });
+-      set({ heldTickets: held.slice(0, 10) });
++      server = await apiService.getHeldTickets(branchId);
+     } catch {
+-      // Cache SQLite indisponible
++      return; // Hors ligne ou serveur lent : la liste affichée reste.
++    }
++
++    const previous = get().heldTickets;
++    const serverIds = new Set(server.map((t) => t.id));
++    set({ heldTickets: server.slice(0, HELD_MAX) });
++    await Promise.all(server.map((t) => db.upsertTicket(t)));
++
++    // 3. Ce qui a quitté la liste ailleurs que sur ce poste : on relit son
++    //    état réel (cache local exact hors ligne) et on prévient l'agent
++    //    quand c'est le client qui a repris sa place.
++    const gone = previous.filter(
++      (t) => !serverIds.has(t.id) && !pendingReturns.has(t.number)
++    );
++    for (const ticket of gone) {
++      const fresh = await reconcileHeldTicket(ticket);
++      const returned =
++        fresh?.status === "WAITING" || announcedReturns.has(ticket.number);
++      announcedReturns.delete(ticket.number);
++      if (ticket.status === "ABSENT" && returned) {
++        notify(
++          "info",
++          `Le client ${ticket.number} a repris sa place`,
++          "Il est de retour dans la file : il sera appelé à son tour."
++        );
++      }
++    }
++  },
++
++  applyCounterEvent: (event) => {
++    const number = event.ticket_number ?? undefined;
++    if (!number) return;
++    if (event.reason === "ticket_returned" && !pendingReturns.has(number)) {
++      announcedReturns.add(number);
++    }
++    // Le serveur a déclaré absent le ticket affiché à ce guichet (délai de
++    // présentation écoulé) : l'écran de service ne doit pas continuer à
++    // montrer un client « appelé » qui ne l'est plus.
++    const current = get().currentTicket;
++    if (
++      event.status === "absent" &&
++      current?.number === number &&
++      current.status === "CALLED"
++    ) {
++      const absentTicket: Ticket = {
++        ...current,
++        status: "ABSENT",
++        closed_at: nowIso(),
++      };
++      set((state) => ({
++        currentTicket: null,
++        processingStartedAt: null,
++        heldTickets: [
++          absentTicket,
++          ...state.heldTickets.filter((t) => t.id !== absentTicket.id),
++        ].slice(0, HELD_MAX),
++      }));
++      void db.upsertTicket(absentTicket);
++      void playAlertSound();
++      notify(
++        "warning",
++        `Ticket ${number} passé absent`,
++        "Le délai de présentation est écoulé. Le client peut encore reprendre sa place."
++      );
+     }
+   },
+ 
+diff --git a/src/types/index.ts b/src/types/index.ts
+index d05e9f8..1f02033 100644
+--- a/src/types/index.ts
++++ b/src/types/index.ts
+@@ -50,6 +50,13 @@ export interface Ticket {
+   // Redis : `position` vaut alors 0 et il ne faut pas l'afficher.
+   queue_degraded?: boolean;
+ 
++  // Reprise encore possible (fenêtre ouverte, plafond d'absences non
++  // atteint). Fourni par `GET /tickets/held` : le poste ne le devine pas.
++  recovery_allowed?: boolean;
++  // Libellés serveur affichés dans le panneau « En suspens ».
++  service_name?: string;
++  counter_name?: string;
++
+   // ── Identité du client (anti-fraude) ──────────────────────
+   // Affichés au guichetier lors de l'appel pour vérifier que la personne
+   // présente correspond à celle qui a pris le ticket.
+-- 
+2.39.5
+
