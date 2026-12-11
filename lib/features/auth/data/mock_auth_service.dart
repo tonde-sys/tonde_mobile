@@ -145,6 +145,16 @@ final class MockAuthService implements AuthService {
     await _setCurrent(null);
   }
 
+  @override
+  Future<void> deleteAccount({
+    required String confirmation,
+    String? password,
+    String? otp,
+  }) async {
+    await _wait();
+    await _setCurrent(null);
+  }
+
   /// Met à jour la session en mémoire et, si un cache est disponible, la
   /// version persistée qui permet de rouvrir l'application hors ligne.
   Future<void> _setCurrent(User? user) async {

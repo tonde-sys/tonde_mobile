@@ -13,21 +13,26 @@ import 'package:tonde/features/tracking/domain/queue_tracking_service.dart';
 
 /// Service d'authentification de test : session en mémoire, sans latence.
 class FakeAuthService implements AuthService {
-  FakeAuthService({User? current, this.rejectLogin = false})
+  FakeAuthService({User? current, this.rejectLogin = false, this.deleteError})
     : _current = current;
 
   /// Quand vrai, [login] refuse toujours les identifiants.
   final bool rejectLogin;
+
+  /// Erreur simulée lors de la suppression de compte.
+  final Object? deleteError;
+
+  int deleteCalls = 0;
+  String? lastDeleteConfirmation;
+  String? lastDeleteSecret;
+
   User? _current;
 
   @override
   Future<User?> currentUser() async => _current;
 
   @override
-  Future<User> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<User> login({required String email, required String password}) async {
     if (rejectLogin) {
       throw const InvalidCredentialsException();
     }
@@ -72,6 +77,21 @@ class FakeAuthService implements AuthService {
 
   @override
   Future<void> logout() async {
+    _current = null;
+  }
+
+  @override
+  Future<void> deleteAccount({
+    required String confirmation,
+    String? password,
+    String? otp,
+  }) async {
+    deleteCalls++;
+    lastDeleteConfirmation = confirmation;
+    lastDeleteSecret = password ?? otp;
+    if (deleteError != null) {
+      throw deleteError!;
+    }
     _current = null;
   }
 }

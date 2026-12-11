@@ -107,6 +107,21 @@ class AppConfig {
     );
   }
 
+  /// URL publique utilisée quand aucun `--dart-define` n'est fourni.
+  /// Les pages légales doivent rester joignables dans un build local.
+  // `Uri(...)` n'est pas constructible en const : ce champ est donc `final`,
+  // mais il reste immuable et partagé par toutes les configurations.
+  static final Uri fallbackLegalBase = Uri(
+    scheme: 'https',
+    host: 'tonde-api-bdi.onrender.com',
+  );
+
+  /// URL d'une page légale publique, servie par le backend.
+  Uri legalUri(String path) {
+    final base = apiBaseUrl ?? fallbackLegalBase;
+    return base.replace(path: path.startsWith('/') ? path : '/$path');
+  }
+
   final AppEnvironment environment;
 
   /// Base URL de l'API. Nulle tant que le backend n'est pas configuré.

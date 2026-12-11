@@ -1263,4 +1263,54 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get passOffline => 'Ntakwirakwizwa';
+
+  @override
+  String get legalSection => 'Amakuru y\'amategeko';
+
+  @override
+  String get legalPrivacy => 'Politique y\'ubuzima bwite';
+
+  @override
+  String get legalTerms => 'Amabwiriza yo gukoresha';
+
+  @override
+  String get legalNotice => 'Amakuru y\'agateganyo';
+
+  @override
+  String get legalLicenses => 'Amaherezo';
+
+  @override
+  String get legalOpenError => 'Ntushobora gufungura uru rubanza.';
+
+  @override
+  String get deleteAccount => 'Gusiba konti yanjye';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Gusiba burundu konti yanjye?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Amakuru yawe yihariye azahindurwa adashobora kumenyekana kandi session yawe izafungwa. Andika ijambo ry\'ibanga cyangwa kode OTP wakiriye kugira ngo wemeze.';
+
+  @override
+  String get deleteAccountSecret => 'Ijambo ry\'ibanga cyangwa kode OTP';
+
+  @override
+  String get deleteAccountConfirm => 'Gusiba burundu';
+
+  @override
+  String get deleteAccountSuccess => 'Konti yasibwe.';
+
+  @override
+  String deleteAccountError(String reason) {
+    return 'Gusiba ntibyagenze: $reason';
+  }
+
+  @override
+  String get deleteAccountBadPassword =>
+      'Ijambo ry\'ibanga ntiryo cyangwa ntiryanditswe.';
+
+  @override
+  String get deleteAccountBadOtp =>
+      'Kode OTP ntiryo, yarangiye cyangwa ntiryanditswe.';
 }

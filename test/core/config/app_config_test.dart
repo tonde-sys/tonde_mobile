@@ -70,4 +70,30 @@ void main() {
       );
     });
   });
+
+  group('AppConfig.legalUri', () {
+    test('utilise la base API configurée, sans préfixe versionné', () {
+      final config = AppConfig.parse(
+        environmentName: 'prod',
+        apiBaseUrlRaw: 'https://api.example.com/api/v1',
+        enableHttpLogging: false,
+      );
+
+      expect(
+        config.legalUri('/legal/privacy').toString(),
+        'https://api.example.com/legal/privacy',
+      );
+    });
+
+    test('reste joignable sans backend configuré', () {
+      final config = AppConfig.parse(
+        environmentName: 'dev',
+        apiBaseUrlRaw: '',
+        enableHttpLogging: false,
+      );
+
+      expect(config.legalUri('/legal/terms').host, AppConfig.fallbackLegalBase.host);
+      expect(config.legalUri('/legal/terms').path, '/legal/terms');
+    });
+  });
 }

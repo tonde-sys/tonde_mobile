@@ -1216,5 +1216,71 @@
   "passOffline": "Hors ligne",
   "@passOffline": {
     "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
+  },
+  "legalSection": "Informations légales",
+  "@legalSection": {
+    "description": "Titre de la section qui regroupe les pages légales dans l'onglet Plus."
+  },
+  "legalPrivacy": "Politique de confidentialité",
+  "@legalPrivacy": {
+    "description": "Lien vers la politique de confidentialité publique."
+  },
+  "legalTerms": "Conditions d'utilisation",
+  "@legalTerms": {
+    "description": "Lien vers les conditions d'utilisation publiques."
+  },
+  "legalNotice": "Mentions légales",
+  "@legalNotice": {
+    "description": "Lien vers les mentions légales publiques."
+  },
+  "legalLicenses": "Licences",
+  "@legalLicenses": {
+    "description": "Lien vers la page des licences et de la propriété intellectuelle."
+  },
+  "legalOpenError": "Impossible d'ouvrir cette page.",
+  "@legalOpenError": {
+    "description": "Message affiché quand aucun navigateur ne peut ouvrir une page légale."
+  },
+  "deleteAccount": "Supprimer mon compte",
+  "@deleteAccount": {
+    "description": "Entrée de l'onglet Plus qui supprime définitivement le compte."
+  },
+  "deleteAccountConfirmTitle": "Supprimer définitivement mon compte ?",
+  "@deleteAccountConfirmTitle": {
+    "description": "Titre de la confirmation de suppression de compte."
+  },
+  "deleteAccountConfirmBody": "Vos données personnelles seront anonymisées et votre session fermée. Saisissez votre mot de passe, ou le code OTP reçu par SMS, pour confirmer.",
+  "@deleteAccountConfirmBody": {
+    "description": "Explication affichée avant la suppression définitive du compte."
+  },
+  "deleteAccountSecret": "Mot de passe ou code OTP",
+  "@deleteAccountSecret": {
+    "description": "Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS."
+  },
+  "deleteAccountConfirm": "Supprimer définitivement",
+  "@deleteAccountConfirm": {
+    "description": "Bouton qui confirme la suppression du compte."
+  },
+  "deleteAccountSuccess": "Compte supprimé.",
+  "@deleteAccountSuccess": {
+    "description": "Message affiché après une suppression réussie."
+  },
+  "deleteAccountError": "Suppression impossible : {reason}",
+  "@deleteAccountError": {
+    "description": "Message d'erreur de suppression de compte.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Mot de passe incorrect."
+      }
+    }
+  },
+  "deleteAccountBadPassword": "Mot de passe incorrect ou manquant.",
+  "@deleteAccountBadPassword": {
+    "description": "Mot de passe refusé lors de la suppression du compte."
+  },
+  "deleteAccountBadOtp": "Code OTP incorrect, expiré ou manquant.",
+  "@deleteAccountBadOtp": {
+    "description": "Code OTP refusé lors de la suppression du compte."
   }
 }

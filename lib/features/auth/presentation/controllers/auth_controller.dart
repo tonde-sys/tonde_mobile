@@ -90,4 +90,23 @@ class AuthNotifier extends AsyncNotifier<User?> {
     await ref.read(authServiceProvider).logout();
     state = const AsyncData(null);
   }
+
+  /// Suppression définitive du compte, après confirmation dans l'interface.
+  ///
+  /// Même ordre que la déconnexion : le jeton push est retiré avant
+  /// l'anonymisation, sinon cet appareil continuerait de recevoir les appels
+  /// du compte supprimé.
+  Future<void> deleteAccount({
+    required String confirmation,
+    String? password,
+    String? otp,
+  }) async {
+    await ref.read(pushRegistrarProvider).unregister();
+    await ref.read(authServiceProvider).deleteAccount(
+      confirmation: confirmation,
+      password: password,
+      otp: otp,
+    );
+    state = const AsyncData(null);
+  }
 }

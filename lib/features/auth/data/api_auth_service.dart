@@ -167,6 +167,27 @@ final class ApiAuthService implements AuthService {
   }
 
   @override
+  Future<void> deleteAccount({
+    required String confirmation,
+    String? password,
+    String? otp,
+  }) async {
+    await _client.delete(
+      '/auth/me',
+      body: <String, Object?>{
+        'confirm': confirmation,
+        'password': password,
+        'otp': otp,
+      },
+    );
+    // Le serveur a révoqué les jetons et anonymisé le profil : on efface la
+    // session locale seulement maintenant, pour ne pas perdre l'accès en cas
+    // d'erreur réseau ou de refus de confirmation.
+    await _tokens.clear();
+    await _writeSession(null);
+  }
+
+  @override
   Future<void> logout() async {
     final refreshToken = await _tokens.readRefreshToken();
     if (refreshToken != null && refreshToken.isNotEmpty) {

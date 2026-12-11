@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonde/app/app.dart';
 import 'package:tonde/core/offline/local_cache.dart';
+import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/config/app_config_provider.dart';
+import 'package:tonde/core/errors/app_exception.dart';
 import 'package:tonde/core/offline/local_cache_provider.dart';
 import 'package:tonde/core/platform/home_widget_bridge.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
@@ -30,15 +34,23 @@ const _user = User(
   createdAt: '2026-01-15',
 );
 
-List<Override> _overrides({LocalCache? cache, HomeWidgetBridge? homeWidget}) => [
+List<Override> _overrides({
+  LocalCache? cache,
+  HomeWidgetBridge? homeWidget,
+  FakeAuthService? authService,
+  AppConfig? config,
+}) => [
   organizationRepositoryProvider.overrideWithValue(
     const MockOrganizationRepository(latency: Duration.zero),
   ),
-  authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
+  authServiceProvider.overrideWithValue(
+    authService ?? FakeAuthService(current: _user),
+  ),
   ticketServiceProvider.overrideWithValue(FakeTicketService()),
   if (cache != null) localCacheProvider.overrideWithValue(cache),
   if (homeWidget != null)
     homeWidgetBridgeProvider.overrideWithValue(homeWidget),
+  if (config != null) appConfigProvider.overrideWithValue(config),
 ];
 
 /// Passerelle de test qui accepte ou refuse l'épinglage du widget.
@@ -77,10 +89,17 @@ Future<void> _openMoreTab(
   WidgetTester tester, {
   LocalCache? cache,
   HomeWidgetBridge? homeWidget,
+  FakeAuthService? authService,
+  AppConfig? config,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: _overrides(cache: cache, homeWidget: homeWidget),
+      overrides: _overrides(
+        cache: cache,
+        homeWidget: homeWidget,
+        authService: authService,
+        config: config,
+      ),
       child: const TondeApp(),
     ),
   );
@@ -96,6 +115,18 @@ Future<void> _openMoreTab(
 
 Finder _inMore(Finder matching) =>
     find.descendant(of: find.byType(MoreTab), matching: matching);
+
+/// Les sections ajoutées en bas de l'onglet Plus sont construites à la
+/// demande par la ListView. Un écran plus haut que le téléphone courant
+/// suffit à les rendre toutes visibles, sans simuler un drag (qui réveille
+/// les tooltips Material et leurs contrôleurs d'animation dans les tests).
+void _useTallPhone(WidgetTester tester) {
+  final view = tester.view;
+  view.physicalSize = const Size(390, 1800);
+  view.devicePixelRatio = 1;
+  addTearDown(view.resetPhysicalSize);
+  addTearDown(view.resetDevicePixelRatio);
+}
 
 /// Cible une entrée de la feuille modale ouverte, sans confondre avec le
 /// même libellé affiché derrière (par exemple « Sisitemu » comme valeur du
@@ -133,6 +164,7 @@ void main() {
     });
 
     testWidgets('ne montre aucune donnée personnelle', (tester) async {
+      _useTallPhone(tester);
       await _openMoreTab(tester);
 
       expect(_inMore(find.text('Language')), findsOneWidget);
@@ -168,6 +200,7 @@ void main() {
     testWidgets('choisir le kirundi change la langue de l\'interface', (
       tester,
     ) async {
+      _useTallPhone(tester);
       await _openMoreTab(tester);
 
       await tester.tap(_inMore(find.text('Language')));
@@ -196,6 +229,7 @@ void main() {
     testWidgets('l\'option Système ramène à la langue du téléphone', (
       tester,
     ) async {
+      _useTallPhone(tester);
       await _openMoreTab(tester);
 
       await tester.tap(_inMore(find.text('Language')));
@@ -313,6 +347,105 @@ void main() {
         find.text("Confirm the addition in your launcher's dialog."),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Informations légales et suppression de compte', () {
+    testWidgets('les quatre pages légales ouvrent le backend courant', (
+      tester,
+    ) async {
+      final launched = <String>[];
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      TestDefaultBinaryMessengerBinding
+          .instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'launch') {
+          launched.add(call.arguments['url'] as String);
+        }
+        return true;
+      });
+      addTearDown(() => TestDefaultBinaryMessengerBinding
+          .instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null));
+
+      final config = AppConfig.parse(
+        environmentName: 'prod',
+        apiBaseUrlRaw: 'https://backend.test',
+        enableHttpLogging: false,
+      );
+      _useTallPhone(tester);
+      await _openMoreTab(tester, config: config);
+
+      expect(_inMore(find.text('Legal information')), findsOneWidget);
+      for (final label in [
+        'Privacy policy',
+        'Terms of use',
+        'Legal notice',
+        'Licenses',
+      ]) {
+        expect(_inMore(find.text(label)), findsOneWidget);
+        await tester.tap(_inMore(find.text(label)));
+        await tester.pumpAndSettle();
+      }
+
+      expect(
+        launched,
+        [
+          'https://backend.test/legal/privacy',
+          'https://backend.test/legal/terms',
+          'https://backend.test/legal/notice',
+          'https://backend.test/legal/licenses',
+        ],
+      );
+    });
+
+    testWidgets('la suppression envoie la confirmation et le secret', (
+      tester,
+    ) async {
+      final auth = FakeAuthService(current: _user);
+      _useTallPhone(tester);
+      await _openMoreTab(tester, authService: auth);
+
+      await tester.tap(_inMore(find.text('Delete my account')));
+      await tester.pumpAndSettle();
+      expect(find.text('Permanently delete my account?'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'secret123');
+      await tester.tap(find.text('Delete permanently'));
+      await tester.pumpAndSettle();
+
+      expect(auth.deleteCalls, 1);
+      expect(auth.lastDeleteConfirmation, 'SUPPRIMER');
+      expect(auth.lastDeleteSecret, 'secret123');
+      expect(find.text('Account deleted.'), findsOneWidget);
+    });
+
+    testWidgets('un mot de passe refusé garde le compte et explique pourquoi', (
+      tester,
+    ) async {
+      final auth = FakeAuthService(
+        current: _user,
+        deleteError: const ApiException(
+          statusCode: 401,
+          code: 'INVALID_PASSWORD',
+          message: 'Mot de passe incorrect.',
+        ),
+      );
+      _useTallPhone(tester);
+      await _openMoreTab(tester, authService: auth);
+
+      await tester.tap(_inMore(find.text('Delete my account')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'mauvais');
+      await tester.tap(find.text('Delete permanently'));
+      await tester.pumpAndSettle();
+
+      expect(auth.deleteCalls, 1);
+      expect(find.text('Incorrect or missing password.'), findsOneWidget);
+      expect(find.text('Account deleted.'), findsNothing);
+      // La boîte reste ouverte : l'utilisateur peut corriger sans repartir
+      // de l'onglet Plus.
+      expect(find.text('Permanently delete my account?'), findsOneWidget);
     });
   });
 }

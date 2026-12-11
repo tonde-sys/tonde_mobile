@@ -478,5 +478,71 @@
   "passOffline": "Ntakwirakwizwa",
   "@passOffline": {
     "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
+  },
+  "legalSection": "Amakuru y'amategeko",
+  "@legalSection": {
+    "description": "Titre de la section qui regroupe les pages légales dans l'onglet Plus."
+  },
+  "legalPrivacy": "Politique y'ubuzima bwite",
+  "@legalPrivacy": {
+    "description": "Lien vers la politique de confidentialité publique."
+  },
+  "legalTerms": "Amabwiriza yo gukoresha",
+  "@legalTerms": {
+    "description": "Lien vers les conditions d'utilisation publiques."
+  },
+  "legalNotice": "Amakuru y'agateganyo",
+  "@legalNotice": {
+    "description": "Lien vers les mentions légales publiques."
+  },
+  "legalLicenses": "Amaherezo",
+  "@legalLicenses": {
+    "description": "Lien vers la page des licences et de la propriété intellectuelle."
+  },
+  "legalOpenError": "Ntushobora gufungura uru rubanza.",
+  "@legalOpenError": {
+    "description": "Message affiché quand aucun navigateur ne peut ouvrir une page légale."
+  },
+  "deleteAccount": "Gusiba konti yanjye",
+  "@deleteAccount": {
+    "description": "Entrée de l'onglet Plus qui supprime définitivement le compte."
+  },
+  "deleteAccountConfirmTitle": "Gusiba burundu konti yanjye?",
+  "@deleteAccountConfirmTitle": {
+    "description": "Titre de la confirmation de suppression de compte."
+  },
+  "deleteAccountConfirmBody": "Amakuru yawe yihariye azahindurwa adashobora kumenyekana kandi session yawe izafungwa. Andika ijambo ry'ibanga cyangwa kode OTP wakiriye kugira ngo wemeze.",
+  "@deleteAccountConfirmBody": {
+    "description": "Explication affichée avant la suppression définitive du compte."
+  },
+  "deleteAccountSecret": "Ijambo ry'ibanga cyangwa kode OTP",
+  "@deleteAccountSecret": {
+    "description": "Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS."
+  },
+  "deleteAccountConfirm": "Gusiba burundu",
+  "@deleteAccountConfirm": {
+    "description": "Bouton qui confirme la suppression du compte."
+  },
+  "deleteAccountSuccess": "Konti yasibwe.",
+  "@deleteAccountSuccess": {
+    "description": "Message affiché après une suppression réussie."
+  },
+  "deleteAccountError": "Gusiba ntibyagenze: {reason}",
+  "@deleteAccountError": {
+    "description": "Message d'erreur de suppression de compte.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Ijambo ry'ibanga ntabwo ari ryo."
+      }
+    }
+  },
+  "deleteAccountBadPassword": "Ijambo ry'ibanga ntiryo cyangwa ntiryanditswe.",
+  "@deleteAccountBadPassword": {
+    "description": "Ijambo ry'ibanga ryanzwe mu gusiba konti."
+  },
+  "deleteAccountBadOtp": "Kode OTP ntiryo, yarangiye cyangwa ntiryanditswe.",
+  "@deleteAccountBadOtp": {
+    "description": "Kode OTP yanzwe mu gusiba konti."
   }
 }

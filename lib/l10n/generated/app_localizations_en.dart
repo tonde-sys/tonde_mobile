@@ -1261,4 +1261,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passOffline => 'Offline';
+
+  @override
+  String get legalSection => 'Legal information';
+
+  @override
+  String get legalPrivacy => 'Privacy policy';
+
+  @override
+  String get legalTerms => 'Terms of use';
+
+  @override
+  String get legalNotice => 'Legal notice';
+
+  @override
+  String get legalLicenses => 'Licenses';
+
+  @override
+  String get legalOpenError => 'Unable to open this page.';
+
+  @override
+  String get deleteAccount => 'Delete my account';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Permanently delete my account?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Your personal data will be anonymized and your session closed. Enter your password, or the OTP code received by SMS, to confirm.';
+
+  @override
+  String get deleteAccountSecret => 'Password or OTP code';
+
+  @override
+  String get deleteAccountConfirm => 'Delete permanently';
+
+  @override
+  String get deleteAccountSuccess => 'Account deleted.';
+
+  @override
+  String deleteAccountError(String reason) {
+    return 'Deletion failed: $reason';
+  }
+
+  @override
+  String get deleteAccountBadPassword => 'Incorrect or missing password.';
+
+  @override
+  String get deleteAccountBadOtp => 'Incorrect, expired or missing OTP code.';
 }

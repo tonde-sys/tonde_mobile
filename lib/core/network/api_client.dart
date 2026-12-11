@@ -62,10 +62,8 @@ final class ApiClient {
     bool authenticated = false,
   }) {
     return _execute(
-      (headers) => _dio.get<dynamic>(
-        _rootUrl(path),
-        options: Options(headers: headers),
-      ),
+      (headers) =>
+          _dio.get<dynamic>(_rootUrl(path), options: Options(headers: headers)),
       authenticated: authenticated,
     );
   }
@@ -161,11 +159,13 @@ final class ApiClient {
 
   Future<Map<String, dynamic>> delete(
     String path, {
+    Object? body,
     bool authenticated = true,
   }) {
     return _execute(
       (headers) => _dio.delete<dynamic>(
         path,
+        data: body,
         options: Options(headers: headers),
       ),
       authenticated: authenticated,

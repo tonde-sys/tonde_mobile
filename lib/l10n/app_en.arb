@@ -478,5 +478,71 @@
   "passOffline": "Offline",
   "@passOffline": {
     "description": "Badge shown when no queue update is available."
+  },
+  "legalSection": "Legal information",
+  "@legalSection": {
+    "description": "Title of the legal section in the More tab."
+  },
+  "legalPrivacy": "Privacy policy",
+  "@legalPrivacy": {
+    "description": "Link to the public privacy policy."
+  },
+  "legalTerms": "Terms of use",
+  "@legalTerms": {
+    "description": "Link to the public terms of use."
+  },
+  "legalNotice": "Legal notice",
+  "@legalNotice": {
+    "description": "Link to the public legal notice."
+  },
+  "legalLicenses": "Licenses",
+  "@legalLicenses": {
+    "description": "Link to the intellectual property and licenses page."
+  },
+  "legalOpenError": "Unable to open this page.",
+  "@legalOpenError": {
+    "description": "Message shown when no browser can open a legal page."
+  },
+  "deleteAccount": "Delete my account",
+  "@deleteAccount": {
+    "description": "Entry in the More tab that permanently deletes the account."
+  },
+  "deleteAccountConfirmTitle": "Permanently delete my account?",
+  "@deleteAccountConfirmTitle": {
+    "description": "Title of the account deletion confirmation."
+  },
+  "deleteAccountConfirmBody": "Your personal data will be anonymized and your session closed. Enter your password, or the OTP code received by SMS, to confirm.",
+  "@deleteAccountConfirmBody": {
+    "description": "Explanation shown before permanent account deletion."
+  },
+  "deleteAccountSecret": "Password or OTP code",
+  "@deleteAccountSecret": {
+    "description": "Confirmation field: account password or SMS OTP code."
+  },
+  "deleteAccountConfirm": "Delete permanently",
+  "@deleteAccountConfirm": {
+    "description": "Button that confirms account deletion."
+  },
+  "deleteAccountSuccess": "Account deleted.",
+  "@deleteAccountSuccess": {
+    "description": "Message shown after successful deletion."
+  },
+  "deleteAccountError": "Deletion failed: {reason}",
+  "@deleteAccountError": {
+    "description": "Account deletion error message.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Incorrect password."
+      }
+    }
+  },
+  "deleteAccountBadPassword": "Incorrect or missing password.",
+  "@deleteAccountBadPassword": {
+    "description": "Password rejected during account deletion."
+  },
+  "deleteAccountBadOtp": "Incorrect, expired or missing OTP code.",
+  "@deleteAccountBadOtp": {
+    "description": "OTP code rejected during account deletion."
   }
 }

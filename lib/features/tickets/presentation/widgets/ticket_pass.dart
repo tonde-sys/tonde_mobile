@@ -118,9 +118,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
         : const Color(0xFFEFF4FF);
     final cardColor = isDark ? const Color(0xFF172033) : Colors.white;
     final ink = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF192B55);
-    final outline = isDark
-        ? const Color(0xFF334155)
-        : const Color(0xFFDCE5F5);
+    final outline = isDark ? const Color(0xFF334155) : const Color(0xFFDCE5F5);
     final blue = scheme.primary;
     final deepBlue = Color.lerp(blue, const Color(0xFF0B1E5B), 0.38)!;
 
@@ -215,62 +213,75 @@ class _TicketPassState extends ConsumerState<TicketPass> {
               // lecteur d'écran ne voie que la moitié supérieure du coupon.
               child: Column(
                 children: [
-                _PassCard(
-                  ticket: ticket,
-                  status: status,
-                  payload: payload,
-                  pageBackground: pageBackground,
-                  cardColor: cardColor,
-                  ink: ink,
-                  outline: outline,
-                  blue: blue,
-                ),
-                if (ticket.isClosed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      color: cardColor,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          l10n.ticketServedNote,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else ...[
-                  const SizedBox(height: 14),
-                  _ProgressCard(
-                    l10n: l10n,
-                    theme: theme,
+                  _PassCard(
+                    ticket: ticket,
+                    status: status,
+                    payload: payload,
+                    pageBackground: pageBackground,
                     cardColor: cardColor,
                     ink: ink,
                     outline: outline,
                     blue: blue,
-                    position: position,
-                    ahead: ahead,
-                    minutes: minutes,
-                    total: total,
-                    counter: counter,
-                    snapshotEta: snapshot?.etaStart,
                   ),
-                ],
-                const SizedBox(height: 16),
-                if (ticket.canResume) ...[
+                  if (ticket.isClosed)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        color: cardColor,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            l10n.ticketServedNote,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 14),
+                    _ProgressCard(
+                      l10n: l10n,
+                      theme: theme,
+                      cardColor: cardColor,
+                      ink: ink,
+                      outline: outline,
+                      blue: blue,
+                      position: position,
+                      ahead: ahead,
+                      minutes: minutes,
+                      total: total,
+                      counter: counter,
+                      snapshotEta: snapshot?.etaStart,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (ticket.canResume) ...[
+                    FilledButton.icon(
+                      onPressed: _resuming ? null : _resume,
+                      icon: _resuming
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.restart_alt),
+                      label: Text(l10n.resumeTicket),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   FilledButton.icon(
-                    onPressed: _resuming ? null : _resume,
-                    icon: _resuming
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.restart_alt),
-                    label: Text(l10n.resumeTicket),
+                    onPressed: () => context.push(AppRoutes.queueTracking),
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: Text(l10n.passViewDetails),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
@@ -279,51 +290,38 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                ],
-                FilledButton.icon(
-                  onPressed: () => context.push(AppRoutes.queueTracking),
-                  icon: const Icon(Icons.visibility_outlined),
-                  label: Text(l10n.passViewDetails),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (ticket.isClosed)
-                  OutlinedButton.icon(
-                    onPressed: () => context.push(AppRoutes.organizations),
-                    icon: const Icon(Icons.confirmation_number_outlined),
-                    label: Text(l10n.heroCta),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                  if (ticket.isClosed)
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(AppRoutes.organizations),
+                      icon: const Icon(Icons.confirmation_number_outlined),
+                      label: Text(l10n.heroCta),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: _cancelling ? null : _cancel,
+                      icon: _cancelling
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.close),
+                      label: Text(l10n.detailsCancel),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: scheme.primary,
+                        side: BorderSide(color: scheme.primary, width: 1.4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                     ),
-                  )
-                else
-                  OutlinedButton.icon(
-                    onPressed: _cancelling ? null : _cancel,
-                    icon: _cancelling
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.close),
-                    label: Text(l10n.detailsCancel),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: scheme.primary,
-                      side: BorderSide(color: scheme.primary, width: 1.4),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -742,7 +740,11 @@ class _ProgressCard extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      Icon(Icons.desktop_windows_outlined, size: 20, color: blue),
+                      Icon(
+                        Icons.desktop_windows_outlined,
+                        size: 20,
+                        color: blue,
+                      ),
                       const SizedBox(height: 3),
                       Text(
                         counter ?? l10n.passDeskPending,
@@ -862,7 +864,10 @@ class _Perforation extends StatelessWidget {
             child: Container(
               width: 18,
               height: 18,
-              decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
           Positioned(
@@ -870,7 +875,10 @@ class _Perforation extends StatelessWidget {
             child: Container(
               width: 18,
               height: 18,
-              decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
           CustomPaint(

@@ -46,6 +46,17 @@ abstract interface class AuthService {
 
   /// Déconnecte l'utilisateur courant.
   Future<void> logout();
+
+  /// Anonymise définitivement le compte courant côté serveur.
+  ///
+  /// Le backend exige la confirmation exacte « SUPPRIMER » et, selon le type
+  /// de compte, soit le mot de passe, soit un code OTP. Les jetons locaux sont
+  /// effacés seulement après une réponse réussie.
+  Future<void> deleteAccount({
+    required String confirmation,
+    String? password,
+    String? otp,
+  });
 }
 
 /// Levée quand les identifiants de connexion sont refusés.
