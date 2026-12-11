@@ -1495,4 +1495,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get organizationsTitle => 'Organizations';
+
+  @override
+  String get stateLabel => 'Status';
+
+  @override
+  String get stateNext => 'You\'re next';
+
+  @override
+  String get stateCalledValue => 'Called now';
+
+  @override
+  String stateCalledBody(String counter) {
+    return 'Go to $counter with your ticket.';
+  }
+
+  @override
+  String get stateCounterOnScreen => 'See the call screen';
+
+  @override
+  String get stateAtCounterTitle => 'You\'re at the counter';
+
+  @override
+  String get stateAtCounterValue => 'At the counter';
+
+  @override
+  String stateAtCounterBody(String counter) {
+    return 'You\'re being served at $counter.';
+  }
+
+  @override
+  String get stateAtCounterBodyNoCounter => 'You\'re being served.';
+
+  @override
+  String get stateAbsentBody => 'Your number was called while you were away.';
+
+  @override
+  String get stateDoneBody =>
+      'Thanks for your visit. You can take a new ticket at any time.';
+
+  @override
+  String get stateCancelledBody => 'This ticket is no longer in the queue.';
+
+  @override
+  String get showMyTicket => 'Show my ticket';
+
+  @override
+  String get notifNextTitle => 'You\'re next!';
+
+  @override
+  String notifNextBody(String number) {
+    return 'Ticket $number will be called next. Stay close to the counters.';
+  }
+
+  @override
+  String get notifCounterChangedTitle => 'Counter changed';
+
+  @override
+  String notifCounterChangedBody(String number, String counter) {
+    return 'Ticket $number is now expected at $counter.';
+  }
+
+  @override
+  String get notifCancelledTitle => 'Your ticket was cancelled';
+
+  @override
+  String notifCancelledBody(String number) {
+    return 'Ticket $number is no longer in the queue. Take a new ticket if needed.';
+  }
+
+  @override
+  String liveAheadTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people ahead of you',
+      one: '1 person ahead of you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveTicketLine(String number, String detail) {
+    return 'Ticket $number · $detail';
+  }
+
+  @override
+  String liveEta(int minutes) {
+    return 'about $minutes min wait';
+  }
 }

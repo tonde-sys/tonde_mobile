@@ -190,6 +190,11 @@ void main() {
       250,
       scrollable: find.byType(Scrollable).first,
     );
+    // L'accueil commence désormais par la carte du ticket : la section des
+    // organisations peut s'arrêter au ras du bord ; on l'amène entièrement à
+    // l'écran avant de toucher.
+    await tester.ensureVisible(viewAll);
+    await tester.pumpAndSettle();
     await tester.tap(viewAll);
     await tester.pumpAndSettle();
 

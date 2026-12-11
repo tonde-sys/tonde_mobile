@@ -1510,4 +1510,93 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get organizationsTitle => 'Organisations';
+
+  @override
+  String get stateLabel => 'État';
+
+  @override
+  String get stateNext => 'Vous êtes le prochain';
+
+  @override
+  String get stateCalledValue => 'Appelé maintenant';
+
+  @override
+  String stateCalledBody(String counter) {
+    return 'Présentez-vous au $counter avec votre ticket.';
+  }
+
+  @override
+  String get stateCounterOnScreen => 'Voir l\'écran d\'appel';
+
+  @override
+  String get stateAtCounterTitle => 'Vous êtes au guichet';
+
+  @override
+  String get stateAtCounterValue => 'Au guichet';
+
+  @override
+  String stateAtCounterBody(String counter) {
+    return 'Prise en charge en cours au $counter.';
+  }
+
+  @override
+  String get stateAtCounterBodyNoCounter => 'Prise en charge en cours.';
+
+  @override
+  String get stateAbsentBody => 'Votre numéro a été appelé en votre absence.';
+
+  @override
+  String get stateDoneBody =>
+      'Merci de votre visite. Vous pouvez reprendre un ticket à tout moment.';
+
+  @override
+  String get stateCancelledBody => 'Ce ticket n\'est plus dans la file.';
+
+  @override
+  String get showMyTicket => 'Afficher mon ticket';
+
+  @override
+  String get notifNextTitle => 'Vous êtes le prochain !';
+
+  @override
+  String notifNextBody(String number) {
+    return 'Le ticket $number sera appelé au prochain tour. Restez près des guichets.';
+  }
+
+  @override
+  String get notifCounterChangedTitle => 'Changement de guichet';
+
+  @override
+  String notifCounterChangedBody(String number, String counter) {
+    return 'Le ticket $number est désormais attendu au $counter.';
+  }
+
+  @override
+  String get notifCancelledTitle => 'Votre ticket a été annulé';
+
+  @override
+  String notifCancelledBody(String number) {
+    return 'Le ticket $number n\'est plus dans la file. Reprenez un ticket si besoin.';
+  }
+
+  @override
+  String liveAheadTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes devant vous',
+      one: '1 personne devant vous',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveTicketLine(String number, String detail) {
+    return 'Ticket $number · $detail';
+  }
+
+  @override
+  String liveEta(int minutes) {
+    return 'environ $minutes min d\'attente';
+  }
 }

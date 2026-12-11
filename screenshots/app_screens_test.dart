@@ -297,4 +297,75 @@ void main() {
     await _app(tester, tab: 4);
     await _shot(tester, '19_tab5');
   });
+
+  QueueSnapshot stateSnapshot(QueueStatus status, {int position = 0}) =>
+      QueueSnapshot(
+        ticketNumber: _ticket.number,
+        position: position,
+        estimatedMinutes: 0,
+        status: status,
+        updatedAt: DateTime.now(),
+        counterLabel: status == QueueStatus.inService ? 'Guichet 3' : null,
+      );
+
+  testWidgets('20 accueil au guichet', (tester) async {
+    final serving = _ticket.copyWith(
+      status: TicketStatus.serving,
+      position: 0,
+      counterLabel: 'Guichet 3',
+    );
+    await _app(
+      tester,
+      overrides: _overrides(
+        ticket: serving,
+        snapshot: stateSnapshot(QueueStatus.inService),
+      ),
+    );
+    await _shot(tester, '20_home_in_service');
+  });
+
+  testWidgets('21 pass au guichet', (tester) async {
+    final serving = _ticket.copyWith(
+      status: TicketStatus.serving,
+      position: 0,
+      counterLabel: 'Guichet 3',
+    );
+    await _app(
+      tester,
+      overrides: _overrides(
+        ticket: serving,
+        snapshot: stateSnapshot(QueueStatus.inService),
+      ),
+      go: AppRoutes.queueTracking,
+    );
+    await _shot(tester, '21_pass_in_service');
+  });
+
+  testWidgets('22 accueil absent', (tester) async {
+    final absent = _ticket.copyWith(
+      status: TicketStatus.absent,
+      position: 0,
+      recoveryExpiresAt: DateTime.now().add(const Duration(minutes: 20)),
+    );
+    await _app(
+      tester,
+      overrides: _overrides(
+        ticket: absent,
+        snapshot: stateSnapshot(QueueStatus.absent),
+      ),
+    );
+    await _shot(tester, '22_home_absent');
+  });
+
+  testWidgets('23 accueil prochain', (tester) async {
+    final next = _ticket.copyWith(position: 1);
+    await _app(
+      tester,
+      overrides: _overrides(
+        ticket: next,
+        snapshot: stateSnapshot(QueueStatus.waiting, position: 1),
+      ),
+    );
+    await _shot(tester, '23_home_next');
+  });
 }

@@ -81,12 +81,21 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
   /// Dernier nouveau numéro annoncé par le flux (transfert), déjà relu.
   String? _renumberedTo;
 
+  /// Reprise acceptée par le serveur, pas encore confirmée par le flux.
+  ///
+  /// Entre la réponse de `POST /return` et le premier message du flux qui
+  /// dit « en attente », le flux répète son dernier état connu — « absent ».
+  /// Sans ce garde-fou, le ticket repasserait absent sous les yeux du client
+  /// qui vient de reprendre sa place.
+  bool _returnPending = false;
+
   @override
   Future<Ticket?> build() async {
     final generation = ++_generation;
     _watched = null;
     _remembered = null;
     _renumberedTo = null;
+    _returnPending = false;
 
     // Dès que le réseau revient, on rejoue la prise de ticket mise en attente
     // hors ligne. L'écoute vit et se coupe avec le provider.
@@ -242,6 +251,13 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
         }
         return;
       }
+      if (_returnPending) {
+        if (status == TicketStatus.absent) {
+          // Écho de l'absence d'avant la reprise : le serveur a déjà dit oui.
+          return;
+        }
+        _returnPending = false;
+      }
       final live = _withLive(_remembered ?? current, snapshot);
       if (current.status != status) {
         unawaited(_applyStatus(status, base: live));
@@ -387,6 +403,7 @@ class TicketNotifier extends AsyncNotifier<Ticket?> {
       return;
     }
     _remembered = null;
+    _returnPending = resumed.status != TicketStatus.absent;
     state = AsyncData(resumed);
   }
 

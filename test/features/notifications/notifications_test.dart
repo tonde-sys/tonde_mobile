@@ -28,6 +28,22 @@ class _RecordingService implements NotificationService {
   Future<void> show(TondeNotification notification) async {
     sent.add(notification);
   }
+
+  final List<LiveTicketNotification> live = <LiveTicketNotification>[];
+  final List<String> cleared = <String>[];
+
+  @override
+  Future<void> showLive(LiveTicketNotification notification) async {
+    live.add(notification);
+  }
+
+  @override
+  Future<void> clearTicket({
+    required String ticketNumber,
+    String? ticketId,
+  }) async {
+    cleared.add(ticketNumber);
+  }
 }
 
 const _ticket = Ticket(
@@ -46,6 +62,7 @@ QueueSnapshot _snapshot({
   int position = 12,
   QueueStatus status = QueueStatus.waiting,
   String? counter,
+  int? missedCount,
 }) {
   return QueueSnapshot(
     ticketNumber: _ticket.number,
@@ -54,6 +71,7 @@ QueueSnapshot _snapshot({
     status: status,
     updatedAt: DateTime(2026, 11, 15, 10),
     counterLabel: counter,
+    missedCount: missedCount,
   );
 }
 
@@ -130,16 +148,270 @@ void main() {
       1,
     );
 
-    // Trois personnes : le tour approche, et le message est prioritaire.
+    // Trois personnes : le tour approche. Bannière et son court, mais pas la
+    // sonnerie d'appel : le client ne doit pas croire qu'il est appelé.
     watcher.onSnapshot(_snapshot(position: 4));
     await pumpEventQueue();
     expect(kinds(), contains(TondeNotificationKind.turnApproaching));
+    final approaching = service.sent.firstWhere(
+      (n) => n.kind == TondeNotificationKind.turnApproaching,
+    );
+    expect(approaching.urgent, isFalse);
+    expect(approaching.level, TondeNotificationLevel.alert);
+  });
+
+  test('deux paliers de progression : 10 puis 5 personnes', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(_snapshot(position: 11));
+    watcher.onSnapshot(_snapshot(position: 8));
+    watcher.onSnapshot(_snapshot(position: 6));
+    await pumpEventQueue();
+
+    final steps = service.sent
+        .where((n) => n.kind == TondeNotificationKind.queueProgress)
+        .map((n) => n.step)
+        .toList();
+    expect(steps, ['10', '5']);
+    // Deux étapes distinctes : l'historique garde les deux.
     expect(
       service.sent
-          .firstWhere((n) => n.kind == TondeNotificationKind.turnApproaching)
-          .urgent,
-      isTrue,
+          .where((n) => n.kind == TondeNotificationKind.queueProgress)
+          .map((n) => n.dedupKey)
+          .toSet()
+          .length,
+      2,
     );
+  });
+
+  test('plus personne devant : « vous êtes le prochain »', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(_snapshot(position: 1));
+    await pumpEventQueue();
+
+    final next = service.sent.firstWhere(
+      (n) => n.kind == TondeNotificationKind.nextInLine,
+    );
+    expect(next.title, contains('prochain'));
+    expect(next.body, contains('B-145'));
+    expect(next.level, TondeNotificationLevel.alert);
+    // Pas d'« approche » en plus : une seule alerte pour un même instant.
+    expect(kinds(), isNot(contains(TondeNotificationKind.turnApproaching)));
+  });
+
+  test('rang inconnu (file dégradée) : jamais « le prochain »', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(_snapshot(position: 0));
+    await pumpEventQueue();
+
+    expect(kinds(), isNot(contains(TondeNotificationKind.nextInLine)));
+    expect(kinds(), isNot(contains(TondeNotificationKind.turnApproaching)));
+  });
+
+  test('au guichet : le client est prévenu de la prise en charge', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(
+      _snapshot(position: 1, status: QueueStatus.called, counter: 'Guichet 4'),
+    );
+    watcher.onSnapshot(
+      _snapshot(
+        position: 1,
+        status: QueueStatus.inService,
+        counter: 'Guichet 4',
+      ),
+    );
+    await pumpEventQueue();
+
+    final served = service.sent.firstWhere(
+      (n) => n.kind == TondeNotificationKind.inService,
+    );
+    expect(served.title, 'Vous êtes au guichet');
+    expect(served.body, contains('Guichet 4'));
+    expect(served.level, TondeNotificationLevel.info);
+  });
+
+  test('changement de guichet pendant l’appel : nouvelle alerte', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(
+      _snapshot(position: 1, status: QueueStatus.called, counter: 'Guichet 4'),
+    );
+    watcher.onSnapshot(
+      _snapshot(position: 1, status: QueueStatus.called, counter: 'Guichet 2'),
+    );
+    await pumpEventQueue();
+
+    final moved = service.sent.firstWhere(
+      (n) => n.kind == TondeNotificationKind.counterChanged,
+    );
+    expect(moved.body, contains('Guichet 2'));
+    expect(moved.urgent, isTrue);
+    expect(
+      kinds().where((k) => k == TondeNotificationKind.called).length,
+      1,
+    );
+  });
+
+  test('absent, reprise, puis nouvel appel : le client est rappelé', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.called));
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.absent));
+    watcher.onSnapshot(_snapshot(position: 3));
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.called));
+    await pumpEventQueue();
+
+    expect(
+      kinds().where((k) => k == TondeNotificationKind.called).length,
+      2,
+    );
+    expect(kinds(), contains(TondeNotificationKind.resumed));
+    // Les deux appels restent distincts dans l'historique.
+    final keys = service.sent
+        .where((n) => n.kind == TondeNotificationKind.called)
+        .map((n) => n.dedupKey)
+        .toSet();
+    expect(keys.length, 2);
+  });
+
+  test(
+    'remis en file au guichet puis rappelé aussitôt : l’appel sonne encore',
+    () async {
+      // Le téléphone ne voit pas toujours le passage « en attente » : le
+      // guichet remet le ticket en file et l'appelle dans la foulée.
+      watcher.onTicket(_ticket);
+      watcher.onSnapshot(
+        _snapshot(position: 1, status: QueueStatus.called, counter: 'G1'),
+      );
+      watcher.onSnapshot(
+        _snapshot(position: 0, status: QueueStatus.absent, missedCount: 1),
+      );
+      watcher.onSnapshot(
+        _snapshot(position: 0, status: QueueStatus.called, counter: 'G2'),
+      );
+      await pumpEventQueue();
+
+      final called = service.sent
+          .where((n) => n.kind == TondeNotificationKind.called)
+          .toList();
+      expect(called, hasLength(2));
+      expect(called.last.urgent, isTrue);
+      expect(called.last.body, contains('G2'));
+    },
+  );
+
+  test('une deuxième absence est annoncée elle aussi', () async {
+    watcher.onTicket(_ticket);
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.called));
+    watcher.onSnapshot(
+      _snapshot(position: 0, status: QueueStatus.absent, missedCount: 1),
+    );
+    watcher.onSnapshot(_snapshot(position: 1, status: QueueStatus.called));
+    watcher.onSnapshot(
+      _snapshot(position: 0, status: QueueStatus.absent, missedCount: 2),
+    );
+    await pumpEventQueue();
+
+    expect(
+      kinds().where((k) => k == TondeNotificationKind.absent).length,
+      2,
+    );
+  });
+
+  test('ticket annulé : alerte « annulé », pas « passage terminé »', () async {
+    watcher.onTicket(_ticket);
+    watcher.onTicket(_ticket.copyWith(status: TicketStatus.cancelled));
+    await pumpEventQueue();
+
+    expect(kinds(), contains(TondeNotificationKind.cancelled));
+    expect(kinds(), isNot(contains(TondeNotificationKind.served)));
+  });
+
+  test('un ticket ancien n’est pas « confirmé » de nouveau', () async {
+    final old = TicketNotificationWatcher(
+      service: service,
+      localizations: () async => l10n,
+      onDelivered: (_) {},
+      clock: () => DateTime(2026, 11, 15, 14),
+    );
+    addTearDown(old.dispose);
+
+    old.onTicket(_ticket.copyWith(issuedAt: DateTime(2026, 11, 15, 9)));
+    await pumpEventQueue();
+
+    expect(kinds(), isNot(contains(TondeNotificationKind.ticketConfirmed)));
+  });
+
+  group('suivi en direct', () {
+    test('chaque mouvement met à jour la même notification, sans doublon', () async {
+      watcher.onTicket(_ticket);
+      watcher.onSnapshot(_snapshot(position: 20));
+      watcher.onSnapshot(_snapshot(position: 20));
+      watcher.onSnapshot(_snapshot(position: 18));
+      await pumpEventQueue();
+
+      expect(service.live.map((n) => n.title), [
+        '19 personnes devant vous',
+        '17 personnes devant vous',
+      ]);
+      expect(service.live.last.body, contains('B-145'));
+      expect(service.live.last.body, contains('36 min'));
+      // La barre avance avec le client.
+      expect(service.live.first.progress, 0);
+      expect(service.live.last.progress, greaterThan(0));
+    });
+
+    test('une étape affichée n’est pas écrasée par le suivi', () async {
+      watcher.onTicket(_ticket);
+      watcher.onSnapshot(
+        _snapshot(position: 1, status: QueueStatus.called, counter: 'G 1'),
+      );
+      watcher.onSnapshot(
+        _snapshot(position: 1, status: QueueStatus.called, counter: 'G 1'),
+      );
+      await pumpEventQueue();
+
+      expect(kinds(), contains(TondeNotificationKind.called));
+      expect(service.live, isEmpty);
+    });
+
+    test('l’état exact : appelé, jamais « bientôt votre tour »', () async {
+      watcher.onTicket(_ticket);
+      watcher.onSnapshot(
+        _snapshot(position: 1, status: QueueStatus.called, counter: 'G 1'),
+      );
+      // Le guichet est confirmé par le flux sans nouvelle étape.
+      watcher.onSnapshot(
+        _snapshot(position: 2, status: QueueStatus.called, counter: 'G 1'),
+      );
+      await pumpEventQueue();
+
+      expect(service.live.single.title, 'C\'est votre tour');
+      expect(service.live.single.body, contains('G 1'));
+      expect(service.live.single.progress, 100);
+    });
+
+    test('ticket retiré : sa notification quitte le tiroir', () async {
+      watcher.onTicket(_ticket);
+      watcher.onSnapshot(_snapshot(position: 6));
+      watcher.onTicket(null);
+      await pumpEventQueue();
+
+      expect(service.cleared, ['B-145']);
+    });
+
+    test('notifications coupées : aucun suivi', () async {
+      final muted = TicketNotificationWatcher(
+        service: service,
+        localizations: () async => l10n,
+        onDelivered: (_) {},
+        isEnabled: () => false,
+      );
+      addTearDown(muted.dispose);
+
+      muted.onTicket(_ticket);
+      muted.onSnapshot(_snapshot(position: 9));
+      await pumpEventQueue();
+
+      expect(service.live, isEmpty);
+    });
   });
 
   test('l’appel au guichet est urgent et relance après le délai', () async {

@@ -21,8 +21,11 @@ import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/cancel_ticket_dialog.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 import 'package:tonde/features/tickets/presentation/ticket_error_message.dart';
+import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tickets/presentation/widgets/absent_recovery_notice.dart';
 import 'package:tonde/features/tickets/presentation/widgets/ticket_pass_card.dart';
+import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
+import 'package:tonde/features/tracking/presentation/controllers/queue_tracking_controller.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Accueil du tableau de bord.
@@ -39,6 +42,10 @@ class HomeTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ticketAsync = ref.watch(activeTicketProvider);
+    final current = ticketAsync.value;
+    // Un ticket en cours prend la place de la bannière : il devient le
+    // premier bloc de l'accueil, avec sa propre action.
+    final hasActive = current != null && !current.isClosed;
 
     return SafeArea(
       child: Column(
@@ -54,14 +61,17 @@ class HomeTab extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                FadeSlideIn(
-                  child: _HeroBanner(
-                    onTakeTicket: () => context.push(AppRoutes.organizations),
-                    onViewPosition: () =>
-                        context.push(AppRoutes.queueTracking),
+                if (!hasActive) ...[
+                  FadeSlideIn(
+                    child: _HeroBanner(
+                      onTakeTicket: () =>
+                          context.push(AppRoutes.organizations),
+                      onViewPosition: () =>
+                          context.push(AppRoutes.queueTracking),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
+                ],
                 FadeSlideIn(
                   order: 1,
                   child: ticketAsync.when(
@@ -92,9 +102,23 @@ class HomeTab extends ConsumerWidget {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (!ticket.isClosed) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _ActiveTicketHeadline(ticket: ticket),
+                            ),
+                          ],
                           TicketPassCard(
                             ticket: ticket,
                             onTap: () => context.push(AppRoutes.queueTracking),
+                            action: ticket.isClosed
+                                ? null
+                                : _TicketAction(
+                                    onTakeTicket: () =>
+                                        context.push(AppRoutes.organizations),
+                                    onViewPosition: () =>
+                                        context.push(AppRoutes.queueTracking),
+                                  ),
                           ),
                           // Un client absent doit savoir jusqu'à quand il peut
                           // revenir : sans cette échéance, il découvre le refus
@@ -194,75 +218,23 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-/// Bannière d'accueil, dont l'action suit l'état réel du client.
+/// Bannière d'accueil : invitation à prendre un ticket.
 ///
-/// Trois situations, trois boutons : sans ticket on en prend un, avec un ticket
-/// actif on va voir sa position, avec un ticket absent on le reprend. Un
-/// « Prendre un ticket » figé obligeait le client à retenter une prise que le
-/// serveur refusait ensuite — l'invariant « un seul ticket actif » se
-/// découvrait donc sous forme d'erreur.
-class _HeroBanner extends ConsumerStatefulWidget {
+/// Avec un ticket en cours, l'accueil ne l'affiche plus — c'est la carte du
+/// ticket qui prend la première place et porte l'action ; deux grands blocs
+/// qui disent la même chose alourdissaient l'écran.
+class _HeroBanner extends ConsumerWidget {
   const _HeroBanner({required this.onTakeTicket, required this.onViewPosition});
 
   final VoidCallback onTakeTicket;
   final VoidCallback onViewPosition;
 
   @override
-  ConsumerState<_HeroBanner> createState() => _HeroBannerState();
-}
-
-class _HeroBannerState extends ConsumerState<_HeroBanner> {
-  bool _resuming = false;
-
-  Future<void> _resume() async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _resuming = true);
-    try {
-      await ref.read(activeTicketProvider.notifier).resumeTicket();
-      if (!mounted) {
-        return;
-      }
-      messenger.showSnackBar(SnackBar(content: Text(l10n.resumeSuccess)));
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      messenger.showSnackBar(
-        SnackBar(content: Text(resumeErrorMessage(l10n, error))),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _resuming = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final ticket = ref.watch(activeTicketProvider).value;
-
-    final canResume = ticket != null && ticket.canResume;
     final hasActive = ticket != null && !ticket.isClosed;
-
-    final String label;
-    final IconData icon;
-    final VoidCallback onPressed;
-    if (canResume) {
-      label = l10n.resumeTicket;
-      icon = Icons.restart_alt;
-      onPressed = _resume;
-    } else if (hasActive) {
-      label = l10n.seePosition;
-      icon = Icons.visibility_outlined;
-      onPressed = widget.onViewPosition;
-    } else {
-      label = l10n.heroCta;
-      icon = Icons.confirmation_number_outlined;
-      onPressed = widget.onTakeTicket;
-    }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -317,29 +289,165 @@ class _HeroBannerState extends ConsumerState<_HeroBanner> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colorScheme.onPrimary,
-                      foregroundColor: colorScheme.primary,
-                    ),
-                    onPressed: _resuming ? null : onPressed,
-                    icon: _resuming
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.primary,
-                            ),
-                          )
-                        : Icon(icon),
-                    label: Text(label),
+                  _TicketAction(
+                    onBrand: true,
+                    onTakeTicket: onTakeTicket,
+                    onViewPosition: onViewPosition,
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Action principale liée au ticket, qui suit son état réel.
+///
+/// Trois situations, trois boutons : sans ticket on en prend un, avec un ticket
+/// actif on va voir sa position, avec un ticket absent on le reprend. Un
+/// « Prendre un ticket » figé obligeait le client à retenter une prise que le
+/// serveur refusait ensuite — l'invariant « un seul ticket actif » se
+/// découvrait donc sous forme d'erreur.
+///
+/// [onBrand] : bouton blanc posé sur le dégradé de la bannière ; sinon bouton
+/// plein de la couleur de marque, en bas de la carte du ticket.
+class _TicketAction extends ConsumerStatefulWidget {
+  const _TicketAction({
+    required this.onTakeTicket,
+    required this.onViewPosition,
+    this.onBrand = false,
+  });
+
+  final VoidCallback onTakeTicket;
+  final VoidCallback onViewPosition;
+  final bool onBrand;
+
+  @override
+  ConsumerState<_TicketAction> createState() => _TicketActionState();
+}
+
+class _TicketActionState extends ConsumerState<_TicketAction> {
+  bool _resuming = false;
+
+  Future<void> _resume() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _resuming = true);
+    try {
+      await ref.read(activeTicketProvider.notifier).resumeTicket();
+      if (!mounted) {
+        return;
+      }
+      messenger.showSnackBar(SnackBar(content: Text(l10n.resumeSuccess)));
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      messenger.showSnackBar(
+        SnackBar(content: Text(resumeErrorMessage(l10n, error))),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _resuming = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final ticket = ref.watch(activeTicketProvider).value;
+
+    final canResume = ticket != null && ticket.canResume;
+    final hasActive = ticket != null && !ticket.isClosed;
+    // Appelé ou au guichet, le client n'a plus de « position » à voir : il
+    // doit montrer son ticket. Même flux que la carte, donc même vérité.
+    final snapshot = ticket == null
+        ? null
+        : ref
+              .watch(queueTrackingProvider(QueueTrackingKey(ticket)))
+              .value
+              ?.snapshot;
+    final atCounter =
+        ticket != null &&
+        switch (effectiveQueueStatusOf(ticket, snapshot)) {
+          QueueStatus.called || QueueStatus.inService => true,
+          _ => false,
+        };
+
+    final String label;
+    final IconData icon;
+    final VoidCallback onPressed;
+    if (canResume) {
+      label = l10n.resumeTicket;
+      icon = Icons.restart_alt_rounded;
+      onPressed = _resume;
+    } else if (hasActive) {
+      label = atCounter ? l10n.showMyTicket : l10n.seePosition;
+      icon = Icons.qr_code_2_rounded;
+      onPressed = widget.onViewPosition;
+    } else {
+      label = l10n.heroCta;
+      icon = Icons.confirmation_number_outlined;
+      onPressed = widget.onTakeTicket;
+    }
+
+    final spinnerColor = widget.onBrand
+        ? colorScheme.primary
+        : colorScheme.onPrimary;
+    return FilledButton.icon(
+      style: widget.onBrand
+          ? FilledButton.styleFrom(
+              backgroundColor: colorScheme.onPrimary,
+              foregroundColor: colorScheme.primary,
+            )
+          : null,
+      onPressed: _resuming ? null : onPressed,
+      icon: _resuming
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: spinnerColor,
+              ),
+            )
+          : Icon(icon),
+      label: Text(label),
+    );
+  }
+}
+
+/// Titre au-dessus du ticket : l'état exact, mis à jour par le flux.
+///
+/// « Vous êtes dans la file » ne vaut que pour un ticket qui attend. Appelé,
+/// au guichet ou absent, le client lit ce qui lui arrive vraiment.
+class _ActiveTicketHeadline extends ConsumerWidget {
+  const _ActiveTicketHeadline({required this.ticket});
+
+  final Ticket ticket;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final snapshot = ref
+        .watch(queueTrackingProvider(QueueTrackingKey(ticket)))
+        .value
+        ?.snapshot;
+    final status = effectiveQueueStatusOf(ticket, snapshot);
+    final position = ticket.pendingSync
+        ? 0
+        : snapshot?.position ?? ticket.position;
+    final text = activeTicketHeadlineOf(l10n, status, position: position);
+    return TondeValueSwitcher(
+      child: Text(
+        text,
+        key: ValueKey(text),
+        style: Theme.of(context).textTheme.titleLarge,
       ),
     );
   }

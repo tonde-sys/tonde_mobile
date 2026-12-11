@@ -747,5 +747,93 @@
   "organizationsTitle": "Organizations",
   "@organizationsTitle": {
     "description": "Titre de la liste des organisations."
+  },
+  "stateLabel": "Status",
+  "@stateLabel": {
+    "description": "Libellé de la ligne qui donne l'état exact du ticket."
+  },
+  "stateNext": "You're next",
+  "@stateNext": {
+    "description": "Le client est le prochain à être appelé (personne devant lui)."
+  },
+  "stateCalledValue": "Called now",
+  "@stateCalledValue": {
+    "description": "Valeur de la ligne État quand le ticket est appelé."
+  },
+  "stateCalledBody": "Go to {counter} with your ticket.",
+  "@stateCalledBody": {
+    "description": "Consigne quand le ticket est appelé à un guichet connu."
+  },
+  "stateCounterOnScreen": "See the call screen",
+  "@stateCounterOnScreen": {
+    "description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."
+  },
+  "stateAtCounterTitle": "You're at the counter",
+  "@stateAtCounterTitle": {
+    "description": "Le client est pris en charge au guichet."
+  },
+  "stateAtCounterValue": "At the counter",
+  "@stateAtCounterValue": {
+    "description": "Valeur courte de la ligne État pendant la prise en charge."
+  },
+  "stateAtCounterBody": "You're being served at {counter}.",
+  "@stateAtCounterBody": {
+    "description": "Prise en charge en cours à un guichet connu."
+  },
+  "stateAtCounterBodyNoCounter": "You're being served.",
+  "@stateAtCounterBodyNoCounter": {
+    "description": "Prise en charge en cours, guichet inconnu."
+  },
+  "stateAbsentBody": "Your number was called while you were away.",
+  "@stateAbsentBody": {
+    "description": "Explication de l'état absent."
+  },
+  "stateDoneBody": "Thanks for your visit. You can take a new ticket at any time.",
+  "@stateDoneBody": {
+    "description": "Explication d'un passage terminé."
+  },
+  "stateCancelledBody": "This ticket is no longer in the queue.",
+  "@stateCancelledBody": {
+    "description": "Explication d'un ticket annulé ou expiré."
+  },
+  "showMyTicket": "Show my ticket",
+  "@showMyTicket": {
+    "description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."
+  },
+  "notifNextTitle": "You're next!",
+  "@notifNextTitle": {
+    "description": "Notification : plus personne devant le client."
+  },
+  "notifNextBody": "Ticket {number} will be called next. Stay close to the counters.",
+  "@notifNextBody": {
+    "description": "Notification : plus personne devant le client."
+  },
+  "notifCounterChangedTitle": "Counter changed",
+  "@notifCounterChangedTitle": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
+  "notifCounterChangedBody": "Ticket {number} is now expected at {counter}.",
+  "@notifCounterChangedBody": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
+  "notifCancelledTitle": "Your ticket was cancelled",
+  "@notifCancelledTitle": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
+  "notifCancelledBody": "Ticket {number} is no longer in the queue. Take a new ticket if needed.",
+  "@notifCancelledBody": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
+  "liveAheadTitle": "{count, plural, =1{1 person ahead of you} other{{count} people ahead of you}}",
+  "@liveAheadTitle": {
+    "description": "Notification de suivi en direct : personnes devant le client."
+  },
+  "liveTicketLine": "Ticket {number} · {detail}",
+  "@liveTicketLine": {
+    "description": "Notification de suivi en direct : numéro puis détail."
+  },
+  "liveEta": "about {minutes} min wait",
+  "@liveEta": {
+    "description": "Notification de suivi en direct : attente estimée."
   }
 }

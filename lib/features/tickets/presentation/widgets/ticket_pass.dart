@@ -151,9 +151,7 @@ class _TicketPassState extends ConsumerState<TicketPass> {
     // enregistré du ticket, jamais sur une valeur par défaut optimiste. Un
     // ticket clos fait foi même si un dernier message de file arrive encore :
     // sinon un ticket déjà servi se réafficherait « En attente ».
-    final status = ticket.isClosed
-        ? QueueStatus.done
-        : (snapshot?.status ?? queueStatusOf(ticket.status));
+    final status = effectiveQueueStatusOf(ticket, snapshot);
     final position = snapshot?.position ?? ticket.position;
     // Le flux fait foi même quand il dit « je ne sais pas » : une estimation
     // absente du flux n'est pas remplacée par l'ancienne valeur du ticket, qui
@@ -319,22 +317,34 @@ class _TicketPassState extends ConsumerState<TicketPass> {
                       _CounterPauseNotice(pause: pause),
                     ],
                     const SizedBox(height: 14),
-                    _ProgressCard(
-                      l10n: l10n,
-                      theme: theme,
-                      cardColor: cardColor,
-                      ink: ink,
-                      outline: outline,
-                      blue: blue,
-                      position: position,
-                      ahead: ahead,
-                      minutes: minutes,
-                      total: total,
-                      counter: counter,
-                      snapshotEta: snapshot?.etaStart,
-                      calledNumber: snapshot?.calledNumber,
-                      etaClock: etaClock,
-                    ),
+                    // Appelé, au guichet ou absent : plus de progression à
+                    // montrer, seulement l'état exact et ce qu'il faut faire.
+                    if (status != QueueStatus.waiting)
+                      _StateCard(
+                        status: status,
+                        counter: counter,
+                        cardColor: cardColor,
+                        ink: ink,
+                        outline: outline,
+                      )
+                    else
+                      _ProgressCard(
+                        next: !ticket.pendingSync && isNextInLine(status, position),
+                        l10n: l10n,
+                        theme: theme,
+                        cardColor: cardColor,
+                        ink: ink,
+                        outline: outline,
+                        blue: blue,
+                        position: position,
+                        ahead: ahead,
+                        minutes: minutes,
+                        total: total,
+                        counter: counter,
+                        snapshotEta: snapshot?.etaStart,
+                        calledNumber: snapshot?.calledNumber,
+                        etaClock: etaClock,
+                      ),
                   ],
                   const SizedBox(height: 16),
                   // L'absence se lit avant le bouton : jusqu'à quand revenir,
@@ -908,8 +918,122 @@ class _TappableQr extends StatelessWidget {
   }
 }
 
+/// État d'un ticket qui n'attend plus : appelé, au guichet, absent.
+///
+/// Remplace la carte de progression, qui n'a plus de sens une fois le client
+/// sorti de la file : « 0 personne devant vous · Bientôt votre tour » à un
+/// client déjà appelé est exactement le genre d'écart qui fait rater son tour.
+class _StateCard extends StatelessWidget {
+  const _StateCard({
+    required this.status,
+    required this.counter,
+    required this.cardColor,
+    required this.ink,
+    required this.outline,
+  });
+
+  final QueueStatus status;
+  final String? counter;
+  final Color cardColor;
+  final Color ink;
+  final Color outline;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final color = QueueStatusBadge.colorFor(status);
+    final detail = ticketStateDetailOf(l10n, status, counter: counter);
+    final atCounter =
+        status == QueueStatus.called || status == QueueStatus.inService;
+    final icon = switch (status) {
+      QueueStatus.called => Icons.campaign_outlined,
+      QueueStatus.inService => Icons.support_agent_outlined,
+      QueueStatus.absent => Icons.person_off_outlined,
+      QueueStatus.waiting => Icons.hourglass_top_rounded,
+      QueueStatus.done => Icons.check_circle_outline,
+    };
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: outline),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 22, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  activeTicketHeadlineOf(l10n, status, position: 0),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              detail,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (atCounter) ...[
+            const SizedBox(height: 14),
+            Divider(height: 1, color: outline),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(Icons.storefront_outlined, size: 20, color: color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.passDesk,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    counter ?? l10n.stateCounterOnScreen,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({
+    this.next = false,
     required this.l10n,
     required this.theme,
     required this.cardColor,
@@ -944,6 +1068,9 @@ class _ProgressCard extends StatelessWidget {
 
   /// Heure de passage approximative, déjà formatée (« 11:05 »), ou null.
   final String? etaClock;
+
+  /// Personne devant le client : il est le prochain appelé.
+  final bool next;
 
   @override
   Widget build(BuildContext context) {
@@ -998,7 +1125,19 @@ class _ProgressCard extends StatelessWidget {
                 Expanded(
                   child: _Metric(
                     icon: Icons.schedule_outlined,
-                    valueWidget: minutes == null || snapshotEta == null
+                    valueWidget: next
+                        ? Text(
+                            l10n.stateNext,
+                            maxLines: 1,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: QueueStatusBadge.colorFor(
+                                QueueStatus.called,
+                              ),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 17,
+                            ),
+                          )
+                        : minutes == null || snapshotEta == null
                         ? null
                         : EtaCountdown(
                             minutes: minutes,

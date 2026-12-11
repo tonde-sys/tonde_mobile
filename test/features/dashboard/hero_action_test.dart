@@ -21,11 +21,12 @@ const _user = User(id: 'u-1', name: 'Test', email: 'test@example.com');
 Ticket _ticket({
   TicketStatus status = TicketStatus.waiting,
   DateTime? recoveryExpiresAt,
+  int position = 3,
 }) {
   return Ticket(
     id: 't-1',
     number: 'T-9999',
-    position: 3,
+    position: position,
     estimatedMinutes: 6,
     organizationId: 'org-4',
     organizationName: 'Clinique Espoir',
@@ -101,6 +102,49 @@ void main() {
     expect(_inHome(find.text('See my position')), findsOneWidget);
     expect(_inHome(find.text('Take a ticket')), findsNothing);
     expect(_inHome(find.text("You're in the queue")), findsOneWidget);
+  });
+
+  testWidgets('au guichet : l’état exact, jamais « bientôt votre tour »', (
+    tester,
+  ) async {
+    await _pump(tester, _ticket(), feedStatus: QueueStatus.inService);
+
+    expect(_inHome(find.text("You're at the counter")), findsOneWidget);
+    expect(_inHome(find.text('At the counter')), findsOneWidget);
+    expect(_inHome(find.text('Guichet 2')), findsOneWidget);
+    expect(_inHome(find.text('Your turn soon')), findsNothing);
+    expect(_inHome(find.text("You're in the queue")), findsNothing);
+    // Plus de position à voir : le client montre son ticket.
+    expect(_inHome(find.text('Show my ticket')), findsOneWidget);
+    expect(_inHome(find.text('See my position')), findsNothing);
+  });
+
+  testWidgets('personne devant : « vous êtes le prochain »', (tester) async {
+    await _pump(tester, _ticket(position: 1));
+
+    expect(_inHome(find.text("You're next")), findsWidgets);
+    expect(_inHome(find.text('Your turn soon')), findsNothing);
+  });
+
+  testWidgets('absent : la carte le dit, sans compte à rebours', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _ticket(
+        status: TicketStatus.absent,
+        recoveryExpiresAt: DateTime.now().add(const Duration(minutes: 20)),
+      ),
+      feedStatus: QueueStatus.absent,
+    );
+
+    expect(_inHome(find.text('You were marked absent')), findsWidgets);
+    expect(
+      _inHome(find.text('Your number was called while you were away.')),
+      findsOneWidget,
+    );
+    expect(_inHome(find.text('Your turn soon')), findsNothing);
+    expect(_inHome(find.text('People ahead of you')), findsNothing);
   });
 
   testWidgets('un ticket clos ramène la bannière à la prise de ticket', (

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import 'package:tonde/app/theme/app_theme.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/pending_sync_chip.dart';
 import 'package:tonde/features/tickets/domain/entities/ticket.dart';
+import 'package:tonde/features/tickets/domain/entities/ticket_status.dart';
 import 'package:tonde/features/tickets/presentation/widgets/agency_message_banner.dart';
 import 'package:tonde/features/tickets/presentation/ticket_status_display.dart';
 import 'package:tonde/features/tracking/domain/entities/queue_snapshot.dart';
@@ -13,7 +14,12 @@ import 'package:tonde/features/tracking/presentation/widgets/eta_countdown.dart'
 import 'package:tonde/features/tracking/presentation/widgets/queue_status_badge.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
-/// Ticket présenté comme un pass numérique.
+/// Ticket en cours, résumé sur l'accueil.
+///
+/// Une seule carte, lisible d'un coup d'œil, dans l'esprit d'une « activité
+/// en direct » : où (organisation, agence), quel numéro, combien de personnes
+/// devant, dans combien de temps — puis une seule action. Le QR code et le
+/// détail vivent sur le pass plein écran, ouvert d'un toucher.
 ///
 /// La carte se met à jour toute seule : elle écoute le même flux temps réel
 /// que l'écran de suivi (`queueTrackingProvider`), donc la position, l'attente
@@ -24,10 +30,19 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 ///  * le passage au statut « appelé » déclenche une vibration franche ;
 ///  * chaque place gagnée dans la file donne un clic discret.
 class TicketPassCard extends ConsumerStatefulWidget {
-  const TicketPassCard({super.key, required this.ticket, this.onTap});
+  const TicketPassCard({
+    super.key,
+    required this.ticket,
+    this.onTap,
+    this.action,
+  });
 
   final Ticket ticket;
   final VoidCallback? onTap;
+
+  /// Bouton principal posé en bas de la carte (voir ma position, reprendre
+  /// mon ticket…), choisi par l'écran selon l'état du ticket.
+  final Widget? action;
 
   @override
   ConsumerState<TicketPassCard> createState() => _TicketPassCardState();
@@ -51,8 +66,9 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final ticket = widget.ticket;
     final updateAsync = ref.watch(
-      queueTrackingProvider(QueueTrackingKey(widget.ticket)),
+      queueTrackingProvider(QueueTrackingKey(ticket)),
     );
 
     // Le flux peut être indisponible (hors ligne, ticket en attente de
@@ -60,16 +76,27 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
     // ticket, jamais sur « en attente » par défaut — un client absent verrait
     // sa carte lui dire qu'il fait la queue.
     final snapshot = updateAsync.value?.snapshot;
-    final status = snapshot?.status ?? queueStatusOf(widget.ticket.status);
-    final position = snapshot?.position ?? widget.ticket.position;
+    final status = effectiveQueueStatusOf(ticket, snapshot);
+    final position = snapshot?.position ?? ticket.position;
+    final ahead = position > 1 ? position - 1 : 0;
     // Le flux fait foi même sans estimation : pas de retour à une valeur
     // périmée du ticket.
     final minutes = snapshot != null
         ? snapshot.estimatedMinutes
-        : widget.ticket.estimatedMinutes;
-    final counter = snapshot?.counterLabel;
+        : ticket.estimatedMinutes;
+    final counter = snapshot?.counterLabel ?? ticket.counterLabel;
+    // L'état exact, quand le ticket n'attend plus : appelé, au guichet,
+    // absent, terminé. Jamais « Bientôt votre tour » à un client déjà appelé.
+    final stateValue = ticketStateValueOf(l10n, status, closedAs: ticket.status);
+    final stateDetail =
+        status == QueueStatus.absent || status == QueueStatus.done
+        ? ticketStateDetailOf(l10n, status, closedAs: ticket.status)
+        : null;
+    final stateColor = QueueStatusBadge.colorFor(status);
+    final next = !ticket.pendingSync && isNextInLine(status, position);
+    final nextColor = QueueStatusBadge.colorFor(QueueStatus.called);
 
-    ref.listen(queueTrackingProvider(QueueTrackingKey(widget.ticket)), (
+    ref.listen(queueTrackingProvider(QueueTrackingKey(ticket)), (
       previous,
       next,
     ) {
@@ -87,7 +114,16 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
       }
     });
 
-    final agencyMessage = agencyMessageFor(widget.ticket, snapshot);
+    final valueStyle = theme.textTheme.titleMedium?.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final service = ticket.serviceName;
+    final place = [
+      ticket.agencyName,
+      if (service != null && service.isNotEmpty) service,
+    ].join(' · ');
+
+    final agencyMessage = agencyMessageFor(ticket, snapshot);
     final card = AnimatedBuilder(
       animation: _pulse,
       builder: (context, child) {
@@ -98,13 +134,13 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
       },
       child: Semantics(
         button: widget.onTap != null,
-        label: l10n.ticketSemantics(widget.ticket.number, position),
+        label: l10n.ticketSemantics(ticket.number, position),
         child: Material(
           color: scheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(24),
             child: Ink(
               // Carte blanche sur fond gris en clair, sans contour ; en sombre
               // un filet discret détache la carte du noir.
@@ -114,123 +150,195 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
                     ? Border.all(color: scheme.outlineVariant)
                     : null,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _PassHeader(ticket: widget.ticket, status: status),
-                  const _DashedRule(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                    child: Column(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // — Où : organisation, agence et service, puis l'état —
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.passYourNumber,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w600,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ticket.organizationName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                place,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        TondeValueSwitcher(
-                          child: Text(
-                            widget.ticket.number,
-                            key: ValueKey(widget.ticket.number),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              // Inter, sans chiffres tabulaires (ils élargissent
-                              // le tiret) : la police « monospace » n'existe pas
-                              // partout et s'affichait parfois en rectangles.
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _PassMetric(
-                                icon: Icons.groups_2_outlined,
-                                label: l10n.detailsPeopleAhead,
-                                value: '${position > 1 ? position - 1 : 0}',
-                                emphasize: position <= 1,
-                              ),
-                            ),
-                            Container(
-                              width: 1,
-                              height: 34,
-                              color: scheme.outlineVariant.withValues(
-                                alpha: 0.6,
-                              ),
-                            ),
-                            Expanded(
-                              child: _PassMetric(
-                                icon: Icons.schedule,
-                                label: l10n.trackingWaitTime,
-                                value: minutes == null
-                                    ? l10n.trackingEtaUnavailable
-                                    : l10n.trackingMinutesValue(minutes),
-                                // Compte à rebours réel, pas un nombre de
-                                // minutes figé. Le widget gère lui-même les
-                                // cas « pas d'estimation » et « bientôt ».
-                                valueWidget: snapshot == null
-                                    ? null
-                                    : EtaCountdown(
-                                        minutes: minutes,
-                                        since: snapshot.etaStart,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        if (snapshot?.pausedCounters.isNotEmpty ?? false)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _counterPauseLabel(
-                              context,
-                              l10n,
-                              snapshot!.pausedCounters.first,
-                            ),
-                          ),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.meeting_room_outlined,
-                              size: 15,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              counter ?? l10n.passDeskPending,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: counter == null
-                                    ? scheme.onSurfaceVariant
-                                    : scheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
+                        const SizedBox(width: 12),
+                        if (ticket.pendingSync)
+                          const PendingSyncChip()
+                        else if (ticket.isClosed)
+                          _ServedChip(
+                            cancelled: ticket.status == TicketStatus.cancelled,
+                          )
+                        else
+                          QueueStatusBadge(status: status),
                       ],
                     ),
-                  ),
-                  const _DashedRule(),
-                  _PassFooter(
-                    ticket: widget.ticket,
-                    payload: snapshot?.qrPayload,
-                    pendingSync: widget.ticket.pendingSync,
-                  ),
-                ],
+                    const SizedBox(height: 18),
+                    // — Le numéro : l'information que l'on vient chercher —
+                    Text(
+                      l10n.passYourNumber,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    TondeValueSwitcher(
+                      child: Text(
+                        ticket.number,
+                        key: ValueKey(ticket.number),
+                        maxLines: 1,
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          fontFamily: AppTheme.displayFontFamily,
+                          fontSize: 44,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // — Les mesures, en liste groupée façon Réglages iOS :
+                    // libellé à gauche, valeur à droite. Chaque valeur a toute
+                    // la largeur, rien n'est réduit ni coupé.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        children: stateValue == null
+                            ? [
+                                _MetricRow(
+                                  icon: Icons.groups_2_outlined,
+                                  label: l10n.detailsPeopleAhead,
+                                  value: Text(
+                                    '$ahead',
+                                    key: ValueKey(ahead),
+                                    style: valueStyle?.copyWith(
+                                      color: next ? nextColor : null,
+                                    ),
+                                  ),
+                                ),
+                                const _MetricSeparator(),
+                                _MetricRow(
+                                  icon: next
+                                      ? Icons.near_me_outlined
+                                      : Icons.schedule_rounded,
+                                  // « État » est court : la valeur garde
+                                  // toute la place, sans libellé tronqué.
+                                  label: next
+                                      ? l10n.stateLabel
+                                      : l10n.trackingWaitTime,
+                                  // Personne devant : on le dit tel quel,
+                                  // plutôt qu'un compte à rebours approximatif.
+                                  value: next
+                                      ? Text(
+                                          l10n.stateNext,
+                                          key: const ValueKey('next'),
+                                          style: valueStyle?.copyWith(
+                                            color: nextColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        )
+                                      : snapshot == null
+                                      ? Text(
+                                          minutes == null
+                                              ? l10n.trackingEtaUnavailable
+                                              : l10n.trackingMinutesValue(
+                                                  minutes,
+                                                ),
+                                          style: valueStyle,
+                                        )
+                                      // Compte à rebours réel, pas un nombre
+                                      // de minutes figé.
+                                      : EtaCountdown(
+                                          minutes: minutes,
+                                          since: snapshot.etaStart,
+                                          style: valueStyle,
+                                        ),
+                                ),
+                                // Le guichet n'apparaît que lorsqu'il est
+                                // connu : une ligne « en attente » n'apprend
+                                // rien.
+                                if (counter != null) ...[
+                                  const _MetricSeparator(),
+                                  _MetricRow(
+                                    icon: Icons.storefront_outlined,
+                                    label: l10n.passDesk,
+                                    value: Text(counter, style: valueStyle),
+                                  ),
+                                ],
+                              ]
+                            : [
+                                _MetricRow(
+                                  icon: _stateIcon(status, ticket.status),
+                                  label: l10n.stateLabel,
+                                  value: Text(
+                                    stateValue,
+                                    key: ValueKey(stateValue),
+                                    style: valueStyle?.copyWith(
+                                      color: stateColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                // Appelé ou au guichet : *lequel* est la seule
+                                // chose qui manque au client.
+                                if (status == QueueStatus.called ||
+                                    status == QueueStatus.inService) ...[
+                                  const _MetricSeparator(),
+                                  _MetricRow(
+                                    icon: Icons.storefront_outlined,
+                                    label: l10n.passDesk,
+                                    value: Text(
+                                      counter ?? l10n.stateCounterOnScreen,
+                                      style: valueStyle,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                      ),
+                    ),
+                    if (stateDetail != null) ...[
+                      const SizedBox(height: 12),
+                      Text(stateDetail, style: theme.textTheme.bodySmall),
+                    ],
+                    if (snapshot?.pausedCounters.isNotEmpty ?? false) ...[
+                      const SizedBox(height: 12),
+                      _counterPauseLabel(
+                        context,
+                        l10n,
+                        snapshot!.pausedCounters.first,
+                      ),
+                    ],
+                    if (ticket.pendingSync) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.passPendingQr,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                    if (widget.action != null) ...[
+                      const SizedBox(height: 16),
+                      widget.action!,
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -245,7 +353,7 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
       children: [
         AgencyMessageBanner(
           message: agencyMessage,
-          agencyName: widget.ticket.agencyName,
+          agencyName: ticket.agencyName,
         ),
         if (agencyMessage != null) const SizedBox(height: 12),
         card,
@@ -254,88 +362,86 @@ class _TicketPassCardState extends ConsumerState<TicketPassCard>
   }
 }
 
-class _PassHeader extends StatelessWidget {
-  const _PassHeader({required this.ticket, required this.status});
+/// Une ligne de mesure : icône et libellé gris à gauche, valeur à droite.
+class _MetricRow extends StatelessWidget {
+  const _MetricRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
-  final Ticket ticket;
-  final QueueStatus status;
+  final IconData icon;
+  final String label;
+  final Widget value;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              Icons.account_balance_outlined,
-              size: 20,
-              color: scheme.primary,
+          Icon(icon, size: 18, color: muted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ticket.organizationName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  ticket.agencyName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (ticket.serviceName != null &&
-                    ticket.serviceName!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    ticket.serviceName!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ],
+          // Garde-fou pour un nom de guichet très long : la valeur se réduit
+          // plutôt que de déborder.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: TondeValueSwitcher(child: value),
             ),
           ),
-          const SizedBox(width: 8),
-          if (ticket.pendingSync)
-            const PendingSyncChip()
-          else if (ticket.isClosed)
-            const _ServedChip()
-          else
-            QueueStatusBadge(status: status),
         ],
       ),
     );
   }
 }
 
-/// Pastille d'un ticket déjà servi : le client est passé au guichet.
+/// Filet entre deux lignes, aligné sur le texte (après l'icône), comme iOS.
+class _MetricSeparator extends StatelessWidget {
+  const _MetricSeparator();
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 0.6,
+      indent: 42,
+      color: Theme.of(context).colorScheme.outlineVariant,
+    );
+  }
+}
+
+/// Icône de la ligne « État », selon ce qui arrive au ticket.
+IconData _stateIcon(QueueStatus status, TicketStatus ticketStatus) =>
+    switch (status) {
+      QueueStatus.waiting => Icons.hourglass_top_rounded,
+      QueueStatus.called => Icons.campaign_outlined,
+      QueueStatus.inService => Icons.support_agent_outlined,
+      QueueStatus.absent => Icons.person_off_outlined,
+      QueueStatus.done =>
+        ticketStatus == TicketStatus.cancelled
+            ? Icons.cancel_outlined
+            : Icons.check_circle_outline,
+    };
+
+/// Pastille d'un ticket clos : servi, ou annulé.
 class _ServedChip extends StatelessWidget {
-  const _ServedChip();
+  const _ServedChip({this.cancelled = false});
+
+  final bool cancelled;
 
   @override
   Widget build(BuildContext context) {
@@ -354,179 +460,20 @@ class _ServedChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 13, color: color),
+          Icon(
+            cancelled ? Icons.cancel_outlined : Icons.check_circle_outline,
+            size: 13,
+            color: color,
+          ),
           const SizedBox(width: 5),
           Text(
-            l10n.ticketServed,
+            cancelled ? l10n.historyCancelled : l10n.ticketServed,
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PassMetric extends StatelessWidget {
-  const _PassMetric({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.valueWidget,
-    this.emphasize = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  /// Remplace le texte figé quand la valeur vit toute seule (compte à rebours).
-  final Widget? valueWidget;
-
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 14, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        // Une seule ligne, réduite au besoin : « Bientôt votre tour » ne
-        // doit pas casser la rangée en deux hauteurs différentes.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: TondeValueSwitcher(
-            child: valueWidget ??
-              Text(
-                value,
-                key: ValueKey(value),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: emphasize
-                      ? QueueStatusBadge.colorFor(QueueStatus.called)
-                      : null,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PassFooter extends StatelessWidget {
-  const _PassFooter({
-    required this.ticket,
-    required this.payload,
-    required this.pendingSync,
-  });
-
-  final Ticket ticket;
-  final String? payload;
-  final bool pendingSync;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final hasQr = !pendingSync && payload != null && payload!.isNotEmpty;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-      child: Row(
-        children: [
-          if (hasQr)
-            Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: QrImageView(
-                data: payload!,
-                version: QrVersions.auto,
-                size: 62,
-                padding: EdgeInsets.zero,
-                backgroundColor: Colors.white,
-                eyeStyle: const QrEyeStyle(
-                  eyeShape: QrEyeShape.square,
-                  color: Colors.black,
-                ),
-                dataModuleStyle: const QrDataModuleStyle(
-                  dataModuleShape: QrDataModuleShape.square,
-                  color: Colors.black,
-                ),
-              ),
-            )
-          else
-            Container(
-              width: 72,
-              height: 72,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                pendingSync
-                    ? Icons.cloud_off_rounded
-                    : Icons.qr_code_2_rounded,
-                size: 40,
-                color: scheme.primary,
-              ),
-            ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              pendingSync ? l10n.passPendingQr : l10n.trackingQrHint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Trait de perforation du pass, dessiné à la main pour éviter une dépendance.
-class _DashedRule extends StatelessWidget {
-  const _DashedRule();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 1,
-      child: CustomPaint(
-        painter: _DashedRulePainter(
-          Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
       ),
     );
   }
@@ -564,28 +511,4 @@ Widget _counterPauseLabel(
       ),
     ],
   );
-}
-
-class _DashedRulePainter extends CustomPainter {
-  const _DashedRulePainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    const dash = 5.0;
-    const gap = 4.0;
-    var x = 12.0;
-    while (x < size.width - 12) {
-      canvas.drawLine(Offset(x, 0.5), Offset(x + dash, 0.5), paint);
-      x += dash + gap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedRulePainter oldDelegate) =>
-      oldDelegate.color != color;
 }

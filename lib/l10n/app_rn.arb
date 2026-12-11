@@ -747,5 +747,93 @@
   "organizationsTitle": "Ibigo",
   "@organizationsTitle": {
     "description": "Titre de la liste des organisations."
+  },
+  "stateLabel": "Uko bimeze",
+  "@stateLabel": {
+    "description": "Libellé de la ligne qui donne l'état exact du ticket."
+  },
+  "stateNext": "Ni wewe ukurikira",
+  "@stateNext": {
+    "description": "Le client est le prochain à être appelé (personne devant lui)."
+  },
+  "stateCalledValue": "Wahamagawe ubu",
+  "@stateCalledValue": {
+    "description": "Valeur de la ligne État quand le ticket est appelé."
+  },
+  "stateCalledBody": "Ja kuri {counter} witwaje itike yawe.",
+  "@stateCalledBody": {
+    "description": "Consigne quand le ticket est appelé à un guichet connu."
+  },
+  "stateCounterOnScreen": "Raba kuri ekarani y'ihamagara",
+  "@stateCounterOnScreen": {
+    "description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."
+  },
+  "stateAtCounterTitle": "Uri ku idirishya",
+  "@stateAtCounterTitle": {
+    "description": "Le client est pris en charge au guichet."
+  },
+  "stateAtCounterValue": "Ku idirishya",
+  "@stateAtCounterValue": {
+    "description": "Valeur courte de la ligne État pendant la prise en charge."
+  },
+  "stateAtCounterBody": "Uriko urakirwa kuri {counter}.",
+  "@stateAtCounterBody": {
+    "description": "Prise en charge en cours à un guichet connu."
+  },
+  "stateAtCounterBodyNoCounter": "Uriko urakirwa.",
+  "@stateAtCounterBodyNoCounter": {
+    "description": "Prise en charge en cours, guichet inconnu."
+  },
+  "stateAbsentBody": "Inomero yawe yahamagawe udahari.",
+  "@stateAbsentBody": {
+    "description": "Explication de l'état absent."
+  },
+  "stateDoneBody": "Murakoze kutugendera. Ushobora gufata iyindi itike igihe cose.",
+  "@stateDoneBody": {
+    "description": "Explication d'un passage terminé."
+  },
+  "stateCancelledBody": "Iyi tike ntikiri mu murongo.",
+  "@stateCancelledBody": {
+    "description": "Explication d'un ticket annulé ou expiré."
+  },
+  "showMyTicket": "Erekana itike yanje",
+  "@showMyTicket": {
+    "description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."
+  },
+  "notifNextTitle": "Ni wewe ukurikira!",
+  "@notifNextTitle": {
+    "description": "Notification : plus personne devant le client."
+  },
+  "notifNextBody": "Itike {number} niyo izokurikira guhamagarwa. Guma hafi y'amadirishya.",
+  "@notifNextBody": {
+    "description": "Notification : plus personne devant le client."
+  },
+  "notifCounterChangedTitle": "Idirishya ryahindutse",
+  "@notifCounterChangedTitle": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
+  "notifCounterChangedBody": "Itike {number} ubu irindiriwe kuri {counter}.",
+  "@notifCounterChangedBody": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
+  "notifCancelledTitle": "Itike yawe yahagaritswe",
+  "@notifCancelledTitle": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
+  "notifCancelledBody": "Itike {number} ntikiri mu murongo. Fata iyindi itike nibiba ngombwa.",
+  "@notifCancelledBody": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
+  "liveAheadTitle": "{count, plural, =1{Umuntu 1 imbere yawe} other{Abantu {count} imbere yawe}}",
+  "@liveAheadTitle": {
+    "description": "Notification de suivi en direct : personnes devant le client."
+  },
+  "liveTicketLine": "Itike {number} · {detail}",
+  "@liveTicketLine": {
+    "description": "Notification de suivi en direct : numéro puis détail."
+  },
+  "liveEta": "nk'iminota {minutes} yo gutegereza",
+  "@liveEta": {
+    "description": "Notification de suivi en direct : attente estimée."
   }
 }
