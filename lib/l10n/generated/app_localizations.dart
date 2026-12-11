@@ -2835,6 +2835,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'environ {minutes} min d\'attente'**
   String liveEta(int minutes);
+
+  /// Titre de la section qui regroupe les pages légales dans l'onglet Plus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations légales'**
+  String get legalSection;
+
+  /// Lien vers la politique de confidentialité publique.
+  ///
+  /// In fr, this message translates to:
+  /// **'Politique de confidentialité'**
+  String get legalPrivacy;
+
+  /// Lien vers les conditions d'utilisation publiques.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions d\'utilisation'**
+  String get legalTerms;
+
+  /// Lien vers les mentions légales publiques.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mentions légales'**
+  String get legalNotice;
+
+  /// Lien vers la page des licences et de la propriété intellectuelle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Licences'**
+  String get legalLicenses;
+
+  /// Message affiché quand aucun navigateur ne peut ouvrir une page légale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir cette page.'**
+  String get legalOpenError;
+
+  /// Entrée de l'onglet Plus qui supprime définitivement le compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer mon compte'**
+  String get deleteAccount;
+
+  /// Titre de la confirmation de suppression de compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement mon compte ?'**
+  String get deleteAccountConfirmTitle;
+
+  /// Explication affichée avant la suppression définitive du compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données personnelles seront anonymisées, votre ticket en cours annulé et votre session fermée. Saisissez votre mot de passe pour confirmer.'**
+  String get deleteAccountConfirmBody;
+
+  /// Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get deleteAccountSecret;
+
+  /// Bouton qui confirme la suppression du compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement'**
+  String get deleteAccountConfirm;
+
+  /// Message affiché après une suppression réussie.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte supprimé.'**
+  String get deleteAccountSuccess;
+
+  /// Message d'erreur de suppression de compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression impossible : {reason}'**
+  String deleteAccountError(String reason);
+
+  /// Mot de passe refusé lors de la suppression du compte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe incorrect ou manquant.'**
+  String get deleteAccountBadPassword;
+
+  /// Compte sans mot de passe (inscrit par SMS) : la suppression passe par l'assistance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte n\'a pas de mot de passe. Contactez l\'assistance TONDE pour le supprimer.'**
+  String get deleteAccountNeedsSupport;
 }
 
 class _AppLocalizationsDelegate

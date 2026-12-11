@@ -156,6 +156,13 @@ void main() {
   });
 
   testWidgets('la déconnexion ramène à la page de connexion', (tester) async {
+    // Les liens légaux poussent « Sign out » sous le viewport d'un téléphone
+    // standard : un écran plus haut rend la tuile visible sans simuler un drag.
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       ProviderScope(overrides: _overrides(), child: const TondeApp()),
     );

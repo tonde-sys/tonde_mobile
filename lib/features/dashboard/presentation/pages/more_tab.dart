@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/config/app_config_provider.dart';
+import 'package:tonde/core/errors/app_exception.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
 import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
@@ -12,6 +14,7 @@ import 'package:tonde/features/dashboard/presentation/widgets/settings_sheets.da
 import 'package:tonde/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:tonde/features/tickets/presentation/controllers/home_widget_driver.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Onglet Plus : accès au profil, préférences d'affichage et déconnexion.
 ///
@@ -103,21 +106,73 @@ class MoreTab extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
 
-          // ---- Déconnexion ----
+          // ---- Informations légales (pages publiques du backend) ----
+          // Les URL sont construites à partir de la base API réellement
+          // utilisée : un build pointant vers le serveur de test ouvre les
+          // pages de ce serveur, pas celles de la production.
+          ProfileSectionTitle(text: l10n.legalSection),
+          const SizedBox(height: 8),
           Card(
             margin: EdgeInsets.zero,
-            child: ListTile(
-              leading: Icon(Icons.logout, color: colorScheme.error),
-              title: Text(
-                l10n.logout,
-                style: TextStyle(color: colorScheme.error),
-              ),
-              onTap: () async {
-                await ref.read(authControllerProvider.notifier).logout();
-                if (context.mounted) {
-                  context.go(AppRoutes.login);
-                }
-              },
+            child: Column(
+              children: [
+                _MenuTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: l10n.legalPrivacy,
+                  onTap: () => _openLegal(context, ref, '/legal/privacy'),
+                ),
+                const Divider(height: 1),
+                _MenuTile(
+                  icon: Icons.description_outlined,
+                  title: l10n.legalTerms,
+                  onTap: () => _openLegal(context, ref, '/legal/terms'),
+                ),
+                const Divider(height: 1),
+                _MenuTile(
+                  icon: Icons.gavel_outlined,
+                  title: l10n.legalNotice,
+                  onTap: () => _openLegal(context, ref, '/legal/notice'),
+                ),
+                const Divider(height: 1),
+                _MenuTile(
+                  icon: Icons.balance_outlined,
+                  title: l10n.legalLicenses,
+                  onTap: () => _openLegal(context, ref, '/legal/licenses'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ---- Déconnexion et suppression définitive du compte ----
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.logout, color: colorScheme.error),
+                  title: Text(
+                    l10n.logout,
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                  onTap: () async {
+                    await ref.read(authControllerProvider.notifier).logout();
+                    if (context.mounted) {
+                      context.go(AppRoutes.login);
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(Icons.delete_forever_outlined,
+                      color: colorScheme.error),
+                  title: Text(
+                    l10n.deleteAccount,
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                  onTap: () => _confirmDeleteAccount(context, ref),
+                ),
+              ],
             ),
           ),
 
@@ -163,6 +218,183 @@ class MoreTab extends ConsumerWidget {
       ThemeMode.light => l10n.themeLight,
       ThemeMode.dark => l10n.themeDark,
     };
+  }
+
+  /// Ouvre une page légale dans le navigateur du téléphone.
+  ///
+  /// `launchUrl` peut échouer sans exception sur un appareil sans navigateur :
+  /// le retour booléen est donc vérifié, sinon l'utilisateur croit qu'un appui
+  /// n'a rien fait.
+  Future<void> _openLegal(
+    BuildContext context,
+    WidgetRef ref,
+    String path,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final uri = ref.read(appConfigProvider).legalUri(path);
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.legalOpenError)),
+      );
+    }
+  }
+
+  /// Suppression du compte : confirmation explicite et mot de passe saisi
+  /// dans la foulée, comme l'exige `DELETE /auth/me` côté serveur. Les
+  /// comptes de l'application sont créés par e-mail et mot de passe : le
+  /// chemin OTP du serveur (comptes inscrits par SMS) n'est pas proposé ici.
+  ///
+  /// La fermeture de session n'est faite qu'après une réponse réussie : en cas
+  /// de mot de passe erroné ou de réseau coupé, le compte reste intact.
+  Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    // Le contrôleur vit dans l'État du dialogue : le disposer ici casserait
+    // le dernier frame de la animation de fermeture, encore en train de
+    // reconstruire le TextField.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _DeleteAccountDialog(l10n: l10n, ref: ref),
+    );
+
+    if (confirmed == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.deleteAccountSuccess)),
+      );
+      context.go(AppRoutes.login);
+    }
+  }
+
+  /// Le serveur répond en français ; on traduit les codes connus plutôt que
+  /// d'afficher brut un message d'erreur étranger à la langue de l'interface.
+  static String _deleteErrorLabel(AppLocalizations l10n, Object error) {
+    final code = error is ApiException ? error.code : null;
+    return switch (code) {
+      'INVALID_PASSWORD' || 'PASSWORD_REQUIRED' =>
+        l10n.deleteAccountBadPassword,
+      // Compte inscrit par SMS, sans mot de passe : l'application ne sait pas
+      // demander de code, l'assistance s'en charge.
+      'OTP_REQUIRED' || 'NO_PHONE_ASSOCIATED' => l10n.deleteAccountNeedsSupport,
+      _ => l10n.deleteAccountError(
+          error is AppException ? error.message : error.toString(),
+        ),
+    };
+  }
+}
+
+/// Dialogue de confirmation de suppression de compte.
+///
+/// Widget avec État dédié plutôt que `StatefulBuilder` : le contrôleur texte
+/// doit être libéré avec le State du dialogue, une fois l'animation de sortie
+/// terminée, et non dès que `showDialog` rend la main.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.l10n, required this.ref});
+
+  final AppLocalizations l10n;
+  final WidgetRef ref;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _secretController = TextEditingController();
+  String? _error;
+  var _busy = false;
+
+  @override
+  void dispose() {
+    _secretController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    // Pas de `trim` : un mot de passe peut commencer ou finir par un espace.
+    final password = _secretController.text;
+    if (password.isEmpty) {
+      setState(() => _error = widget.l10n.deleteAccountBadPassword);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.ref
+          .read(authControllerProvider.notifier)
+          .deleteAccount(password: password);
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = MoreTab._deleteErrorLabel(widget.l10n, error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+
+    return AlertDialog(
+      title: Text(l10n.deleteAccountConfirmTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.deleteAccountConfirmBody),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _secretController,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              autofocus: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_busy) _confirm();
+              },
+              decoration: InputDecoration(
+                labelText: l10n.deleteAccountSecret,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (_busy) ...[
+              const SizedBox(height: 16),
+              const LinearProgressIndicator(),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _confirm,
+          child: Text(l10n.deleteAccountConfirm),
+        ),
+      ],
+    );
   }
 }
 

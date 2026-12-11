@@ -1588,4 +1588,54 @@ class AppLocalizationsRn extends AppLocalizations {
   String liveEta(int minutes) {
     return 'nk\'iminota $minutes yo gutegereza';
   }
+
+  @override
+  String get legalSection => 'Amakuru y\'amategeko';
+
+  @override
+  String get legalPrivacy => 'Ibanga ry\'amakuru yawe';
+
+  @override
+  String get legalTerms => 'Amabwiriza yo gukoresha';
+
+  @override
+  String get legalNotice => 'Ibimenyeshwa vy\'amategeko';
+
+  @override
+  String get legalLicenses => 'Impushya';
+
+  @override
+  String get legalOpenError => 'Ntibishobotse kufungura uru rupapuro.';
+
+  @override
+  String get deleteAccount => 'Gusiba konti yanje';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Gusiba burundu konti yanje?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Amakuru yawe bwite azokurwako ibikuranga, itike yawe iriko irakora izohagarikwa, kandi uzosohorwa. Andika ijambo ry\'ibanga kugira wemeze.';
+
+  @override
+  String get deleteAccountSecret => 'Ijambo ry\'ibanga';
+
+  @override
+  String get deleteAccountConfirm => 'Siba burundu';
+
+  @override
+  String get deleteAccountSuccess => 'Konti yasibwe.';
+
+  @override
+  String deleteAccountError(String reason) {
+    return 'Gusiba ntibikunze: $reason';
+  }
+
+  @override
+  String get deleteAccountBadPassword =>
+      'Ijambo ry\'ibanga ntiryo canke ntiryanditswe.';
+
+  @override
+  String get deleteAccountNeedsSupport =>
+      'Iyi konti ntigira ijambo ry\'ibanga. Vugana n\'abafasha ba TONDE kugira bayisibe.';
 }
