@@ -23,10 +23,10 @@ class FakeAuthService implements AuthService {
   final Object? deleteError;
 
   /// Quand vrai, [verifyPhoneOtp] refuse toujours le code.
-  final bool rejectOtp;
+  bool rejectOtp = false;
 
   /// Délai imposé simulé par [verifyPhoneOtp], pour tester l'attente.
-  final int? otpRetryAfterSeconds;
+  int? otpRetryAfterSeconds;
 
   int deleteCalls = 0;
   String? lastDeleteConfirmation;

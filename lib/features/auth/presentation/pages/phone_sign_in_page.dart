@@ -215,7 +215,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.telephone],
+                      autofillHints: const [AutofillHints.telephoneNumber],
                       enabled: sentTo == null,
                       onFieldSubmitted: sentTo == null
                           ? (_) => _sendCode()

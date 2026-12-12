@@ -226,7 +226,7 @@ class _FallbackIllustration extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Icon(
-        Icons.ticket,
+        Icons.confirm_ticket,
         size: 96,
         color: scheme.primary.withValues(alpha: 0.5),
       ),
