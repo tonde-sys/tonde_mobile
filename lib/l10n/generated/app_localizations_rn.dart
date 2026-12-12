@@ -1689,11 +1689,7 @@ class AppLocalizationsRn extends AppLocalizations {
     return 'Korohereza mu $seconds s';
   }
 
-  @override
-  String get phoneInvalid => 'Numero ya telefone ntuhiye.';
 
-  @override
-  String get otpLengthInvalid => 'Code igiramo ibitari bitandatu.';
 
   @override
   String get otpInvalid => 'Code ntiyemewe canke yarangije iminsi.';
@@ -1745,4 +1741,10 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get onboardingBodyCall =>
       'Telefone yawe ikarira wundi nk\'uko barahamaga number yawe, nubwo uri mu yandikoranabuhanga.';
+
+  @override
+  String get phoneInvalid => 'Numero ya telefone ntuhiye.';
+
+  @override
+  String get otpLengthInvalid => 'Code igiramo ibitari bitandatu.';
 }

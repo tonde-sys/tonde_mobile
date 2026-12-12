@@ -1684,11 +1684,7 @@ class AppLocalizationsEn extends AppLocalizations {
     return 'Resend in $seconds s';
   }
 
-  @override
-  String get phoneInvalid => 'Invalid phone number.';
 
-  @override
-  String get otpLengthInvalid => 'The code must be 6 digits.';
 
   @override
   String get otpInvalid => 'The code is incorrect or has expired.';
@@ -1740,4 +1736,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingBodyCall =>
       'Your phone rings full screen the moment your number is called, even if you\'re in another app.';
+
+  @override
+  String get phoneInvalid => 'Invalid phone number.';
+
+  @override
+  String get otpLengthInvalid => 'The code must be 6 digits.';
 }

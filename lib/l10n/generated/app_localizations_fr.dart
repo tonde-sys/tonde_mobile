@@ -1700,11 +1700,7 @@ class AppLocalizationsFr extends AppLocalizations {
     return 'Renvoyer dans $seconds s';
   }
 
-  @override
-  String get phoneInvalid => 'Numéro de téléphone invalide.';
 
-  @override
-  String get otpLengthInvalid => 'Le code doit comporter 6 chiffres.';
 
   @override
   String get otpInvalid => 'Le code est incorrect ou a expiré.';
@@ -1756,4 +1752,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingBodyCall =>
       'Votre téléphone sonne en plein écran dès qu\'on appelle votre numéro, même si vous êtes dans une autre application.';
+
+  @override
+  String get phoneInvalid => 'Numéro de téléphone invalide.';
+
+  @override
+  String get otpLengthInvalid => 'Le code doit comporter 6 chiffres.';
 }

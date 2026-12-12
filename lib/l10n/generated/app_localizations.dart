@@ -3010,17 +3010,7 @@ abstract class AppLocalizations {
   /// **'Renvoyer dans {seconds} s'**
   String otpResendIn(String seconds);
 
-  /// Message quand le numéro de téléphone est invalide.
-  ///
-  /// In fr, this message translates to:
-  /// **'Numéro de téléphone invalide.'**
-  String get phoneInvalid;
 
-  /// Message quand le code n'a pas le bon nombre de chiffres.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le code doit comporter 6 chiffres.'**
-  String get otpLengthInvalid;
 
   /// Message quand le code est refusé.
   ///
@@ -3111,6 +3101,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre téléphone sonne en plein écran dès qu\'on appelle votre numéro, même si vous êtes dans une autre application.'**
   String get onboardingBodyCall;
+
+  /// Message quand le numéro de téléphone est invalide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone invalide.'**
+  String get phoneInvalid;
+
+  /// Message quand le code n'a pas le bon nombre de chiffres.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code doit comporter 6 chiffres.'**
+  String get otpLengthInvalid;
 }
 
 class _AppLocalizationsDelegate
