@@ -89,7 +89,9 @@ void main() {
       ),
     ]);
 
-    expect(find.byType(IconButton), findsNWidgets(2));
+    // Deux boutons d'en-tête (tout lire, tout effacer) et un bouton
+    // supprimer par alerte.
+    expect(find.byType(IconButton), findsNWidgets(4));
 
     // La première carte est la plus récente : c'est elle qu'on supprime.
     await tester.tap(find.byIcon(Icons.delete_outline).first);

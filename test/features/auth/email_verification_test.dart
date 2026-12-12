@@ -62,10 +62,15 @@ void main() {
       find.byType(TextFormField).at(2),
       'mot-de-passe-long',
     );
-    await _tap(tester, find.widgetWithText(FilledButton, 'Sign up'));
 
     // La note indique que la vérification n'est pas encore activée.
-    expect(find.textContaining('No email verification right now'), findsOneWidget);
+    expect(
+      find.textContaining('No email verification right now'),
+      findsOneWidget,
+    );
+
+    await _tap(tester, find.widgetWithText(FilledButton, 'Sign up'));
+
     // Aucun écran de vérification : la session est ouverte directement.
     expect(find.text('Verify your email'), findsNothing);
     expect(find.text('Home'), findsOneWidget);

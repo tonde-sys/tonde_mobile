@@ -9,6 +9,7 @@ import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/data/mock_auth_service.dart';
 import 'package:tonde/features/auth/domain/auth_service.dart';
 import 'package:tonde/features/auth/presentation/password_reset_input.dart';
+import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 
@@ -136,7 +137,10 @@ void main() {
 
     // Le lien est présent, avec son libellé « Bientôt disponible ».
     expect(find.text('Forgot password?'), findsOneWidget);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(
+      find.widgetWithText(AuthDisabledAction, 'Forgot password?'),
+      findsOneWidget,
+    );
 
     // Taper ne passe pas à l'écran de demande : la fonction est désactivée.
     await _tap(tester, find.text('Forgot password?'));
