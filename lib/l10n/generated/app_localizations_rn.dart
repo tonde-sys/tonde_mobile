@@ -1689,8 +1689,6 @@ class AppLocalizationsRn extends AppLocalizations {
     return 'Korohereza mu $seconds s';
   }
 
-
-
   @override
   String get otpInvalid => 'Code ntiyemewe canke yarangije iminsi.';
 

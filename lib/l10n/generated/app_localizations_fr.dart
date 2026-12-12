@@ -1700,8 +1700,6 @@ class AppLocalizationsFr extends AppLocalizations {
     return 'Renvoyer dans $seconds s';
   }
 
-
-
   @override
   String get otpInvalid => 'Le code est incorrect ou a expiré.';
 

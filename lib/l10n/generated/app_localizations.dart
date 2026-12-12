@@ -3010,8 +3010,6 @@ abstract class AppLocalizations {
   /// **'Renvoyer dans {seconds} s'**
   String otpResendIn(String seconds);
 
-
-
   /// Message quand le code est refusé.
   ///
   /// In fr, this message translates to:

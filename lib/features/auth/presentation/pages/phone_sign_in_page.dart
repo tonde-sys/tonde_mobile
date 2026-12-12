@@ -127,13 +127,13 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
 
     ref.listen(authControllerProvider, (previous, next) {
       // Session ouverte : l'utilisateur est connecté.
-      if (previous.value == null && next.value != null) {
+      if (previous?.value == null && next.value != null) {
         context.go(AppRoutes.home);
         return;
       }
       // Code trop souvent demandé : on lance le décompte du renvoi.
       if (next.error is PhoneRateLimitedException &&
-          previous.error is! PhoneRateLimitedException) {
+          previous?.error is! PhoneRateLimitedException) {
         _startCountdown(
           (next.error as PhoneRateLimitedException).retryAfterSeconds ?? 30,
         );
@@ -215,7 +215,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.tel],
+                      autofillHints: const [AutofillHints.telephone],
                       enabled: sentTo == null,
                       onFieldSubmitted: sentTo == null
                           ? (_) => _sendCode()
@@ -265,7 +265,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                         onFieldSubmitted: (_) => _verify(),
                         decoration: InputDecoration(
                           labelText: l10n.otpLabel,
-                          prefixIcon: const Icon(Icons.lock_cell_outlined),
+                          prefixIcon: const Icon(Icons.lock_outlined),
                           counterText: '',
                         ),
                         validator: (value) {

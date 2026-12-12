@@ -72,7 +72,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final features = ref.watch(authFeaturesProvider);
 
     ref.listen(authControllerProvider, (previous, next) {
-      if (previous.value == null && next.value != null) {
+      if (previous?.value == null && next.value != null) {
         context.go(AppRoutes.home);
       }
     });

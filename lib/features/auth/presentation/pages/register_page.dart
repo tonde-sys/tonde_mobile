@@ -72,7 +72,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       if (!mounted) {
         return;
       }
-      if (previous.value == null && next.value != null) {
+      if (previous?.value == null && next.value != null) {
         // Quand la vérification est activée, la session ne s'ouvre pas avant
         // la confirmation : c'est `completeVerification` qui la ouvre, et le
         // routeur qui rammène à l'accueil. Rien à faire ici.

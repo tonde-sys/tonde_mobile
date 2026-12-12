@@ -160,7 +160,8 @@ class FakeAuthService implements AuthService {
       );
     }
     lastVerifiedPhone = phone.trim();
-    final user = User(id: 'u-phone-${phone.hashCode}', phone: phone.trim());
+    final user =
+        User(id: 'u-phone-${phone.hashCode}', name: phone.trim(), phone: phone.trim());
     _current = user;
     return user;
   }

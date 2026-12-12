@@ -103,16 +103,16 @@ class NotificationsTab extends ConsumerWidget {
     AppLocalizations l10n,
     List<TondeNotification> notifications,
   ) {
-    final today = DateTime.now().toUtc().date;
+    final today = _dayStart(DateTime.now().toUtc());
     final yesterday = today.subtract(const Duration(days: 1));
     final sections = <_SectionData>[];
     for (final notification in notifications) {
-      final day = notification.sentAt.toUtc().date;
-      final label = switch (day) {
-        today => l10n.notifSectionToday,
-        yesterday => l10n.notifSectionYesterday,
-        _ => l10n.notifSectionEarlier,
-      };
+      final day = _dayStart(notification.sentAt.toUtc());
+      final label = day == today
+          ? l10n.notifSectionToday
+          : day == yesterday
+              ? l10n.notifSectionYesterday
+              : l10n.notifSectionEarlier;
       final last = sections.isNotEmpty ? sections.last : null;
       if (last != null && last.label == label) {
         last.items.add(notification);
@@ -122,6 +122,12 @@ class NotificationsTab extends ConsumerWidget {
     }
     return sections;
   }
+}
+
+/// Début de la journée (midi) d'une date, pour comparer deux dates au jour
+/// près sans tenir compte de l'heure.
+DateTime _dayStart(DateTime value) {
+  return DateTime(value.year, value.month, value.day);
 }
 
 /// Un jour d'historique, avec son libellé.
@@ -334,9 +340,9 @@ class _NotificationTile extends StatelessWidget {
   /// Heure pour les alertes du jour et d'hier (le jour est indiqué par la
   /// section), date complète au-delà.
   String _time(DateTime sentAt) {
-    final today = DateTime.now().toUtc().date;
+    final today = _dayStart(DateTime.now().toUtc());
     final yesterday = today.subtract(const Duration(days: 1));
-    final day = sentAt.toUtc().date;
+    final day = _dayStart(sentAt.toUtc());
     if (day == today || day == yesterday) {
       return DateFormat.Hm().format(sentAt);
     }
