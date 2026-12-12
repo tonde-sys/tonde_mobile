@@ -53,6 +53,20 @@ class NotificationCenter extends Notifier<List<TondeNotification>> {
     ];
   }
 
+  /// Marque toutes les alertes comme lues.
+  ///
+  /// L'historique reste complet : l'utilisateur ne perd pas ce qu'il a
+  /// reçu, il dit seulement qu'il a tout vu.
+  void markAllRead() {
+    if (state.every((item) => item.read)) {
+      return;
+    }
+    state = [
+      for (final item in state)
+        item.read ? item : item.copyWith(read: true),
+    ];
+  }
+
   /// Supprime définitivement une alerte de l'historique.
   void remove(String dedupKey) {
     state = state.where((item) => item.dedupKey != dedupKey).toList();

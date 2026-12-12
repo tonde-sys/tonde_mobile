@@ -129,6 +129,57 @@ final class ApiAuthService implements AuthService {
   }
 
   @override
+  Future<void> requestPhoneOtp({
+    required String phone,
+    String? deviceId,
+  }) async {
+    // Réponse neutre quel que soit le numéro : on ne dit jamais s'il est
+    // déjà inscrit, pour ne pas permettre de sonder les numéros connus.
+    await _client.post(
+      '/auth/register/phone',
+      body: <String, Object?>{
+        'phone': phone.trim(),
+        if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
+      },
+      authenticated: false,
+    );
+  }
+
+  @override
+  Future<User> verifyPhoneOtp({
+    required String phone,
+    required String otp,
+    String? deviceId,
+  }) async {
+    try {
+      final payload = await _client.post(
+        '/auth/verify-otp',
+        body: <String, Object?>{
+          'phone': phone.trim(),
+          'otp': otp.trim(),
+          if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
+        },
+        authenticated: false,
+      );
+      return await _adoptSession(payload);
+    } on ApiException catch (error) {
+      // INVALID_OTP et OTP_EXPIRED se traduisent par le même message : dans les
+      // deux cas il faut un nouveau code, pas une refonte du numéro.
+      if (error.code == 'INVALID_OTP' || error.code == 'OTP_EXPIRED') {
+        throw const InvalidOtpException();
+      }
+      // 429 : code trop souvent demandé, ou numéro temporairement bloqué.
+      // Le délai imposé est transmis par le serveur.
+      if (error.statusCode == 429) {
+        throw PhoneRateLimitedException(
+          retryAfterSeconds: error.retryAfterSeconds,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
   Future<User> updateProfile({
     String? name,
     String? email,

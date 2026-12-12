@@ -1730,5 +1730,149 @@
   "deleteAccountNeedsSupport": "Ce compte n'a pas de mot de passe. Contactez l'assistance TONDE pour le supprimer.",
   "@deleteAccountNeedsSupport": {
     "description": "Compte sans mot de passe (inscrit par SMS) : la suppression passe par l'assistance."
+  },
+  "featureComingSoon": "Bientôt disponible",
+  "@featureComingSoon": {
+    "description": "Libellé affiché quand une fonction n'est pas encore activée."
+  },
+  "comingSoonPasswordReset": "Le mot de passe oublié sera disponible dans une prochaine version.",
+  "@comingSoonPasswordReset": {
+    "description": "Explication quand la réinitialisation du mot de passe est désactivée."
+  },
+  "comingSoonEmailVerification": "La vérification de l'adresse e-mail sera disponible dans une prochaine version.",
+  "@comingSoonEmailVerification": {
+    "description": "Explication quand la vérification de l'adresse e-mail est désactivée."
+  },
+  "comingSoonPhoneOtp": "La connexion par code SMS sera disponible dans une prochaine version.",
+  "@comingSoonPhoneOtp": {
+    "description": "Explication quand la connexion par code SMS est désactivée."
+  },
+  "phoneSignInTitle": "Se connecter par SMS",
+  "@phoneSignInTitle": {
+    "description": "Titre de la connexion par code SMS."
+  },
+  "phoneSignInSubtitle": "Indiquez votre numéro de téléphone : nous vous enverrons un code de 6 chiffres.",
+  "@phoneSignInSubtitle": {
+    "description": "Introduction de la connexion par code SMS."
+  },
+  "phoneLabel": "Numéro de téléphone",
+  "@phoneLabel": {
+    "description": "Libellé du champ de numéro de téléphone."
+  },
+  "otpLabel": "Code de vérification",
+  "@otpLabel": {
+    "description": "Libellé du champ du code de vérification."
+  },
+  "sendOtpButton": "Envoyer le code",
+  "@sendOtpButton": {
+    "description": "Bouton d'envoi du code SMS."
+  },
+  "otpRequestedTitle": "Code envoyé",
+  "@otpRequestedTitle": {
+    "description": "Titre de confirmation d'un code envoyé."
+  },
+  "otpRequestedBody": "Un code de 6 chiffres vient d'être envoyé à {phone}. Saisissez-le pour vous connecter.",
+  "@otpRequestedBody": {
+    "description": "Confirmation d'un code envoyé, avec le numéro destinataire.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpVerifyButton": "Se connecter",
+  "@otpVerifyButton": {
+    "description": "Bouton de connexion après saisie du code."
+  },
+  "otpResend": "Renvoyer le code",
+  "@otpResend": {
+    "description": "Bouton de renvoi du code SMS."
+  },
+  "otpResendIn": "Renvoyer dans {seconds} s",
+  "@otpResendIn": {
+    "description": "Libellé de décompte avant renvoi du code.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "otpInvalid": "Le code est incorrect ou a expiré.",
+  "@otpInvalid": {
+    "description": "Message quand le code est refusé."
+  },
+  "otpRateLimited": "Trop de tentatives. Réessayez dans {seconds} s.",
+  "@otpRateLimited": {
+    "description": "Message quand trop de codes ont été demandés.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "emailVerificationTitle": "Vérifiez votre e-mail",
+  "@emailVerificationTitle": {
+    "description": "Titre de l'écran de vérification d'adresse e-mail."
+  },
+  "emailVerificationBody": "Nous avons envoyé un message à {email}. Confirmez votre adresse pour activer votre compte.",
+  "@emailVerificationBody": {
+    "description": "Introduction de la vérification d'adresse e-mail.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailVerificationResend": "Renvoyer l'e-mail",
+  "@emailVerificationResend": {
+    "description": "Bouton de renvoi de l'e-mail de vérification."
+  },
+  "emailVerificationCheck": "J'ai vérifié mon adresse",
+  "@emailVerificationCheck": {
+    "description": "Bouton lancé après vérification de l'adresse."
+  },
+  "registerVerificationNote": "Aucune vérification d'e-mail pour le moment : votre compte est créé immédiatement.",
+  "@registerVerificationNote": {
+    "description": "Note affichée sur l'inscription quand la vérification est désactivée."
+  },
+  "notifMarkAllRead": "Tout marquer comme lu",
+  "@notifMarkAllRead": {
+    "description": "Action de marquer toutes les notifications comme lues."
+  },
+  "notifClearAll": "Tout effacer",
+  "@notifClearAll": {
+    "description": "Action de vider l'historique des notifications."
+  },
+  "notifSectionToday": "Aujourd'hui",
+  "@notifSectionToday": {
+    "description": "Titre de la section des notifications du jour."
+  },
+  "notifSectionYesterday": "Hier",
+  "@notifSectionYesterday": {
+    "description": "Titre de la section des notifications d'hier."
+  },
+  "notifSectionEarlier": "Plus tôt",
+  "@notifSectionEarlier": {
+    "description": "Titre de la section des notifications plus anciennes."
+  },
+  "notifAllRead": "Tout est lu",
+  "@notifAllRead": {
+    "description": "Message affiché quand toutes les notifications sont lues."
+  },
+  "onboardingTitleCall": "On vous appelle au guichet.",
+  "@onboardingTitleCall": {
+    "description": "Titre de la présentation sur l'appel au guichet."
+  },
+  "onboardingBodyCall": "Votre téléphone sonne en plein écran dès qu'on appelle votre numéro, même si vous êtes dans une autre application.",
+  "@onboardingBodyCall": {
+    "description": "Texte de la présentation sur l'appel au guichet."
+  },
+  "phoneInvalid": "Numéro de téléphone invalide.",
+  "@phoneInvalid": {
+    "description": "Message quand le numéro de téléphone est invalide."
+  },
+  "otpLengthInvalid": "Le code doit comporter 6 chiffres.",
+  "@otpLengthInvalid": {
+    "description": "Message quand le code n'a pas le bon nombre de chiffres."
   }
 }

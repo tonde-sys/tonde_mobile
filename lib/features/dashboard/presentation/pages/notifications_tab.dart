@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
+import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/features/notifications/domain/entities/tonde_notification.dart';
 import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -9,6 +11,10 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 ///
 /// Les messages sont exactement ceux envoyés au téléphone : l'usager qui a
 /// raté une bannière retrouve la même information ici, dans le même ordre.
+///
+/// Le tout est groupé par jour, lu ou non lu visible au premier regard, et
+/// chaque alerte se retire d'un balayage : l'historique est un confort, l'
+/// usager doit pouvoir le consulter sans effort et le nettoyer sans menu.
 class NotificationsTab extends ConsumerWidget {
   const NotificationsTab({super.key});
 
@@ -17,47 +23,140 @@ class NotificationsTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final notifications = ref.watch(notificationCenterProvider);
     final unread = ref.watch(unreadNotificationsProvider);
+    final center = ref.read(notificationCenterProvider.notifier);
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.tabNotifications,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            BrandHeader(
+              titleRegion: Text(
+                l10n.tabNotifications,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                if (unread > 0)
-                  Text(
-                    l10n.notifUnreadCount(unread),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w700,
+              ),
+              trailing: Row(
+                children: [
+                  if (unread > 0)
+                    Text(
+                      l10n.notifUnreadCount(unread),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-              ],
+                  if (unread > 0)
+                    IconButton(
+                      tooltip: l10n.notifMarkAllRead,
+                      onPressed: () => center.markAllRead(),
+                      icon: const Icon(
+                        Icons.check_circle_outline,
+                        size: 20,
+                      ),
+                    ),
+                  if (notifications.isNotEmpty)
+                    IconButton(
+                      tooltip: l10n.notifClearAll,
+                      onPressed: () => center.clear(),
+                      icon: const Icon(
+                        Icons.delete_sweep_outlined,
+                        size: 20,
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             Expanded(
               child: notifications.isEmpty
                   ? const _EmptyState()
-                  : ListView.builder(
-                      itemCount: notifications.length,
-                      itemBuilder: (context, index) => _NotificationTile(
-                        notification: notifications[index],
-                      ),
+                  : ListView(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      children: [
+                        for (final section in _sections(l10n, notifications))
+                          _Section(
+                            label: section.label,
+                            children: [
+                              for (final item in section.items)
+                                _NotificationTile(
+                                  notification: item,
+                                  onMarkRead: () =>
+                                      center.markRead(item.dedupKey),
+                                  onRemove: () => center.remove(item.dedupKey),
+                                ),
+                            ],
+                          ),
+                      ],
                     ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Groupe les alertes par jour, du plus récent au plus ancien.
+  List<_SectionData> _sections(
+    AppLocalizations l10n,
+    List<TondeNotification> notifications,
+  ) {
+    final today = DateTime.now().toUtc().date;
+    final yesterday = today.subtract(const Duration(days: 1));
+    final sections = <_SectionData>[];
+    for (final notification in notifications) {
+      final day = notification.sentAt.toUtc().date;
+      final label = switch (day) {
+        today => l10n.notifSectionToday,
+        yesterday => l10n.notifSectionYesterday,
+        _ => l10n.notifSectionEarlier,
+      };
+      final last = sections.isNotEmpty ? sections.last : null;
+      if (last != null && last.label == label) {
+        last.items.add(notification);
+      } else {
+        sections.add(_SectionData(label: label, items: [notification]));
+      }
+    }
+    return sections;
+  }
+}
+
+/// Un jour d'historique, avec son libellé.
+class _SectionData {
+  _SectionData({required this.label, required this.items});
+
+  final String label;
+  final List<TondeNotification> items;
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.label, required this.children});
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ),
+        ...children,
+      ],
     );
   }
 }
@@ -101,88 +200,147 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-class _NotificationTile extends ConsumerWidget {
-  const _NotificationTile({required this.notification});
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    required this.notification,
+    required this.onMarkRead,
+    required this.onRemove,
+  });
 
   final TondeNotification notification;
+  final VoidCallback onMarkRead;
+  final VoidCallback onRemove;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final time = DateFormat.Hm().format(notification.sentAt);
     final unread = !notification.read;
-    final center = ref.read(notificationCenterProvider.notifier);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      // Une alerte non lue se repère au premier regard : fond teinté et titre
-      // en gras. Une fois lue, elle redevient une carte neutre.
-      color: unread ? colorScheme.primaryContainer.withValues(alpha: 0.35) : null,
-      child: ListTile(
-        onTap: unread ? () => center.markRead(notification.dedupKey) : null,
-        leading: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            CircleAvatar(
-              backgroundColor: notification.urgent
-                  ? colorScheme.errorContainer
-                  : colorScheme.primaryContainer,
-              child: Icon(
-                _iconFor(notification.kind),
-                size: 20,
-                color: notification.urgent
-                    ? colorScheme.onErrorContainer
-                    : colorScheme.onPrimaryContainer,
-              ),
+    return Dismissible(
+      key: ValueKey(notification.dedupKey),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(TondeRadius.md),
+        ),
+        child: Icon(
+          Icons.delete_outline,
+          color: colorScheme.onErrorContainer,
+        ),
+      ),
+      onDismissed: (_) => onRemove(),
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        // Une alerte non lue se repère au premier regard : fond teinté et
+        // titre en gras. Une fois lue, elle redevient une carte neutre.
+        color: unread ? colorScheme.primaryContainer.withValues(alpha: 0.35) : null,
+        child: ListTile(
+          onTap: unread ? onMarkRead : null,
+          leading: CircleAvatar(
+            backgroundColor: notification.urgent
+                ? colorScheme.errorContainer
+                : notification.important
+                ? colorScheme.primaryContainer
+                : colorScheme.surfaceContainerHighest,
+            child: Icon(
+              _iconFor(notification.kind),
+              size: 20,
+              color: notification.urgent
+                  ? colorScheme.onErrorContainer
+                  : colorScheme.primary,
             ),
-            if (unread)
-              Positioned(
-                right: -1,
-                top: -1,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colorScheme.surface, width: 2),
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  notification.title,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
+                    color: unread
+                        ? colorScheme.onSurface
+                        : colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
-          ],
-        ),
-        title: Text(
-          notification.title,
-          style: textTheme.titleSmall?.copyWith(
-            fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
-            color: unread ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
+              if (notification.urgent)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Icon(
+                    Icons.campaign_outlined,
+                    size: 16,
+                    color: colorScheme.error,
+                  ),
+                ),
+            ],
           ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(notification.body),
-            const SizedBox(height: 2),
-            Text(
-              time,
-              style: textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  notification.body,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    // Le numéro du ticket est l'étiquette de l'alerte :
+                    // deux files ne se confondent jamais dans l'historique.
+                    if (notification.ticketNumber.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest,
+                          borderRadius:
+                              BorderRadius.circular(TondeRadius.pill),
+                        ),
+                        child: Text(
+                          notification.ticketNumber,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    Text(
+                      _time(notification.sentAt),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-        // Suppression directe : l'historique est un confort, l'usager doit
-        // pouvoir faire le ménage sans passer par un menu.
-        trailing: IconButton(
-          tooltip: l10n.notifDelete,
-          icon: const Icon(Icons.delete_outline),
-          color: colorScheme.onSurfaceVariant,
-          onPressed: () => center.remove(notification.dedupKey),
+          ),
         ),
       ),
     );
+  }
+
+  /// Heure pour les alertes du jour et d'hier (le jour est indiqué par la
+  /// section), date complète au-delà.
+  String _time(DateTime sentAt) {
+    final today = DateTime.now().toUtc().date;
+    final yesterday = today.subtract(const Duration(days: 1));
+    final day = sentAt.toUtc().date;
+    if (day == today || day == yesterday) {
+      return DateFormat.Hm().format(sentAt);
+    }
+    return DateFormat('dd/MM/yy HH:mm').format(sentAt);
   }
 
   static IconData _iconFor(TondeNotificationKind kind) {

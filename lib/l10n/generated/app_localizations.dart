@@ -2961,4 +2961,190 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',
   );
+
+  /// Libellé affiché quand une fonction n'est pas encore activée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt disponible'**
+  String get featureComingSoon;
+
+  /// Explication quand la réinitialisation du mot de passe est désactivée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe oublié sera disponible dans une prochaine version.'**
+  String get comingSoonPasswordReset;
+
+  /// Explication quand la vérification de l'adresse e-mail est désactivée.
+  ///
+  /// In fr, this message translates to:
+  /// **'La vérification de l\'adresse e-mail sera disponible dans une prochaine version.'**
+  String get comingSoonEmailVerification;
+
+  /// Explication quand la connexion par code SMS est désactivée.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion par code SMS sera disponible dans une prochaine version.'**
+  String get comingSoonPhoneOtp;
+
+  /// Titre de la connexion par code SMS.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter par SMS'**
+  String get phoneSignInTitle;
+
+  /// Introduction de la connexion par code SMS.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez votre numéro de téléphone : nous vous enverrons un code de 6 chiffres.'**
+  String get phoneSignInSubtitle;
+
+  /// Libellé du champ de numéro de téléphone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone'**
+  String get phoneLabel;
+
+  /// Libellé du champ du code de vérification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code de vérification'**
+  String get otpLabel;
+
+  /// Bouton d'envoi du code SMS.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le code'**
+  String get sendOtpButton;
+
+  /// Titre de confirmation d'un code envoyé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code envoyé'**
+  String get otpRequestedTitle;
+
+  /// Confirmation d'un code envoyé, avec le numéro destinataire.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code de 6 chiffres vient d\'être envoyé à {phone}. Saisissez-le pour vous connecter.'**
+  String otpRequestedBody(String phone);
+
+  /// Bouton de connexion après saisie du code.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter'**
+  String get otpVerifyButton;
+
+  /// Bouton de renvoi du code SMS.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer le code'**
+  String get otpResend;
+
+  /// Libellé de décompte avant renvoi du code.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer dans {seconds} s'**
+  String otpResendIn(String seconds);
+
+  /// Message quand le numéro de téléphone est invalide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone invalide.'**
+  String get phoneInvalid;
+
+  /// Message quand le code n'a pas le bon nombre de chiffres.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code doit comporter 6 chiffres.'**
+  String get otpLengthInvalid;
+
+  /// Message quand le code est refusé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code est incorrect ou a expiré.'**
+  String get otpInvalid;
+
+  /// Message quand trop de codes ont été demandés.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de tentatives. Réessayez dans {seconds} s.'**
+  String otpRateLimited(String seconds);
+
+  /// Titre de l'écran de vérification d'adresse e-mail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez votre e-mail'**
+  String get emailVerificationTitle;
+
+  /// Introduction de la vérification d'adresse e-mail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nous avons envoyé un message à {email}. Confirmez votre adresse pour activer votre compte.'**
+  String emailVerificationBody(String email);
+
+  /// Bouton de renvoi de l'e-mail de vérification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer l\'e-mail'**
+  String get emailVerificationResend;
+
+  /// Bouton lancé après vérification de l'adresse.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai vérifié mon adresse'**
+  String get emailVerificationCheck;
+
+  /// Note affichée sur l'inscription quand la vérification est désactivée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune vérification d\'e-mail pour le moment : votre compte est créé immédiatement.'**
+  String get registerVerificationNote;
+
+  /// Action de marquer toutes les notifications comme lues.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout marquer comme lu'**
+  String get notifMarkAllRead;
+
+  /// Action de vider l'historique des notifications.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout effacer'**
+  String get notifClearAll;
+
+  /// Titre de la section des notifications du jour.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd\'hui'**
+  String get notifSectionToday;
+
+  /// Titre de la section des notifications d'hier.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hier'**
+  String get notifSectionYesterday;
+
+  /// Titre de la section des notifications plus anciennes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tôt'**
+  String get notifSectionEarlier;
+
+  /// Message affiché quand toutes les notifications sont lues.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est lu'**
+  String get notifAllRead;
+
+  /// Titre de la présentation sur l'appel au guichet.
+  ///
+  /// In fr, this message translates to:
+  /// **'On vous appelle au guichet.'**
+  String get onboardingTitleCall;
+
+  /// Texte de la présentation sur l'appel au guichet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre téléphone sonne en plein écran dès qu\'on appelle votre numéro, même si vous êtes dans une autre application.'**
+  String get onboardingBodyCall;
 }

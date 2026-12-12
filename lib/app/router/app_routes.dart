@@ -25,13 +25,42 @@ abstract final class AppRoutes {
   /// Connexion juste après une réinitialisation réussie.
   static const String loginAfterReset = '/connexion?reinitialise=1';
 
+  /// Connexion par code SMS (`?phone=` pour pré-remplir le numéro).
+  static const String phoneSignIn = '/connexion-sms';
+
+  /// Vérification de l'adresse e-mail après inscription (`?email=`).
+  static const String emailVerification = '/verifier-email';
+
+  static String emailVerificationPath(String? email) =>
+      email == null || email.isEmpty
+      ? emailVerification
+      : Uri(
+          path: emailVerification,
+          queryParameters: {'email': email},
+        ).toString();
+
+  /// Connexion par SMS (`?phone=` pour pré-remplir le numéro).
+  static String phoneSignInPath({String? phone}) =>
+      phone == null || phone.isEmpty
+      ? phoneSignIn
+      : Uri(
+          path: phoneSignIn,
+          queryParameters: {'phone': phone},
+        ).toString();
+
   /// Routes accessibles sans session.
+  ///
+  /// `emailVerification` n'en fait pas partie : elle n'est atteinte qu'après
+  /// une inscription, donc avec une session déjà ouverte. Y ajouter la route
+  /// renverrait l'utilisateur vers l'accueil dès qu'il est authentifié — ce
+  /// qui ferait passer l'écran de vérification à côté de lui.
   static const Set<String> publicAuthRoutes = {
     login,
     register,
     forgotPassword,
     resetPassword,
     resetPasswordWeb,
+    phoneSignIn,
   };
 
   static String forgotPasswordPath({String? email}) =>

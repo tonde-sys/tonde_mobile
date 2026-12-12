@@ -10,10 +10,10 @@
 /// diagnostic d'un push non reçu.
 ///
 /// Le numéro de build (`+N`) n'est pas montré.
-const String kAppVersion = String.fromEnvironment(
-  'TONDE_APP_VERSION',
-  defaultValue: '1.1.0',
-);
+  const String kAppVersion = String.fromEnvironment(
+    'TONDE_APP_VERSION',
+    defaultValue: '1.1.1',
+  );
 
 /// Environnements d'exécution de l'application.
 enum AppEnvironment {
@@ -42,6 +42,9 @@ class AppConfig {
     required this.supportWhatsApp,
     required this.supportPhone,
     required this.supportEmail,
+    required this.passwordResetEnabled,
+    required this.emailVerificationEnabled,
+    required this.phoneOtpEnabled,
   });
 
   factory AppConfig.fromEnvironment() {
@@ -63,6 +66,22 @@ class AppConfig {
       ),
       supportPhoneRaw: const String.fromEnvironment('TONDE_SUPPORT_PHONE'),
       supportEmailRaw: const String.fromEnvironment('TONDE_SUPPORT_EMAIL'),
+      // Fonctions du back-end : le back-end est sur Render, donc aujourd'hui
+      // il n'a ni e-mail vérifié ni OTP. Les écrans sont déjà construits ;
+      // ces repères permettent de les activer d'un coup quand le back-end
+      // aura quitté Render pour un VPS (email + OTP + code SMS).
+      passwordResetEnabled: const bool.fromEnvironment(
+        'TONDE_FEATURE_PASSWORD_RESET',
+        defaultValue: false,
+      ),
+      emailVerificationEnabled: const bool.fromEnvironment(
+        'TONDE_FEATURE_EMAIL_VERIFICATION',
+        defaultValue: false,
+      ),
+      phoneOtpEnabled: const bool.fromEnvironment(
+        'TONDE_FEATURE_PHONE_OTP',
+        defaultValue: false,
+      ),
     );
   }
 
@@ -74,6 +93,9 @@ class AppConfig {
     String supportWhatsAppRaw = '',
     String supportPhoneRaw = '',
     String supportEmailRaw = '',
+    bool passwordResetEnabled = false,
+    bool emailVerificationEnabled = false,
+    bool phoneOtpEnabled = false,
   }) {
     final environment = AppEnvironment.fromName(environmentName);
     Uri? apiBaseUrl;
@@ -104,6 +126,9 @@ class AppConfig {
       supportWhatsApp: _digitsOrEmpty(supportWhatsAppRaw),
       supportPhone: _digitsOrEmpty(supportPhoneRaw),
       supportEmail: supportEmailRaw.trim(),
+      passwordResetEnabled: passwordResetEnabled,
+      emailVerificationEnabled: emailVerificationEnabled,
+      phoneOtpEnabled: phoneOtpEnabled,
     );
   }
 
@@ -137,6 +162,16 @@ class AppConfig {
 
   /// Adresse e-mail du support, vide si non configurée.
   final String supportEmail;
+
+  /// Mot de passe oublié disponible. Désactivé tant que le back-end n'a
+  /// pas les routes d'envoi de lien de réinitialisation.
+  final bool passwordResetEnabled;
+
+  /// Vérification du compte par e-mail disponible.
+  final bool emailVerificationEnabled;
+
+  /// Enregistrement et connexion par code SMS (OTP) disponibles.
+  final bool phoneOtpEnabled;
 
   /// Vrai dès qu'au moins un canal de contact est configuré.
   bool get hasSupportContact =>

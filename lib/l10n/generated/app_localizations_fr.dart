@@ -1649,4 +1649,111 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get deleteAccountNeedsSupport =>
       'Ce compte n\'a pas de mot de passe. Contactez l\'assistance TONDE pour le supprimer.';
+
+  @override
+  String get featureComingSoon => 'Bientôt disponible';
+
+  @override
+  String get comingSoonPasswordReset =>
+      'Le mot de passe oublié sera disponible dans une prochaine version.';
+
+  @override
+  String get comingSoonEmailVerification =>
+      'La vérification de l\'adresse e-mail sera disponible dans une prochaine version.';
+
+  @override
+  String get comingSoonPhoneOtp =>
+      'La connexion par code SMS sera disponible dans une prochaine version.';
+
+  @override
+  String get phoneSignInTitle => 'Se connecter par SMS';
+
+  @override
+  String get phoneSignInSubtitle =>
+      'Indiquez votre numéro de téléphone : nous vous enverrons un code de 6 chiffres.';
+
+  @override
+  String get phoneLabel => 'Numéro de téléphone';
+
+  @override
+  String get otpLabel => 'Code de vérification';
+
+  @override
+  String get sendOtpButton => 'Envoyer le code';
+
+  @override
+  String get otpRequestedTitle => 'Code envoyé';
+
+  @override
+  String otpRequestedBody(String phone) {
+    return 'Un code de 6 chiffres vient d\'être envoyé à $phone. Saisissez-le pour vous connecter.';
+  }
+
+  @override
+  String get otpVerifyButton => 'Se connecter';
+
+  @override
+  String get otpResend => 'Renvoyer le code';
+
+  @override
+  String otpResendIn(String seconds) {
+    return 'Renvoyer dans $seconds s';
+  }
+
+  @override
+  String get phoneInvalid => 'Numéro de téléphone invalide.';
+
+  @override
+  String get otpLengthInvalid => 'Le code doit comporter 6 chiffres.';
+
+  @override
+  String get otpInvalid => 'Le code est incorrect ou a expiré.';
+
+  @override
+  String otpRateLimited(String seconds) {
+    return 'Trop de tentatives. Réessayez dans $seconds s.';
+  }
+
+  @override
+  String get emailVerificationTitle => 'Vérifiez votre e-mail';
+
+  @override
+  String emailVerificationBody(String email) {
+    return 'Nous avons envoyé un message à $email. Confirmez votre adresse pour activer votre compte.';
+  }
+
+  @override
+  String get emailVerificationResend => 'Renvoyer l\'e-mail';
+
+  @override
+  String get emailVerificationCheck => 'J\'ai vérifié mon adresse';
+
+  @override
+  String get registerVerificationNote =>
+      'Aucune vérification d\'e-mail pour le moment : votre compte est créé immédiatement.';
+
+  @override
+  String get notifMarkAllRead => 'Tout marquer comme lu';
+
+  @override
+  String get notifClearAll => 'Tout effacer';
+
+  @override
+  String get notifSectionToday => 'Aujourd\'hui';
+
+  @override
+  String get notifSectionYesterday => 'Hier';
+
+  @override
+  String get notifSectionEarlier => 'Plus tôt';
+
+  @override
+  String get notifAllRead => 'Tout est lu';
+
+  @override
+  String get onboardingTitleCall => 'On vous appelle au guichet.';
+
+  @override
+  String get onboardingBodyCall =>
+      'Votre téléphone sonne en plein écran dès qu\'on appelle votre numéro, même si vous êtes dans une autre application.';
 }

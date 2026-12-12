@@ -27,6 +27,34 @@ void main() {
       expect(config.isApiConfigured, isTrue);
     });
 
+    test('les fonctions du compte sont désactivées par défaut', () {
+      final config = AppConfig.parse(
+        environmentName: 'dev',
+        apiBaseUrlRaw: 'https://api.example.com',
+        enableHttpLogging: false,
+      );
+
+      // Le backend est sur Render : pas de mot de passe oublié, pas de
+      // vérification d'e-mail, pas de code SMS. Activables d'un coup.
+      expect(config.passwordResetEnabled, isFalse);
+      expect(config.emailVerificationEnabled, isFalse);
+      expect(config.phoneOtpEnabled, isFalse);
+    });
+
+    test('les fonctions du compte s\'activent séparément', () {
+      final config = AppConfig.parse(
+        environmentName: 'dev',
+        apiBaseUrlRaw: 'https://api.example.com',
+        enableHttpLogging: false,
+        passwordResetEnabled: true,
+        emailVerificationEnabled: true,
+      );
+
+      expect(config.passwordResetEnabled, isTrue);
+      expect(config.emailVerificationEnabled, isTrue);
+      expect(config.phoneOtpEnabled, isFalse);
+    });
+
     test("accepte l'absence d'URL (backend non configuré)", () {
       final config = AppConfig.parse(
         environmentName: 'dev',

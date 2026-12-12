@@ -3,13 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
+import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
+import 'package:tonde/features/auth/presentation/auth_features.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/auth/presentation/email_validation.dart';
 import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Page de connexion : adresse e-mail et mot de passe.
+///
+/// Les deux autres entrées (mot de passe oublié, connexion par SMS) sont
+/// présentes mais désactivées tant que le backend n'a pas les routes : l'UI
+/// dit « Bientôt disponible » au lieu d'effacer le lien, et il suffit d'activer
+/// un repère pour que le même écran devienne opérationnel.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key, this.passwordReset = false});
 
@@ -62,9 +69,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final authAsync = ref.watch(authControllerProvider);
+    final features = ref.watch(authFeaturesProvider);
 
     ref.listen(authControllerProvider, (previous, next) {
-      if (next.value != null) {
+      if (previous.value == null && next.value != null) {
         context.go(AppRoutes.home);
       }
     });
@@ -133,16 +141,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ? l10n.fieldRequired
                           : null,
                     ),
+                    const SizedBox(height: 12),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton(
-                        onPressed: () => context.push(
-                          AppRoutes.forgotPasswordPath(
-                            email: _emailController.text.trim(),
-                          ),
-                        ),
-                        child: Text(l10n.forgotPasswordLink),
-                      ),
+                      child: features.passwordReset
+                          ? TextButton(
+                              onPressed: () => context.push(
+                                AppRoutes.forgotPasswordPath(
+                                  email: _emailController.text.trim(),
+                                ),
+                              ),
+                              child: Text(l10n.forgotPasswordLink),
+                            )
+                          : AuthDisabledAction(
+                              label: l10n.forgotPasswordLink,
+                              soonLabel: l10n.featureComingSoon,
+                            ),
                     ),
                     if (authAsync.hasError) ...[
                       const SizedBox(height: 8),
@@ -161,6 +175,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             )
                           : Text(l10n.loginButton),
                     ),
+                    const SizedBox(height: 20),
+                    if (features.phoneOtp)
+                      TextButton(
+                        onPressed: () => context.push(
+                          AppRoutes.phoneSignInPath(
+                            phone: _emailController.text.trim(),
+                          ),
+                        ),
+                        child: Text(l10n.phoneSignInTitle),
+                      )
+                    else
+                      Align(
+                        alignment: AlignmentDirectional.center,
+                        child: AuthDisabledAction(
+                          label: l10n.phoneSignInTitle,
+                          soonLabel: l10n.featureComingSoon,
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     Wrap(
                       alignment: WrapAlignment.center,

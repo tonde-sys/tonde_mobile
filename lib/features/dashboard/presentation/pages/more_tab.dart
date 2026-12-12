@@ -7,6 +7,7 @@ import 'package:tonde/core/config/app_config.dart';
 import 'package:tonde/core/config/app_config_provider.dart';
 import 'package:tonde/core/errors/app_exception.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
+import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/profile_widgets.dart';
@@ -35,11 +36,13 @@ class MoreTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            l10n.tabMore,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          BrandHeader(
+            titleRegion: Text(
+              l10n.tabMore,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 16),
           // ---- Compte : le détail vit sur la page profil ----

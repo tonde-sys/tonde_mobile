@@ -10,8 +10,10 @@ import 'package:tonde/features/assistance/presentation/pages/feedback_form_page.
 import 'package:tonde/features/assistance/presentation/pages/my_feedback_page.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/auth/presentation/pages/email_verification_page.dart';
 import 'package:tonde/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:tonde/features/auth/presentation/pages/login_page.dart';
+import 'package:tonde/features/auth/presentation/pages/phone_sign_in_page.dart';
 import 'package:tonde/features/auth/presentation/pages/register_page.dart';
 import 'package:tonde/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/dashboard_shell.dart';
@@ -72,6 +74,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.phoneSignIn,
+        builder: (context, state) => PhoneSignInPage(
+          initialPhone: state.uri.queryParameters['phone'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.emailVerification,
+        builder: (context, state) => EmailVerificationPage(
+          email: state.uri.queryParameters['email'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRoutes.home,

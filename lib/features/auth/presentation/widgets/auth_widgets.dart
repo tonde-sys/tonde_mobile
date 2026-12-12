@@ -145,3 +145,118 @@ class AuthErrorBanner extends StatelessWidget {
     );
   }
 }
+
+/// Fonction pas encore activée : l'écran reste visible, mais inutilisable.
+///
+/// Le back-end est sur Render, donc certaines fonctions (mot de passe oublié,
+/// vérification d'e-mail, connexion par SMS) n'ont pas de route derrière.
+/// Elles sont déjà construites : dès que le back-end aura quitté Render pour
+/// un VPS, il suffit d'activer un repère pour les rendre opérationnelles.
+///
+/// L'interface ne disparaît pas — l'utilisateur voit que la fonction existe
+/// et qu'elle arrive, au lieu de chercher un bouton qui ne fait rien.
+class AuthComingSoon extends StatelessWidget {
+  const AuthComingSoon({
+    super.key,
+    required this.icon,
+    required this.message,
+  });
+
+  final IconData icon;
+
+  /// Libellé court : « Bientôt disponible ».
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(TondeRadius.lg),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton désactivé avec son libellé de fonction.
+///
+/// « Mot de passe oublié ? » et « Continuer par SMS » restent visibles quand
+/// la fonction est désactivée : on montre qu'elle existe, et on dit qu'elle
+/// arrive, au lieu d'effacer le lien.
+class AuthDisabledAction extends StatelessWidget {
+  const AuthDisabledAction({
+    super.key,
+    required this.label,
+    required this.soonLabel,
+  });
+
+  final String label;
+
+  /// « Bientôt disponible », affiché à côté du libellé.
+  final String soonLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(TondeRadius.pill),
+          ),
+          child: Text(
+            soonLabel,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

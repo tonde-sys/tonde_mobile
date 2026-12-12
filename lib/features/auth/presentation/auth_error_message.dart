@@ -19,6 +19,7 @@ String authErrorMessage(AppLocalizations l10n, Object? error) {
     AccountDisabledException() => l10n.accountDisabled,
     AccountLockedException() => l10n.accountLocked,
     EmailAlreadyTakenException() => l10n.emailTaken,
+    InvalidOtpException() => l10n.otpInvalid,
     NetworkException() || RequestTimeoutException() => l10n.networkError,
     // Validation côté serveur (mot de passe trop court, nom trop bref) : le
     // message porte la contrainte exacte, la traduire ici la perdrait.

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
+import 'package:tonde/features/auth/presentation/auth_features.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/auth/presentation/pages/email_verification_page.dart';
 import 'package:tonde/features/auth/presentation/email_validation.dart';
 import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -60,12 +62,48 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final authAsync = ref.watch(authControllerProvider);
+    final features = ref.watch(authFeaturesProvider);
+    final pendingEmail = ref.watch(pendingVerificationProvider);
 
     ref.listen(authControllerProvider, (previous, next) {
-      if (next.value != null) {
-        context.go(AppRoutes.home);
+      // Passage de « pas de session » à « session ouverte », et pas le simple
+      // rechargement d'une session déjà restaurée : l'inscription est le seul
+      // moment où l'utilisateur part de la connexion.
+      if (!mounted) {
+        return;
+      }
+      if (previous.value == null && next.value != null) {
+        // Quand la vérification est activée, la session ne s'ouvre pas avant
+        // la confirmation : c'est `completeVerification` qui la ouvre, et le
+        // routeur qui rammène à l'accueil. Rien à faire ici.
+        if (!features.emailVerification) {
+          context.go(AppRoutes.home);
+        }
       }
     });
+
+    // Vérification d'adresse activée : l'inscription a ouvert la session
+    // côté serveur, l'écran montre la confirmation avant de la laisser passer.
+    if (pendingEmail != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: EmailVerificationView(
+                  email: pendingEmail,
+                  onVerified: () => ref
+                      .read(authControllerProvider.notifier)
+                      .completeVerification(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -157,6 +195,21 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         return null;
                       },
                     ),
+                    // La vérification d'e-mail n'est pas encore activée : on le
+                    // dit, au lieu de laisser l'utilisateur s'attendre à un
+                    // e-mail qui ne partira pas.
+                    if (!features.emailVerification) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.center,
+                        child: Text(
+                          l10n.registerVerificationNote,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                     if (authAsync.hasError) ...[
                       const SizedBox(height: 16),
                       AuthErrorBanner(

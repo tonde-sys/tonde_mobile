@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/assistance/domain/feedback_entry.dart';
 import 'package:tonde/features/assistance/presentation/controllers/feedback_providers.dart';
@@ -72,10 +73,12 @@ class _AssistanceTabState extends ConsumerState<AssistanceTab>
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          Text(
-            l10n.helpCenterTitle,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+          BrandHeader(
+            titleRegion: Text(
+              l10n.helpCenterTitle,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 4),

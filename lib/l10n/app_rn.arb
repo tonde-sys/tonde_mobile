@@ -898,5 +898,149 @@
   "@deleteAccountBadPassword": {
     "description": "Ijambo ry'ibanga ryanzwe mu gusiba konti."
   },
-  "deleteAccountNeedsSupport": "Iyi konti ntigira ijambo ry'ibanga. Vugana n'abafasha ba TONDE kugira bayisibe."
+  "deleteAccountNeedsSupport": "Iyi konti ntigira ijambo ry'ibanga. Vugana n'abafasha ba TONDE kugira bayisibe.",
+  "featureComingSoon": "Kaze nzaza",
+  "@featureComingSoon": {
+    "description": "Libellé affiché quand une fonction n'est pas encore activée."
+  },
+  "comingSoonPasswordReset": "Ijambo ry'ibanga ryasibake rizaba ryanditswe mu gihe kizaza.",
+  "@comingSoonPasswordReset": {
+    "description": "Explication quand la réinitialisation du mot de passe est désactivée."
+  },
+  "comingSoonEmailVerification": "Kwemeza imero y'imeyi zizaba zikora mu gihe kizaza.",
+  "@comingSoonEmailVerification": {
+    "description": "Explication quand la vérification de l'adresse e-mail est désactivée."
+  },
+  "comingSoonPhoneOtp": "Kuja mu gihe useka code ya SMS bizaba bikora mu gihe kizaza.",
+  "@comingSoonPhoneOtp": {
+    "description": "Explication quand la connexion par code SMS est désactivée."
+  },
+  "phoneSignInTitle": "Kuja mu gihe useka SMS",
+  "@phoneSignInTitle": {
+    "description": "Titre de la connexion par code SMS."
+  },
+  "phoneSignInSubtitle": "Andika numero yawe ya telefone: tuzohereza code y'ibitari bitandatu.",
+  "@phoneSignInSubtitle": {
+    "description": "Introduction de la connexion par code SMS."
+  },
+  "phoneLabel": "Numero ya telefone",
+  "@phoneLabel": {
+    "description": "Libellé du champ de numéro de téléphone."
+  },
+  "otpLabel": "Code y'ukwemeza",
+  "@otpLabel": {
+    "description": "Libellé du champ du code de vérification."
+  },
+  "sendOtpButton": "Kohereza code",
+  "@sendOtpButton": {
+    "description": "Bouton d'envoi du code SMS."
+  },
+  "otpRequestedTitle": "Code yoherejwe",
+  "@otpRequestedTitle": {
+    "description": "Titre de confirmation d'un code envoyé."
+  },
+  "otpRequestedBody": "Code y'ibitari bitandatu yoherejwe kuri {phone}. Andika muyi wuzuze.",
+  "@otpRequestedBody": {
+    "description": "Confirmation d'un code envoyé, avec le numéro destinataire.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpVerifyButton": "Kuja",
+  "@otpVerifyButton": {
+    "description": "Bouton de connexion après saisie du code."
+  },
+  "otpResend": "Korohereza code",
+  "@otpResend": {
+    "description": "Bouton de renvoi du code SMS."
+  },
+  "otpResendIn": "Korohereza mu {seconds} s",
+  "@otpResendIn": {
+    "description": "Libellé de décompte avant renvoi du code.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "otpInvalid": "Code ntiyemewe canke yarangije iminsi.",
+  "@otpInvalid": {
+    "description": "Message quand le code est refusé."
+  },
+  "otpRateLimited": "Vyagenze kenshi. Janglede mu {seconds} s.",
+  "@otpRateLimited": {
+    "description": "Message quand trop de codes ont été demandés.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "emailVerificationTitle": "Kwemeza imeyi yawe",
+  "@emailVerificationTitle": {
+    "description": "Titre de l'écran de vérification d'adresse e-mail."
+  },
+  "emailVerificationBody": "Twahereje ubutumwa kuri {email}. Yemeza imero kugira konti yawe ikorakura.",
+  "@emailVerificationBody": {
+    "description": "Introduction de la vérification d'adresse e-mail.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailVerificationResend": "Korohereza imeyi",
+  "@emailVerificationResend": {
+    "description": "Bouton de renvoi de l'e-mail de vérification."
+  },
+  "emailVerificationCheck": "Nayemeje imero",
+  "@emailVerificationCheck": {
+    "description": "Bouton lancé après vérification de l'adresse."
+  },
+  "registerVerificationNote": "Nta kwemeza imeyi n'ubu: konti yawe yanditswe utaha.",
+  "@registerVerificationNote": {
+    "description": "Note affichée sur l'inscription quand la vérification est désactivée."
+  },
+  "notifMarkAllRead": "Kwerekana ko byose byasomwe",
+  "@notifMarkAllRead": {
+    "description": "Action de marquer toutes les notifications comme lues."
+  },
+  "notifClearAll": "Gutandukanya byose",
+  "@notifClearAll": {
+    "description": "Action de vider l'historique des notifications."
+  },
+  "notifSectionToday": "Kuri uno musi",
+  "@notifSectionToday": {
+    "description": "Titre de la section des notifications du jour."
+  },
+  "notifSectionYesterday": "Ejo",
+  "@notifSectionYesterday": {
+    "description": "Titre de la section des notifications d'hier."
+  },
+  "notifSectionEarlier": "Imbere",
+  "@notifSectionEarlier": {
+    "description": "Titre de la section des notifications plus anciennes."
+  },
+  "notifAllRead": "Byose byasomwe",
+  "@notifAllRead": {
+    "description": "Message affiché quand toutes les notifications sont lues."
+  },
+  "onboardingTitleCall": "Turahamaga kuri guichet.",
+  "@onboardingTitleCall": {
+    "description": "Titre de la présentation sur l'appel au guichet."
+  },
+  "onboardingBodyCall": "Telefone yawe ikarira wundi nk'uko barahamaga number yawe, nubwo uri mu yandikoranabuhanga.",
+  "@onboardingBodyCall": {
+    "description": "Texte de la présentation sur l'appel au guichet."
+  },
+  "phoneInvalid": "Numero ya telefone ntuhiye.",
+  "@phoneInvalid": {
+    "description": "Message quand le numéro de téléphone est invalide."
+  },
+  "otpLengthInvalid": "Code igiramo ibitari bitandatu.",
+  "@otpLengthInvalid": {
+    "description": "Message quand le code n'a pas le bon nombre de chiffres."
+  }
 }

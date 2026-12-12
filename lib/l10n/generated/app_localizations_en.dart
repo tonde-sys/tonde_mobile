@@ -1633,4 +1633,111 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountNeedsSupport =>
       'This account has no password. Contact TONDE support to delete it.';
+
+  @override
+  String get featureComingSoon => 'Coming soon';
+
+  @override
+  String get comingSoonPasswordReset =>
+      'Forgot password will be available in a future version.';
+
+  @override
+  String get comingSoonEmailVerification =>
+      'Email address verification will be available in a future version.';
+
+  @override
+  String get comingSoonPhoneOtp =>
+      'Sign in with an SMS code will be available in a future version.';
+
+  @override
+  String get phoneSignInTitle => 'Sign in with SMS';
+
+  @override
+  String get phoneSignInSubtitle =>
+      'Enter your phone number and we\'ll send you a 6-digit code.';
+
+  @override
+  String get phoneLabel => 'Phone number';
+
+  @override
+  String get otpLabel => 'Verification code';
+
+  @override
+  String get sendOtpButton => 'Send the code';
+
+  @override
+  String get otpRequestedTitle => 'Code sent';
+
+  @override
+  String otpRequestedBody(String phone) {
+    return 'A 6-digit code was just sent to $phone. Enter it to sign in.';
+  }
+
+  @override
+  String get otpVerifyButton => 'Sign in';
+
+  @override
+  String get otpResend => 'Resend the code';
+
+  @override
+  String otpResendIn(String seconds) {
+    return 'Resend in $seconds s';
+  }
+
+  @override
+  String get phoneInvalid => 'Invalid phone number.';
+
+  @override
+  String get otpLengthInvalid => 'The code must be 6 digits.';
+
+  @override
+  String get otpInvalid => 'The code is incorrect or has expired.';
+
+  @override
+  String otpRateLimited(String seconds) {
+    return 'Too many attempts. Try again in $seconds s.';
+  }
+
+  @override
+  String get emailVerificationTitle => 'Verify your email';
+
+  @override
+  String emailVerificationBody(String email) {
+    return 'We sent a message to $email. Confirm your address to activate your account.';
+  }
+
+  @override
+  String get emailVerificationResend => 'Resend the email';
+
+  @override
+  String get emailVerificationCheck => 'I\'ve verified my address';
+
+  @override
+  String get registerVerificationNote =>
+      'No email verification right now: your account is created immediately.';
+
+  @override
+  String get notifMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notifClearAll => 'Clear all';
+
+  @override
+  String get notifSectionToday => 'Today';
+
+  @override
+  String get notifSectionYesterday => 'Yesterday';
+
+  @override
+  String get notifSectionEarlier => 'Earlier';
+
+  @override
+  String get notifAllRead => 'All caught up';
+
+  @override
+  String get onboardingTitleCall => 'We call you at the counter.';
+
+  @override
+  String get onboardingBodyCall =>
+      'Your phone rings full screen the moment your number is called, even if you\'re in another app.';
 }

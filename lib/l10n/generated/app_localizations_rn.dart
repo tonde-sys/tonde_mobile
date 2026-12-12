@@ -1638,4 +1638,111 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get deleteAccountNeedsSupport =>
       'Iyi konti ntigira ijambo ry\'ibanga. Vugana n\'abafasha ba TONDE kugira bayisibe.';
+
+  @override
+  String get featureComingSoon => 'Kaze nzaza';
+
+  @override
+  String get comingSoonPasswordReset =>
+      'Ijambo ry\'ibanga ryasibake rizaba ryanditswe mu gihe kizaza.';
+
+  @override
+  String get comingSoonEmailVerification =>
+      'Kwemeza imero y\'imeyi zizaba zikora mu gihe kizaza.';
+
+  @override
+  String get comingSoonPhoneOtp =>
+      'Kuja mu gihe useka code ya SMS bizaba bikora mu gihe kizaza.';
+
+  @override
+  String get phoneSignInTitle => 'Kuja mu gihe useka SMS';
+
+  @override
+  String get phoneSignInSubtitle =>
+      'Andika numero yawe ya telefone: tuzohereza code y\'ibitari bitandatu.';
+
+  @override
+  String get phoneLabel => 'Numero ya telefone';
+
+  @override
+  String get otpLabel => 'Code y\'ukwemeza';
+
+  @override
+  String get sendOtpButton => 'Kohereza code';
+
+  @override
+  String get otpRequestedTitle => 'Code yoherejwe';
+
+  @override
+  String otpRequestedBody(String phone) {
+    return 'Code y\'ibitari bitandatu yoherejwe kuri $phone. Andika muyi wuzuze.';
+  }
+
+  @override
+  String get otpVerifyButton => 'Kuja';
+
+  @override
+  String get otpResend => 'Korohereza code';
+
+  @override
+  String otpResendIn(String seconds) {
+    return 'Korohereza mu $seconds s';
+  }
+
+  @override
+  String get phoneInvalid => 'Numero ya telefone ntuhiye.';
+
+  @override
+  String get otpLengthInvalid => 'Code igiramo ibitari bitandatu.';
+
+  @override
+  String get otpInvalid => 'Code ntiyemewe canke yarangije iminsi.';
+
+  @override
+  String otpRateLimited(String seconds) {
+    return 'Vyagenze kenshi. Janglede mu $seconds s.';
+  }
+
+  @override
+  String get emailVerificationTitle => 'Kwemeza imeyi yawe';
+
+  @override
+  String emailVerificationBody(String email) {
+    return 'Twahereje ubutumwa kuri $email. Yemeza imero kugira konti yawe ikorakura.';
+  }
+
+  @override
+  String get emailVerificationResend => 'Korohereza imeyi';
+
+  @override
+  String get emailVerificationCheck => 'Nayemeje imero';
+
+  @override
+  String get registerVerificationNote =>
+      'Nta kwemeza imeyi n\'ubu: konti yawe yanditswe utaha.';
+
+  @override
+  String get notifMarkAllRead => 'Kwerekana ko byose byasomwe';
+
+  @override
+  String get notifClearAll => 'Gutandukanya byose';
+
+  @override
+  String get notifSectionToday => 'Kuri uno musi';
+
+  @override
+  String get notifSectionYesterday => 'Ejo';
+
+  @override
+  String get notifSectionEarlier => 'Imbere';
+
+  @override
+  String get notifAllRead => 'Byose byasomwe';
+
+  @override
+  String get onboardingTitleCall => 'Turahamaga kuri guichet.';
+
+  @override
+  String get onboardingBodyCall =>
+      'Telefone yawe ikarira wundi nk\'uko barahamaga number yawe, nubwo uri mu yandikoranabuhanga.';
 }
