@@ -219,6 +219,7 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final unread = !notification.read;
@@ -246,6 +247,15 @@ class _NotificationTile extends StatelessWidget {
         color: unread ? colorScheme.primaryContainer.withValues(alpha: 0.35) : null,
         child: ListTile(
           onTap: unread ? onMarkRead : null,
+          // Suppression directe : l'historique est un confort, l'usager doit
+          // pouvoir faire le ménage sans passer par un menu. Le balayage
+          // (Dismissible) est un moyen supplémentaire.
+          trailing: IconButton(
+            tooltip: l10n.notifDelete,
+            icon: const Icon(Icons.delete_outline),
+            color: colorScheme.onSurfaceVariant,
+            onPressed: onRemove,
+          ),
           leading: CircleAvatar(
             backgroundColor: notification.urgent
                 ? colorScheme.errorContainer

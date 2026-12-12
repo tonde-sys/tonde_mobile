@@ -49,6 +49,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // L'app démarre sur la connexion : on passe à l'inscription.
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+
     await tester.enterText(find.byType(TextFormField).at(0), 'Jospin');
     await tester.enterText(
       find.byType(TextFormField).at(1),
@@ -75,6 +79,10 @@ void main() {
         child: const TondeApp(),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // L'app démarre sur la connexion : on passe à l'inscription.
+    await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
 
     // Formulaire d'inscription.
@@ -110,6 +118,10 @@ void main() {
         child: const TondeApp(),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // L'app démarre sur la connexion : on passe à l'inscription.
+    await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Jospin');

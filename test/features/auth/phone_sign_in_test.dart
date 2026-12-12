@@ -8,6 +8,7 @@ import 'package:tonde/core/config/app_config_provider.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/data/mock_auth_service.dart';
 import 'package:tonde/features/auth/domain/auth_service.dart';
+import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 
@@ -58,7 +59,10 @@ void main() {
 
     // L'entrée est là, avec « Bientôt disponible » en explication.
     expect(find.text('Sign in with SMS'), findsOneWidget);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(
+      find.widgetWithText(AuthDisabledAction, 'Sign in with SMS'),
+      findsOneWidget,
+    );
 
     // Taper ne passe pas à l'écran de saisie du numéro.
     await _tap(tester, find.text('Sign in with SMS'));
@@ -77,7 +81,10 @@ void main() {
     // Le code est envoyé, la saisie du code s'affiche.
     expect(auth.otpRequests, ['799 123 456']);
     expect(find.text('Code sent'), findsOneWidget);
-    expect(find.textContaining('799 123 456'), findsOneWidget);
+    expect(
+      find.textContaining('A 6-digit code was just sent to 799 123 456'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byKey(const ValueKey('otp')), '123456');
     await _tap(tester, find.widgetWithText(FilledButton, 'Sign in'));

@@ -84,6 +84,10 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
+    # Les illustrations de l'onboarding vivent dans un sous-répertoire : le
+    # tool Flutter ne développe pas les sous-répertoires d'une entrée
+    # récursive, on les déclare donc explicitement.
+    - assets/images/onboarding/
     # Son d'appel du ticket (L3). Un seul fichier, remplaçable sans toucher au
     # code : le chemin est fixe.
     - assets/sounds/
