@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/features/auth/presentation/auth_features.dart';
+import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -20,6 +21,14 @@ class EmailVerificationPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+
+    void _confirm() {
+      // La session est ouverte côté serveur depuis l'inscription ; la
+      // confirmer adopte cette session, et le routeur observe la bascule
+      // « non connecté → connecté » pour ramener à l'accueil.
+      ref.read(authControllerProvider.notifier).completeVerification();
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.emailVerificationTitle)),
       body: SafeArea(
@@ -29,10 +38,7 @@ class EmailVerificationPage extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: EmailVerificationView(
-                email: email,
-                onVerified: () => context.go(AppRoutes.home),
-              ),
+              child: EmailVerificationView(email: email, onVerified: _confirm),
             ),
           ),
         ),

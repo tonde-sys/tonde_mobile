@@ -38,6 +38,9 @@ class FakeAuthService implements AuthService {
   /// Numéro de téléphone le plus récemment vérifié.
   String? lastVerifiedPhone;
 
+  /// Adresses pour lesquelles une inscription a été demandée.
+  final List<String> registered = [];
+
   User? _current;
 
   @override
@@ -59,6 +62,7 @@ class FakeAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    registered.add(email);
     final user = User(id: 'u-${email.hashCode}', name: name, email: email);
     _current = user;
     return user;
