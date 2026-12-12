@@ -7,6 +7,7 @@ import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/auth_service.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
+import 'package:tonde/features/auth/presentation/auth_features.dart';
 import 'package:tonde/features/auth/presentation/password_reset_input.dart';
 import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -95,8 +96,51 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final features = ref.watch(authFeaturesProvider);
     final error = _error;
     final tokenRejected = error is InvalidResetTokenException;
+
+    // Sans la route backend, aucun jeton ne peut être validé : l'écran dit
+    // que la fonction arrive plutôt que de laisser un formulaire inutile.
+    if (!features.passwordReset) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.resetPasswordTitle)),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  children: [
+                    const AuthBrandHeader(),
+                    const SizedBox(height: 20),
+                    AuthComingSoon(
+                      icon: Icons.lock_reset_rounded,
+                      message: l10n.featureComingSoon,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.comingSoonPasswordReset,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    TextButton(
+                      onPressed: () => context.go(AppRoutes.login),
+                      child: Text(l10n.backToLogin),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.resetPasswordTitle)),

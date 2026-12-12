@@ -177,6 +177,55 @@ final class MockAuthService implements AuthService {
     _resetRequestedFor = null;
   }
 
+  /// Code de démonstration « reçu par SMS ».
+  ///
+  /// Comme le serveur en développement renvoie toujours `123456`, la démo
+  /// accepte ce code pour montrer le parcours complet sans passer par un
+  /// vrai SMS.
+  static const String demoOtp = '123456';
+
+  /// Numéro pour lequel un code de démonstration a été « envoyé ».
+  String? _otpRequestedFor;
+
+  @override
+  Future<void> requestPhoneOtp({
+    required String phone,
+    String? deviceId,
+  }) async {
+    await _wait();
+    _otpRequestedFor = phone.trim();
+  }
+
+  @override
+  Future<User> verifyPhoneOtp({
+    required String phone,
+    required String otp,
+    String? deviceId,
+  }) async {
+    await _wait();
+    if (_otpRequestedFor == null || otp.trim() != demoOtp) {
+      throw const InvalidOtpException();
+    }
+    // Pas de mot de passe : un compte par téléphone se connecte par code.
+    final digits = phone.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    final user = User(
+      id: 'demo-phone-${_profiles.length + 1}',
+      name: digits.isEmpty ? 'Client SMS' : 'Client $digits',
+      email: null,
+      phone: phone.trim(),
+      role: 'Client',
+      createdAt: DateTime.now().toIso8601String().split('T').first,
+    );
+    // Conserve le profil pour la suite de la session : le compte existe bien,
+    // il n'a juste pas d'adresse e-mail.
+    _phoneProfiles[phone.trim()] = user;
+    await _setCurrent(user);
+    return user;
+  }
+
+  /// Comptes par téléphone : numéro (normalisé) → profil.
+  final Map<String, User> _phoneProfiles = <String, User>{};
+
   @override
   Future<void> deleteAccount({
     required String confirmation,

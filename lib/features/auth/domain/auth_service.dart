@@ -68,6 +68,28 @@ abstract interface class AuthService {
     required String newPassword,
   });
 
+  /// Demande un code de vérification par SMS pour [phone].
+  ///
+  /// Le serveur envoie un code à 6 chiffres ; le compte est créé ou connecté
+  /// au moment de la vérification (`POST /auth/register/phone` +
+  /// `POST /auth/verify-otp`). La réponse est neutre, comme pour le mot de
+  /// passe oublié : on ne dit jamais si le numéro est déjà inscrit.
+  Future<void> requestPhoneOtp({
+    required String phone,
+    String? deviceId,
+  });
+
+  /// Vérifie le code SMS et connecte l'utilisateur.
+  ///
+  /// Lève [InvalidOtpException] si le code est mauvais ou expiré,
+  /// [PhoneRateLimitedException] si trop de codes ont été demandés ou que le
+  /// numéro est temporairement bloqué.
+  Future<User> verifyPhoneOtp({
+    required String phone,
+    required String otp,
+    String? deviceId,
+  });
+
   /// Anonymise définitivement le compte courant côté serveur.
   ///
   /// Le backend exige la confirmation exacte « SUPPRIMER » et, selon le type
@@ -125,4 +147,21 @@ final class PasswordNotSetException implements Exception {
 /// Levée quand une action requiert une session active.
 final class NotAuthenticatedException implements Exception {
   const NotAuthenticatedException();
+}
+
+/// Levée quand un code SMS est refusé : mauvais code, code expiré, ou
+/// nombre de tentatives dépassé côté serveur.
+final class InvalidOtpException implements Exception {
+  const InvalidOtpException();
+}
+
+/// Levée quand trop de codes SMS ont été demandés pour un numéro, ou que le
+/// numéro est temporairement bloqué par le serveur.
+///
+/// [retryAfterSeconds] permet à l'écran de lancer un décompte au lieu de
+/// laisser l'utilisateur réessayer immédiatement dans le vide.
+final class PhoneRateLimitedException implements Exception {
+  const PhoneRateLimitedException({this.retryAfterSeconds});
+
+  final int? retryAfterSeconds;
 }

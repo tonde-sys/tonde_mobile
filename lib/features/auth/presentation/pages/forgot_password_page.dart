@@ -5,6 +5,7 @@ import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
+import 'package:tonde/features/auth/presentation/auth_features.dart';
 import 'package:tonde/features/auth/presentation/email_validation.dart';
 import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -74,6 +75,50 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final features = ref.watch(authFeaturesProvider);
+
+    // Le backend n'a pas encore la route : l'écran est construit, mais il
+    // dit que la fonction arrive au lieu de laisser un formulaire inutile.
+    if (!features.passwordReset) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.forgotPasswordTitle)),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  children: [
+                    const AuthBrandHeader(),
+                    const SizedBox(height: 20),
+                    AuthComingSoon(
+                      icon: Icons.lock_reset_rounded,
+                      message: l10n.featureComingSoon,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.comingSoonPasswordReset,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    TextButton(
+                      onPressed: () => context.go(AppRoutes.login),
+                      child: Text(l10n.backToLogin),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final sentTo = _sentTo;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.forgotPasswordTitle)),

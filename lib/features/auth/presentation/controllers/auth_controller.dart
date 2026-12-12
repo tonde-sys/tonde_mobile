@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
+import 'package:tonde/features/auth/presentation/auth_features.dart';
 import 'package:tonde/features/notifications/data/push_registrar.dart';
 
 /// Utilisateur connecté (null si personne n'est connecté).
@@ -13,6 +14,15 @@ class AuthNotifier extends AsyncNotifier<User?> {
   Future<User?> build() {
     return ref.watch(authServiceProvider).currentUser();
   }
+
+  /// Utilisateur en attente de vérification d'adresse e-mail.
+  ///
+  /// Quand la vérification est activée, l'inscription ouvre la session côté
+  /// serveur mais l'application ne la considère comme établie qu'après
+  /// confirmation de l'adresse : sans cela le routeur renverrait l'utilisateur
+  /// à l'accueil dès l'inscription, et l'écran de vérification serait
+  /// contourné.
+  User? _pendingVerificationUser;
 
   Future<void> login({
     required String email,
@@ -38,10 +48,63 @@ class AuthNotifier extends AsyncNotifier<User?> {
       return;
     }
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref
           .read(authServiceProvider)
           .register(name: name, email: email, password: password),
+    );
+    if (result.hasError) {
+      state = AsyncError(
+        result.error!,
+        result.stackTrace ?? StackTrace.current,
+      );
+      return;
+    }
+    final user = result.value!;
+    if (ref.read(authFeaturesProvider).emailVerification) {
+      // Vérification requise : la session reste fermée dans l'application
+      // jusqu'à la confirmation. Le serveur a déjà ouvert la session ; elle
+      // est conservée en attente.
+      _pendingVerificationUser = user;
+      state = const AsyncData(null);
+    } else {
+      state = AsyncData(user);
+    }
+  }
+
+  /// Conserve la session ouverte après la vérification de l'adresse.
+  ///
+  /// Le routeur observe la bascule « non authentifié → authentifié » et rammène
+  /// l'utilisateur à l'accueil.
+  Future<void> completeVerification() async {
+    final user = _pendingVerificationUser;
+    if (user == null) {
+      return;
+    }
+    _pendingVerificationUser = null;
+    state = AsyncData(user);
+  }
+
+  /// Adresse en attente de vérification, ou null.
+  String? get pendingVerificationEmail => _pendingVerificationUser?.email;
+
+  /// Connecte l'utilisateur avec un code SMS (`POST /auth/verify-otp`).
+  ///
+  /// L'état du contrôleur suit la même voie qu'une connexion par e-mail : les
+  /// écrans qui observent la session voient la session s'ouvrir, sans
+  /// distinction sur le mode d'authentification.
+  Future<void> phoneSignIn({
+    required String phone,
+    required String otp,
+  }) async {
+    if (state.isLoading) {
+      return;
+    }
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(
+      () => ref
+          .read(authServiceProvider)
+          .verifyPhoneOtp(phone: phone, otp: otp),
     );
   }
 
@@ -107,3 +170,13 @@ class AuthNotifier extends AsyncNotifier<User?> {
     state = const AsyncData(null);
   }
 }
+
+/// Adresse en attente de vérification d'e-mail.
+///
+/// Suivie séparément de la session : pendant la vérification, la session est
+/// techniquement ouverte côté serveur mais l'application ne l'a pas encore
+/// adoptée, donc l'état de session reste « personne ».
+final pendingVerificationProvider = Provider<String?>((ref) {
+  ref.watch(authControllerProvider);
+  return ref.read(authControllerProvider.notifier).pendingVerificationEmail;
+});

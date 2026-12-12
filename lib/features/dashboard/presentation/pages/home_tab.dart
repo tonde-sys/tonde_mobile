@@ -7,6 +7,7 @@ import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
+import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/animated_sphere.dart';
@@ -168,40 +169,39 @@ class _Header extends ConsumerWidget {
     final name = ref.watch(authControllerProvider).value?.name.trim() ?? '';
     final firstName = name.isEmpty ? '' : name.split(RegExp(r'\s+')).first;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.appTitle,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                firstName.isEmpty ? l10n.tagline : l10n.homeGreeting(firstName),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineSmall,
-              ),
-            ],
+    return BrandHeader(
+      titleRegion: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.appTitle,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+            ),
           ),
-        ),
-        // Raccourci vers les notifications, sans compteur : la pastille vit
-        // sur l'onglet Notifications, un seul endroit suffit.
-        IconButton(
-          tooltip: l10n.tabNotifications,
-          onPressed: onNotifications,
-          icon: const Icon(Icons.notifications_none_rounded),
-        ),
-        const SizedBox(width: 4),
-        const _Avatar(),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            firstName.isEmpty ? l10n.tagline : l10n.homeGreeting(firstName),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.headlineSmall,
+          ),
+        ],
+      ),
+      trailing: Row(
+        children: [
+          // Raccourci vers les notifications, sans compteur : la pastille
+          // vit sur l'onglet Notifications, un seul endroit suffit.
+          IconButton(
+            tooltip: l10n.tabNotifications,
+            onPressed: onNotifications,
+            icon: const Icon(Icons.notifications_none_rounded),
+          ),
+          const _Avatar(),
+        ],
+      ),
     );
   }
 }

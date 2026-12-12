@@ -14,8 +14,8 @@ import '../helpers/fakes.dart';
 
 /// Avance le temps par petites touches.
 ///
-/// `pumpAndSettle` est inutilisable ici : l'animation de file d'attente et la
-/// ligne de scan tournent en boucle, donc l'arbre ne se stabilise jamais.
+/// Il faut laisser la transition de page de la `PageView` se terminer avant de
+/// vérifier le contenu du slide suivant.
 Future<void> _advance(WidgetTester tester, [Duration step = const Duration(milliseconds: 60)]) async {
   for (var i = 0; i < 14; i++) {
     await tester.pump(step);
@@ -83,6 +83,10 @@ void main() {
     await _advance(tester);
     expect(find.text('Arrive right on time.'), findsOneWidget);
     expect(find.text('Back'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await _advance(tester);
+    expect(find.text('We call you at the counter.'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await _advance(tester);

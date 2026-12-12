@@ -22,9 +22,24 @@ class FakeAuthService implements AuthService {
   /// Erreur simulée lors de la suppression de compte.
   final Object? deleteError;
 
+  /// Quand vrai, [verifyPhoneOtp] refuse toujours le code.
+  bool rejectOtp = false;
+
+  /// Délai imposé simulé par [verifyPhoneOtp], pour tester l'attente.
+  int? otpRetryAfterSeconds;
+
   int deleteCalls = 0;
   String? lastDeleteConfirmation;
   String? lastDeleteSecret;
+
+  /// Numéros pour lesquels un code SMS a été demandé.
+  final List<String> otpRequests = [];
+
+  /// Numéro de téléphone le plus récemment vérifié.
+  String? lastVerifiedPhone;
+
+  /// Adresses pour lesquelles une inscription a été demandée.
+  final List<String> registered = [];
 
   User? _current;
 
@@ -47,6 +62,7 @@ class FakeAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    registered.add(email);
     final user = User(id: 'u-${email.hashCode}', name: name, email: email);
     _current = user;
     return user;
@@ -119,6 +135,35 @@ class FakeAuthService implements AuthService {
       throw deleteError!;
     }
     _current = null;
+  }
+
+  @override
+  Future<void> requestPhoneOtp({
+    required String phone,
+    String? deviceId,
+  }) async {
+    otpRequests.add(phone.trim());
+  }
+
+  @override
+  Future<User> verifyPhoneOtp({
+    required String phone,
+    required String otp,
+    String? deviceId,
+  }) async {
+    if (rejectOtp) {
+      throw const InvalidOtpException();
+    }
+    if (otpRetryAfterSeconds != null) {
+      throw PhoneRateLimitedException(
+        retryAfterSeconds: otpRetryAfterSeconds,
+      );
+    }
+    lastVerifiedPhone = phone.trim();
+    final user =
+        User(id: 'u-phone-${phone.hashCode}', name: phone.trim(), phone: phone.trim());
+    _current = user;
+    return user;
   }
 }
 

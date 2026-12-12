@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonde/app/app.dart';
+import 'package:tonde/core/config/app_config.dart';
+import 'package:tonde/core/config/app_config_provider.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/data/mock_auth_service.dart';
 import 'package:tonde/features/auth/domain/auth_service.dart';
 import 'package:tonde/features/auth/presentation/password_reset_input.dart';
+import 'package:tonde/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 
@@ -14,7 +17,17 @@ import '../../helpers/fakes.dart';
 
 const _token = 'Abcdefghijklmnopqrstuvwxyz0123456789_-ABCDE';
 
-List<Override> _overrides(FakeAuthService auth) => [
+/// Configuration avec le mot de passe oublié activé : le parcours est
+/// construit, et le repère le rend opérationnel.
+AppConfig _config(bool passwordReset) => AppConfig.parse(
+  environmentName: 'dev',
+  apiBaseUrlRaw: 'https://api.example.test',
+  enableHttpLogging: false,
+  passwordResetEnabled: passwordReset,
+);
+
+List<Override> _overrides(FakeAuthService auth, {bool passwordReset = true}) => [
+  appConfigProvider.overrideWithValue(_config(passwordReset)),
   organizationRepositoryProvider.overrideWithValue(
     MockOrganizationRepository(latency: Duration.zero),
   ),
@@ -108,6 +121,31 @@ void main() {
     // Retour à la connexion, avec la confirmation en tête.
     expect(find.textContaining('Password changed.'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+  });
+
+  testWidgets('désactivé : l\'entrée reste visible et dit qu\'elle arrive', (
+    tester,
+  ) async {
+    final auth = FakeAuthService();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(auth, passwordReset: false),
+        child: const TondeApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Le lien est présent, avec son libellé « Bientôt disponible ».
+    expect(find.text('Forgot password?'), findsOneWidget);
+    expect(
+      find.widgetWithText(AuthDisabledAction, 'Forgot password?'),
+      findsOneWidget,
+    );
+
+    // Taper ne passe pas à l'écran de demande : la fonction est désactivée.
+    await _tap(tester, find.text('Forgot password?'));
+    expect(find.widgetWithText(FilledButton, 'Send the link'), findsNothing);
+    expect(find.text('Check your email'), findsNothing);
   });
 
   testWidgets('un lien expiré propose d\'en demander un nouveau', (
