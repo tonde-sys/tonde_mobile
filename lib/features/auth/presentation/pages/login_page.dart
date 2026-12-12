@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
-import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/presentation/auth_error_message.dart';
 import 'package:tonde/features/auth/presentation/auth_features.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';

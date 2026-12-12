@@ -22,7 +22,7 @@ class EmailVerificationPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
 
-    void _confirm() {
+    void confirm() {
       // La session est ouverte côté serveur depuis l'inscription ; la
       // confirmer adopte cette session, et le routeur observe la bascule
       // « non connecté → connecté » pour ramener à l'accueil.
@@ -38,7 +38,7 @@ class EmailVerificationPage extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: EmailVerificationView(email: email, onVerified: _confirm),
+              child: EmailVerificationView(email: email, onVerified: confirm),
             ),
           ),
         ),

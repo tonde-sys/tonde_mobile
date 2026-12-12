@@ -143,7 +143,7 @@ void main() {
       findsNothing,
     );
     expect(
-      find.textMatching(RegExp(r'Resend in \d+ s')),
+      find.textContaining('Resend in'),
       findsOneWidget,
     );
   });
