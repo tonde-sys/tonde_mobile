@@ -330,7 +330,7 @@ class _EstimatedWaitBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: minutes == null
-            ? scheme.surfaceVariant.withValues(alpha: 0.12)
+            ? scheme.surfaceContainerHighest.withValues(alpha: 0.12)
             : scheme.primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),

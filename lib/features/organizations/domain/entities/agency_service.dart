@@ -8,7 +8,7 @@
     required this.name,
     required this.waitingCount,
     this.description = '',
-    this.estimatedWaitMinutes = null,
+    this.estimatedWaitMinutes,
   });
 
   final String id;
