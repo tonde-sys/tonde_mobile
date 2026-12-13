@@ -132,6 +132,10 @@ AgencyService? _serviceFrom(Object? document) {
     name: name,
     description: _asString(document['description']),
     waitingCount: _asInt(document['waiting_count']),
+    // Le backend calcule l'attente estimée du prochain ticket (AWTE) et la
+    // expose sur cette même route : le client voit l'estimation avant même
+    // de s'engager dans la file. `null` = capacité inconnue, pas d'erreur.
+    estimatedWaitMinutes: _nullableInt(document['estimated_wait_minutes']),
   );
 }
 
@@ -145,4 +149,16 @@ int _asInt(Object? value) {
     return value.round();
   }
   return 0;
+}
+
+/// Entier optionnel : `null` quand le champ est absent ou non numérique,
+/// pour les valeurs qui ont un état « inconnue » (l'ETA, par exemple).
+int? _nullableInt(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.round();
+  }
+  return null;
 }

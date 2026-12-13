@@ -137,6 +137,32 @@ void main() {
     );
   });
 
+  testWidgets('le temps d’attente estimé est visible avant la prise', (
+    tester,
+  ) async {
+    await _openHorizonDetail(tester);
+
+    await tester.tap(find.text('Agence Bujumbura Centre'));
+    await tester.pumpAndSettle();
+
+    final services = await _horizonServices(tester, 'hor-1');
+    final first = services.first;
+    final expectedEta = '≈ ${first.estimatedWaitMinutes} min';
+
+    // Sur la page de choix du service : chaque service porte son estimation,
+    // le client la voit avant même de s'engager.
+    expect(find.text(expectedEta), findsOneWidget);
+
+    // Sur l'écran de confirmation, l'estimation est affichée en avant, avant
+    // le bouton « Prendre un ticket ».
+    await tester.tap(find.text('Ouverture de compte'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Estimated wait'), findsOneWidget);
+    expect(find.text(expectedEta), findsOneWidget);
+    expect(find.text('Take a ticket'), findsOneWidget);
+  });
+
   testWidgets('prendre un ticket affiche numéro, service et position', (
     tester,
   ) async {

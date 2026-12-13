@@ -293,6 +293,56 @@ class _TakeTicketView extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 12),
+                // Le temps d'attente estimé est l'information qui précède la
+                // décision : on l'affiche en avant, avant même que le client
+                // appuie sur « Prendre un ticket ».
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        service.estimatedWaitMinutes == null
+                            ? Icons.hourglass_top_outlined
+                            : Icons.timer_outlined,
+                        size: 20,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.serviceEstimatedWaitLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                letterSpacing: 0.6,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              service.estimatedWaitMinutes == null
+                                  ? l10n.serviceEstimatedWaitUnavailable
+                                  : l10n.serviceEstimatedWait(
+                                      service.estimatedWaitMinutes!,
+                                    ),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Icon(
