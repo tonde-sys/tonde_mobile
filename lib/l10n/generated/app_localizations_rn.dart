@@ -604,6 +604,17 @@ class AppLocalizationsRn extends AppLocalizations {
   String get detailsService => 'Serivisi';
 
   @override
+  String serviceEstimatedWait(int minutes) {
+    return '≈ $minutes min';
+  }
+
+  @override
+  String get serviceEstimatedWaitLabel => 'Igihe cy\'abaye';
+
+  @override
+  String get serviceEstimatedWaitUnavailable => 'Konti igabanya…';
+
+  @override
   String get ticketCancelQuestion => 'Urashaka guhagarika itike?';
 
   @override

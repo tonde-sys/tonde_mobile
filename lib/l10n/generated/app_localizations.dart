@@ -1180,6 +1180,24 @@ abstract class AppLocalizations {
   /// **'Service'**
   String get detailsService;
 
+  /// Temps d'attente estimé pour ce service, en minutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'≈ {minutes} min'**
+  String serviceEstimatedWait(int minutes);
+
+  /// Libellé de l'attente estimée affichée avant la prise de ticket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attente estimée'**
+  String get serviceEstimatedWaitLabel;
+
+  /// Affiché quand le temps d'attente estimé n'est pas connu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimation…'**
+  String get serviceEstimatedWaitUnavailable;
+
   /// Confirmation d'annulation depuis l'accueil.
   ///
   /// In fr, this message translates to:

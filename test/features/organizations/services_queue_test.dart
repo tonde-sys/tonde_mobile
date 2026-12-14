@@ -31,6 +31,31 @@ void main() {
     expect(checked, greaterThan(20));
   });
 
+  test('chaque service expose un temps d’attente estimé avant le ticket',
+      () async {
+    final repository = MockOrganizationRepository(latency: Duration.zero);
+    final services = await repository.fetchServices(
+      organizationId: 'org-horizon',
+      agencyId: 'hor-1',
+    );
+
+    expect(services, isNotEmpty);
+    for (final service in services) {
+      // L'estimation est l'information principale que le client voit avant de
+      // s'engager : elle doit toujours être fournie par le référentiel de démo.
+      expect(
+        service.estimatedWaitMinutes,
+        isNotNull,
+        reason: 'estimation manquante pour ${service.name}',
+      );
+      expect(
+        service.estimatedWaitMinutes,
+        greaterThan(0),
+        reason: 'estimation non positive pour ${service.name}',
+      );
+    }
+  });
+
   test('la file d’un service est stable d’un appel à l’autre', () async {
     final repository = MockOrganizationRepository(latency: Duration.zero);
     final first = await repository.fetchServices(
@@ -45,6 +70,12 @@ void main() {
     expect(
       first.map((service) => service.waitingCount).toList(),
       second.map((service) => service.waitingCount).toList(),
+    );
+    // L'estimation suit la même stabilité que le compte de file : deux
+    // lectures consécutives ne doivent pas diverger.
+    expect(
+      first.map((service) => service.estimatedWaitMinutes).toList(),
+      second.map((service) => service.estimatedWaitMinutes).toList(),
     );
   });
 }

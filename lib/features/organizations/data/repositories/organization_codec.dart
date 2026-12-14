@@ -85,6 +85,7 @@ Map<String, Object?> agencyServiceToJson(AgencyService service) {
     'name': service.name,
     'description': service.description,
     'waitingCount': service.waitingCount,
+    'estimatedWaitMinutes': service.estimatedWaitMinutes,
   };
 }
 
@@ -98,6 +99,7 @@ AgencyService? agencyServiceFromJson(Object? document) {
     return null;
   }
   final waitingCount = document['waitingCount'];
+  final eta = document['estimatedWaitMinutes'];
   return AgencyService(
     id: id,
     name: name,
@@ -105,6 +107,7 @@ AgencyService? agencyServiceFromJson(Object? document) {
         ? document['description'] as String
         : '',
     waitingCount: waitingCount is int ? waitingCount : 0,
+    estimatedWaitMinutes: eta is int ? eta : null,
   );
 }
 

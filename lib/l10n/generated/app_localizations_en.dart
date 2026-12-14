@@ -603,6 +603,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsService => 'Service';
 
   @override
+  String serviceEstimatedWait(int minutes) {
+    return '≈ $minutes min';
+  }
+
+  @override
+  String get serviceEstimatedWaitLabel => 'Estimated wait';
+
+  @override
+  String get serviceEstimatedWaitUnavailable => 'Estimating…';
+
+  @override
   String get ticketCancelQuestion => 'Do you want to cancel the ticket?';
 
   @override

@@ -772,6 +772,23 @@
   "@detailsService": {
     "description": "Service demandé, affiché sur la feuille du ticket."
   },
+  "serviceEstimatedWait": "≈ {minutes} min",
+  "@serviceEstimatedWait": {
+    "description": "Temps d'attente estimé pour ce service, en minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceEstimatedWaitLabel": "Attente estimée",
+  "@serviceEstimatedWaitLabel": {
+    "description": "Libellé de l'attente estimée affichée avant la prise de ticket."
+  },
+  "serviceEstimatedWaitUnavailable": "Estimation…",
+  "@serviceEstimatedWaitUnavailable": {
+    "description": "Affiché quand le temps d'attente estimé n'est pas connu."
+  },
   "ticketCancelQuestion": "Voulez-vous annuler le ticket ?",
   "@ticketCancelQuestion": {
     "description": "Confirmation d'annulation depuis l'accueil."

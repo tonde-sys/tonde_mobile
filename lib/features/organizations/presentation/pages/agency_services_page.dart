@@ -297,7 +297,68 @@ class _ServiceTile extends StatelessWidget {
             ),
           ],
         ),
-        trailing: Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _EstimatedWaitBadge(minutes: service.estimatedWaitMinutes),
+            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Temps d'attente estimé d'un service, affiché avant même que le client
+/// prenne son ticket : c'est l'information principale qui lui permet de
+/// décider s'il rejoint cette file maintenant ou plus tard.
+///
+/// Un service sans estimation fiable (capacité inconnue côté backend) affiche
+/// un état « en estimation » au lieu d'un nombre qui serait trompeur.
+class _EstimatedWaitBadge extends StatelessWidget {
+  const _EstimatedWaitBadge({required this.minutes});
+
+  final int? minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: minutes == null
+            ? scheme.surfaceContainerHighest.withValues(alpha: 0.12)
+            : scheme.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            minutes == null
+                ? Icons.hourglass_top_outlined
+                : Icons.timer_outlined,
+            size: 14,
+            color: minutes == null
+                ? scheme.onSurfaceVariant
+                : scheme.primary,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            minutes == null
+                ? l10n.serviceEstimatedWaitUnavailable
+                : l10n.serviceEstimatedWait(minutes!),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: minutes == null
+                  ? scheme.onSurfaceVariant
+                  : scheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

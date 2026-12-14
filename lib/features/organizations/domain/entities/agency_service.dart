@@ -2,12 +2,13 @@
 ///
 /// Un ticket porte toujours un service : c'est lui qui détermine la file dans
 /// laquelle le client entre, donc sa position et son temps d'attente.
-final class AgencyService {
+  final class AgencyService {
   const AgencyService({
     required this.id,
     required this.name,
     required this.waitingCount,
     this.description = '',
+    this.estimatedWaitMinutes,
   });
 
   final String id;
@@ -19,6 +20,11 @@ final class AgencyService {
   /// Nombre de personnes déjà en file pour ce service.
   final int waitingCount;
 
+  /// Temps d'attente estimé pour un nouveau ticket sur ce service, en
+  /// minutes. `null` signifie capacité inconnue (le backend ne peut pas
+  /// prévoir) : l'afficheur montre alors un état « en estimation ».
+  final int? estimatedWaitMinutes;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -28,9 +34,11 @@ final class AgencyService {
         other.id == id &&
         other.name == name &&
         other.description == description &&
-        other.waitingCount == waitingCount;
+        other.waitingCount == waitingCount &&
+        other.estimatedWaitMinutes == estimatedWaitMinutes;
   }
 
   @override
-  int get hashCode => Object.hash(id, name, description, waitingCount);
+  int get hashCode =>
+      Object.hash(id, name, description, waitingCount, estimatedWaitMinutes);
 }

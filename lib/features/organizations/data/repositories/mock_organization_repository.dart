@@ -188,6 +188,10 @@ final class MockOrganizationRepository implements OrganizationRepository {
           // la démonstration ne montre pas l'attente ; au-delà, elle décourage.
           // Le calcul reste déterministe, donc stable d'un affichage à l'autre.
           waitingCount: 10 + ((queue * 3 + index * 7) % 11),
+          // Estimation déterministe : environ 2 minutes par personne en file,
+          // avec une base de 5 minutes. Stable d'un affichage à l'autre, comme
+          // le compte de file, pour que la démonstration reste cohérente.
+          estimatedWaitMinutes: 5 + 2 * (10 + ((queue * 3 + index * 7) % 11)),
         ),
     ];
   }
