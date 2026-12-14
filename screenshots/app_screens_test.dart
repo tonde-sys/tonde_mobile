@@ -382,4 +382,19 @@ void main() {
     );
     await _shot(tester, '23_home_next');
   });
+
+  testWidgets('24 confirmation prise de ticket', (tester) async {
+    // Écran de confirmation : le temps d'attente estimé est affiché en avant,
+    // avant le bouton « Prendre un ticket » (lot A). Le service est porté par
+    // l'URL ; le référentiel mock fournit l'estimation par service.
+    await _app(
+      tester,
+      go: AppRoutes.agencyTicketPath(
+        organizationId: 'org-horizon',
+        agencyId: 'hor-1',
+        serviceId: 'hor-1-account',
+      ),
+    );
+    await _shot(tester, '24_ticket_confirm');
+  });
 }
