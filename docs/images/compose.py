@@ -83,3 +83,29 @@ compose('04-clair-et-sombre.png','Clair ou sombre, le même ticket',
   'L’application suit le thème du téléphone, sans rien perdre en lisibilité.',
   ('04_home_ticket.png','Thème clair',BLUE),('17_home_dark.png','Thème sombre',INK),
   ['Thème du','téléphone'])
+
+# ── Lot : les autres écrans (captures réelles, 2 états par image) ──
+compose('05-onboarding-puis-accueil.png','Onboarding, puis accueil',
+  'La première ouverture de l’application : l’onboarding dévoile l’accueil, prêt à prendre un ticket.',
+  ('01_onboarding.png','1  ·  Onboarding',BLUE),('03_home_empty.png','2  ·  Accueil',GREEN),
+  ['Onboarding','puis accueil'])
+
+compose('06-connexion-puis-mot-de-passe.png','Connexion, puis mot de passe oublié',
+  'L’écran de connexion et son état de repli : le mot de passe oublié est accessible en un clic.',
+  ('02_login.png','1  ·  Connexion',BLUE),('14_forgot_password.png','2  ·  Mot de passe oublié',ORANGE),
+  ['Connexion','ou mot de passe'])
+
+compose('07-inscription-puis-connexion.png','Inscription, puis connexion',
+  'Le parcours de création de compte rejoint la connexion une fois le compte créé.',
+  ('15_register.png','1  ·  Inscription',BLUE),('02_login.png','2  ·  Connexion',GREEN),
+  ['Inscription','puis connexion'])
+
+compose('08-accueil-sans-puis-avec-ticket.png','Accueil : sans ticket, puis avec ticket',
+  'L’accueil passe de « Prendre un ticket » à la carte du ticket actif, mise à jour en direct.',
+  ('03_home_empty.png','1  ·  Sans ticket',ORANGE),('04_home_ticket.png','2  ·  Avec ticket',BLUE),
+  ['Prendre','un ticket'])
+
+compose('09-choix-service-puis-confirmation.png','Choix du service, puis confirmation',
+  'Le temps d’attente estimé est visible avant la prise : sur la liste des services, puis sur l’écran de confirmation.',
+  ('12_agency_services.png','1  ·  Choix du service',BLUE),('24_ticket_confirm.png','2  ·  Confirmation',GREEN),
+  ['Choix,','puis confirmation'])
