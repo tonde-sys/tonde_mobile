@@ -1,0 +1,371 @@
+From c76e46480115c3dd3da277e4df0fda9e6a0c6da8 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Mon, 14 Dec 2026 18:36:02 +0000
+Subject: [PATCH] feat(lot-b): stats backend RDV (occupation, absence)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Service RdvStatsService : occupation des créneaux, taux d'absence
+RDV, répartition par service, créneaux les plus demandés. Router
+rdv/stats (institution superviseur). Tests.
+---
+ app/main.py                       |   2 +
+ app/routers/rdv.py                |  39 +++++++
+ app/services/rdv_stats_service.py | 172 ++++++++++++++++++++++++++++++
+ tests/test_lot_b_rdv_stats.py     |  98 +++++++++++++++++
+ 4 files changed, 311 insertions(+)
+ create mode 100644 app/routers/rdv.py
+ create mode 100644 app/services/rdv_stats_service.py
+ create mode 100644 tests/test_lot_b_rdv_stats.py
+
+diff --git a/app/main.py b/app/main.py
+index 4591f8d..059764a 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -43,6 +43,7 @@ from app.routers import (
+     organizations,
+     public,
+     qape_review,
++    rdv,
+     slots,
+     sync,
+     tickets,
+@@ -222,6 +223,7 @@ app.include_router(public.router,          prefix="/api/v1",               tags=
+ app.include_router(analytics.router,       prefix="/api/v1/organizations", tags=["📊 Analytics"])
+ app.include_router(slots.router,           prefix="/api/v1/organizations", tags=["📅 Créneaux (lot B)"])
+ app.include_router(bookings.router,        prefix="/api/v1/organizations", tags=["📅 Réservations (lot B)"])
++app.include_router(rdv.router,             prefix="/api/v1/organizations", tags=["📈 Stats RDV (lot B)"])
+ app.include_router(exports.router,         prefix="/api/v1/organizations", tags=["📤 Exports"])
+ app.include_router(audit.router,           prefix="/api/v1/audit",         tags=["📜 Audit"])
+ app.include_router(
+diff --git a/app/routers/rdv.py b/app/routers/rdv.py
+new file mode 100644
+index 0000000..1a806f2
+--- /dev/null
++++ b/app/routers/rdv.py
+@@ -0,0 +1,39 @@
++"""
++Router RDV Stats — Lot B : statistiques des créneaux et réservations.
++
++Route institution (Superviseur) :
++  - GET /{org}/agencies/{agency}/rdv/stats — occupation, absence, par service.
++
++Aucune logique métier ici : tout délègue à RdvStatsService.
++Isolation multi-tenant par org_id (assert_branch_access).
++"""
++from datetime import datetime
++
++from fastapi import APIRouter, Depends, Query
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.access import assert_branch_access
++from app.core.database import get_db
++from app.core.deps import get_current_supervisor
++from app.models.user import User
++from app.services.rdv_stats_service import RdvStatsService
++
++router = APIRouter()
++
++
++@router.get(
++    "/{org_id}/agencies/{agency_id}/rdv/stats",
++    summary="Statistiques RDV d'une agence",
++)
++async def get_rdv_stats(
++    org_id: str,
++    agency_id: str,
++    date_from: datetime | None = Query(default=None, description="Début de période (ISO 8601)"),
++    date_to: datetime | None = Query(default=None, description="Fin de période (ISO 8601)"),
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = RdvStatsService(db)
++    stats = await svc.get_agency_stats(org_id, agency_id, date_from, date_to)
++    return {"success": True, "data": stats}
+diff --git a/app/services/rdv_stats_service.py b/app/services/rdv_stats_service.py
+new file mode 100644
+index 0000000..74dec43
+--- /dev/null
++++ b/app/services/rdv_stats_service.py
+@@ -0,0 +1,172 @@
++"""
++Service RdvStats — Statistiques du Lot B (RDV & créneaux).
++
++Calcule, à la demande depuis la table `bookings` :
++  - Occupation des créneaux (places prises / places disponibles)
++  - Taux d'absence RDV (absent / total confirmé+absent)
++  - Répartition par service (volume, absence)
++  - Créneaux les plus demandés
++
++Règle multi-tenant absolue : toutes les requêtes filtrent par org_id.
++"""
++import logging
++from datetime import datetime, timezone, timedelta
++
++from sqlalchemy import case, func, select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.models.booking import Booking, BookingStatus
++from app.models.slot import Slot
++
++logger = logging.getLogger(__name__)
++
++
++class RdvStatsService:
++
++    def __init__(self, db: AsyncSession) -> None:
++        self.db = db
++
++    async def get_agency_stats(
++        self,
++        org_id: str,
++        agency_id: str,
++        date_from: datetime | None = None,
++        date_to: datetime | None = None,
++    ) -> dict:
++        """Statistiques RDV d'une agence sur une période (défaut : 7 jours)."""
++        date_from, date_to = self._resolve_range(date_from, date_to)
++
++        # ── Compteurs globaux ────────────────────────────────────────────────
++        confirmed = await self._count(
++            Booking.status == BookingStatus.CONFIRMED, org_id, agency_id, date_from, date_to
++        )
++        absent = await self._count(
++            Booking.status == BookingStatus.ABSENT, org_id, agency_id, date_from, date_to
++        )
++        completed = await self._count(
++            Booking.status == BookingStatus.COMPLETED, org_id, agency_id, date_from, date_to
++        )
++        cancelled = await self._count(
++            Booking.status == BookingStatus.CANCELLED, org_id, agency_id, date_from, date_to
++        )
++        pending = await self._count(
++            Booking.status == BookingStatus.PENDING, org_id, agency_id, date_from, date_to
++        )
++
++        # ── Occupation moyenne des créneaux ──────────────────────────────────
++        # Places consommées / places totales des créneaux ouverts sur la période.
++        total_capacity = await self.db.scalar(
++            select(func.coalesce(func.sum(Slot.capacity), 0)).where(
++                Slot.org_id == org_id,
++                Slot.agency_id == agency_id,
++                Slot.start_at >= date_from,
++                Slot.start_at <= date_to,
++            )
++        ) or 0
++        total_capacity = int(total_capacity)
++        active_bookings = confirmed + absent + pending
++        occupation_rate = (active_bookings / total_capacity * 100) if total_capacity > 0 else 0.0
++
++        # ── Taux d'absence RDV ──────────────────────────────────────────────
++        resolved = confirmed + absent
++        absence_rate = (absent / resolved * 100) if resolved > 0 else 0.0
++
++        # ── Répartition par service ─────────────────────────────────────────
++        by_service = await self._stats_by_service(org_id, agency_id, date_from, date_to)
++
++        # ── Créneaux les plus demandés ──────────────────────────────────────
++        top_slots = await self._top_slots(org_id, agency_id, date_from, date_to, limit=5)
++
++        return {
++            "org_id": org_id,
++            "agency_id": agency_id,
++            "period": {"from": date_from.isoformat(), "to": date_to.isoformat()},
++            "total_confirmed": confirmed,
++            "total_completed": completed,
++            "total_cancelled": cancelled,
++            "total_absent": absent,
++            "total_pending": pending,
++            "total_capacity": total_capacity,
++            "occupation_rate_percent": round(occupation_rate, 1),
++            "absence_rate_percent": round(absence_rate, 1),
++            "by_service": by_service,
++            "top_slots": top_slots,
++        }
++
++    # ── Utilitaires ───────────────────────────────────────────────────────────
++
++    async def _count(self, status_clause, org_id, agency_id, date_from, date_to) -> int:
++        return await self.db.scalar(
++            select(func.count(Booking.id)).where(
++                Booking.org_id == org_id,
++                Booking.agency_id == agency_id,
++                Booking.created_at >= date_from,
++                Booking.created_at <= date_to,
++                status_clause,
++            )
++        ) or 0
++
++    async def _stats_by_service(self, org_id, agency_id, date_from, date_to) -> list[dict]:
++        """Volume et absence par service."""
++        rows = await self.db.execute(
++            select(
++                Booking.service_id,
++                func.count(Booking.id).label("total"),
++                func.sum(
++                    case((Booking.status == BookingStatus.ABSENT, 1), else_=0)
++                ).label("absent"),
++            ).where(
++                Booking.org_id == org_id,
++                Booking.agency_id == agency_id,
++                Booking.created_at >= date_from,
++                Booking.created_at <= date_to,
++            ).group_by(Booking.service_id)
++        )
++        result = []
++        for service_id, total, absent in rows.all():
++            total = int(total or 0)
++            absent = int(absent or 0)
++            result.append({
++                "service_id": service_id,
++                "total": total,
++                "absent": absent,
++                "absence_rate_percent": round(absent / total * 100, 1) if total > 0 else 0.0,
++            })
++        return result
++
++    async def _top_slots(self, org_id, agency_id, date_from, date_to, limit=5) -> list[dict]:
++        """Créneaux les plus demandés (par nombre de réservations)."""
++        rows = await self.db.execute(
++            select(
++                Slot.id,
++                Slot.start_at,
++                Slot.capacity,
++                func.count(Booking.id).label("bookings"),
++            ).select_from(Slot).outerjoin(
++                Booking, Booking.slot_id == Slot.id
++            ).where(
++                Slot.org_id == org_id,
++                Slot.agency_id == agency_id,
++                Slot.start_at >= date_from,
++                Slot.start_at <= date_to,
++            ).group_by(Slot.id, Slot.start_at, Slot.capacity).order_by(
++                func.count(Booking.id).desc()
++            ).limit(limit)
++        )
++        return [
++            {
++                "slot_id": r.id,
++                "start_at": r.start_at,
++                "capacity": r.capacity,
++                "bookings": int(r.bookings or 0),
++            }
++            for r in rows.all()
++        ]
++
++    @staticmethod
++    def _resolve_range(date_from: datetime | None, date_to: datetime | None):
++        if date_to is None:
++            date_to = datetime.now(timezone.utc)
++        if date_from is None:
++            date_from = date_to - timedelta(days=7)
++        return date_from, date_to
+diff --git a/tests/test_lot_b_rdv_stats.py b/tests/test_lot_b_rdv_stats.py
+new file mode 100644
+index 0000000..7765faf
+--- /dev/null
++++ b/tests/test_lot_b_rdv_stats.py
+@@ -0,0 +1,98 @@
++"""
++Tests — Lot B : service RdvStatsService (statistiques RDV).
++
++Couvre :
++  - comptage des réservations par statut
++  - calcul de l'occupation (places prises / capacité)
++  - calcul du taux d'absence RDV
++  - répartition par service
++  - créneaux les plus demandés
++"""
++import uuid
++from datetime import datetime, timezone, timedelta
++
++from app.models import (
++    Organization, Branch, Service, User, UserRole,
++    Slot, SlotStatus, Booking, BookingStatus,
++)
++from app.services.rdv_stats_service import RdvStatsService
++
++
++async def _seed(db_session):
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv")
++    db_session.add(org)
++    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", city="Gitega")
++    db_session.add(agency)
++    service_a = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
++    service_b = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Crédit")
++    db_session.add_all([service_a, service_b])
++    await db_session.commit()
++    return org, agency, service_a, service_b
++
++
++async def _make_slot(db_session, org, agency, service, capacity=2, start_at=None):
++    slot = Slot(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id,
++        start_at=start_at or (datetime.now(timezone.utc) + timedelta(hours=1)),
++        duration_minutes=30, capacity=capacity, status=SlotStatus.OPEN,
++    )
++    db_session.add(slot)
++    await db_session.commit()
++    return slot
++
++
++async def _make_booking(db_session, org, agency, service, slot, visitor, status):
++    booking = Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot.id,
++        visitor_user_id=visitor.id, status=status,
++    )
++    db_session.add(booking)
++    await db_session.commit()
++    return booking
++
++
++async def test_stats_occupation_and_absence(db_session):
++    org, agency, service_a, service_b = await _seed(db_session)
++    visitor = User(id=str(uuid.uuid4()), phone="0600000005", role=UserRole.CLIENT)
++    db_session.add(visitor)
++    await db_session.commit()
++
++    slot = await _make_slot(db_session, org, agency, service_a, capacity=2)
++
++    # 2 confirmés, 1 absent → capacité 2, occupation 2/2 = 100%.
++    await _make_booking(db_session, org, agency, service_a, slot, visitor, BookingStatus.CONFIRMED)
++    await _make_booking(db_session, org, agency, service_a, slot, visitor, BookingStatus.CONFIRMED)
++    await _make_booking(db_session, org, agency, service_a, slot, visitor, BookingStatus.ABSENT)
++
++    svc = RdvStatsService(db_session)
++    stats = await svc.get_agency_stats(org.id, agency.id)
++
++    assert stats["total_confirmed"] == 2
++    assert stats["total_absent"] == 1
++    assert stats["total_capacity"] == 2
++    assert stats["occupation_rate_percent"] == 100.0
++    # Absence = 1 / (2 confirmés + 1 absent) = 33.3%.
++    assert stats["absence_rate_percent"] == 33.3
++
++    # Répartition par service : service_a a 3 réservations.
++    by_service = {s["service_id"]: s for s in stats["by_service"]}
++    assert by_service[service_a.id]["total"] == 3
++    assert by_service[service_a.id]["absent"] == 1
++
++    # Le créneau est le plus demandé.
++    assert len(stats["top_slots"]) >= 1
++    assert stats["top_slots"][0]["bookings"] == 3
++
++
++async def test_stats_empty(db_session):
++    org, agency, _, _ = await _seed(db_session)
++    svc = RdvStatsService(db_session)
++    stats = await svc.get_agency_stats(org.id, agency.id)
++    assert stats["total_confirmed"] == 0
++    assert stats["total_capacity"] == 0
++    assert stats["occupation_rate_percent"] == 0.0
++    assert stats["absence_rate_percent"] == 0.0
++    assert stats["by_service"] == []
++    assert stats["top_slots"] == []
+-- 
+2.39.5
+
