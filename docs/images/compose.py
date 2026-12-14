@@ -109,3 +109,55 @@ compose('09-choix-service-puis-confirmation.png','Choix du service, puis confirm
   'Le temps d’attente estimé est visible avant la prise : sur la liste des services, puis sur l’écran de confirmation.',
   ('12_agency_services.png','1  ·  Choix du service',BLUE),('24_ticket_confirm.png','2  ·  Confirmation',GREEN),
   ['Choix,','puis confirmation'])
+
+
+def compose_onboarding():
+    """Regroupe les 4 slides du flux d'onboarding sur une seule image."""
+    im = bg().convert('RGBA')
+    d = ImageDraw.Draw(im)
+    d.text((140, 70), 'TONDE', font=font('Inter-Bold.ttf', 30), fill=BLUE)
+    d.text((140, 112), 'Flux d’onboarding — les 4 slides',
+           font=font('InterDisplay-Bold.ttf', 58), fill=INK)
+    d.text((140, 196), 'Les quatre pages de l’accueil, dans l’ordre de défilement.',
+           font=font('Inter-Regular.ttf', 30), fill=MUTED)
+    slides = [
+        ('01a_onboarding_1.png', '1'),
+        ('01b_onboarding_2.png', '2'),
+        ('01c_onboarding_3.png', '3'),
+        ('01d_onboarding_4.png', '4'),
+    ]
+    # Taille des téléphones calculée pour rentrer en largeur (4 sur 1800 px).
+    left = 90
+    gap = 44
+    avail = W - 2 * left - gap * (len(slides) - 1)
+    fw = avail // len(slides)            # largeur du cadre
+    b = 14; r = 48
+    pw = fw - 2 * b
+    ph = int(pw * 1688 / 780)            # respecte le ratio du phone()
+    if ph + 2 * b + 200 > H:             # garde de la marge verticale
+        ph = H - 2 * b - 280
+        pw = int(ph * 780 / 1688)
+        fw = pw + 2 * b
+        avail = fw * len(slides) + gap * (len(slides) - 1)
+        left = (W - avail) // 2
+    y = 280
+    placed = []
+    for i, (path, lbl) in enumerate(slides):
+        xl = left + i * (fw + gap)
+        shot = Image.open(G + path).convert('RGB').resize((pw, ph), Image.LANCZOS)
+        frame = Image.new('RGBA', (fw, ph + 2 * b), (0, 0, 0, 0))
+        fd = ImageDraw.Draw(frame)
+        fd.rounded_rectangle([0, 0, fw - 1, ph + 2 * b - 1], r, fill=(20, 22, 28, 255))
+        mask = Image.new('L', (pw, ph), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw - 1, ph - 1], r - b, fill=255)
+        frame.paste(shot, (b, b), mask)
+        shadow(im, frame, xl, y)
+        placed.append((xl, y, frame, lbl))
+    d = ImageDraw.Draw(im)
+    for xl, y, frame, lbl in placed:
+        pill(d, xl + frame.width / 2, y + frame.height + 36, lbl, BLUE)
+    im.convert('RGB').save(OUT + '10-onboarding-tous-les-slides.png', optimize=True)
+    print('10-onboarding-tous-les-slides.png')
+
+
+compose_onboarding()
