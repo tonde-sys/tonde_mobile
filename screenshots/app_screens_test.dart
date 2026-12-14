@@ -167,6 +167,37 @@ void main() {
     await _shot(tester, '01_onboarding');
   });
 
+  testWidgets('01z onboarding — tous les slides', (tester) async {
+    // Capture chaque slide du flux d'onboarding, pour une image de revue
+    // qui les regroupe tous. On avance slide par slide via le bouton
+    // « Suivant » ; chaque capture est stabilisée comme les autres goldens.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        locale: const Locale('fr'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        debugShowCheckedModeBanner: false,
+        home: OnboardingPage(onFinished: () {}),
+      ),
+    );
+    await _settle(tester);
+    final names = <String>[
+      '01a_onboarding_1',
+      '01b_onboarding_2',
+      '01c_onboarding_3',
+      '01d_onboarding_4',
+    ];
+    for (var i = 0; i < names.length; i++) {
+      debugDisableShadows = false;
+      await _shot(tester, names[i]);
+      if (i < names.length - 1) {
+        await tester.tap(find.text('Suivant'));
+        await _settle(tester);
+      }
+    }
+  });
+
   testWidgets('02 connexion', (tester) async {
     await _app(tester, overrides: _overrides(user: null), go: AppRoutes.login);
     await _shot(tester, '02_login');
