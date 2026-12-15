@@ -675,9 +675,9 @@ index 0000000..99012ee
 +
 +
 +async def _seed(db_session):
-+    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv")
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
 +    db_session.add(org)
-+    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", city="Gitega")
++    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", slug="agence-rdv", sector="bank", city="Gitega")
 +    db_session.add(agency)
 +    service = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
 +    db_session.add(service)

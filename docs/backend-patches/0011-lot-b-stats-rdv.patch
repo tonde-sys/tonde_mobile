@@ -156,7 +156,7 @@ index 0000000..74dec43
 +            )
 +        ) or 0
 +        total_capacity = int(total_capacity)
-+        active_bookings = confirmed + absent + pending
++        active_bookings = confirmed + pending
 +        occupation_rate = (active_bookings / total_capacity * 100) if total_capacity > 0 else 0.0
 +
 +        # ── Taux d'absence RDV ──────────────────────────────────────────────
@@ -289,9 +289,9 @@ index 0000000..7765faf
 +
 +
 +async def _seed(db_session):
-+    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv")
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
 +    db_session.add(org)
-+    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", city="Gitega")
++    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", slug="agence-rdv", sector="bank", city="Gitega")
 +    db_session.add(agency)
 +    service_a = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
 +    service_b = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Crédit")
@@ -304,7 +304,7 @@ index 0000000..7765faf
 +    slot = Slot(
 +        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
 +        service_id=service.id,
-+        start_at=start_at or (datetime.now(timezone.utc) + timedelta(hours=1)),
++        start_at=start_at or datetime.now(timezone.utc),
 +        duration_minutes=30, capacity=capacity, status=SlotStatus.OPEN,
 +    )
 +    db_session.add(slot)

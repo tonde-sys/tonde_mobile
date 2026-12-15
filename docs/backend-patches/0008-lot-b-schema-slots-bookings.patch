@@ -16,12 +16,12 @@ schéma vérifiant la création et le requêtage.
  app/models/__init__.py                        |  6 ++
  app/models/booking.py                         | 83 ++++++++++++++++
  app/models/slot.py                            | 56 +++++++++++
- migrations/versions/027_slots_and_bookings.py | 91 ++++++++++++++++++
+ migrations/versions/028_slots_and_bookings.py | 91 ++++++++++++++++++
  tests/test_lot_b_schema.py                    | 94 +++++++++++++++++++
  5 files changed, 330 insertions(+)
  create mode 100644 app/models/booking.py
  create mode 100644 app/models/slot.py
- create mode 100644 migrations/versions/027_slots_and_bookings.py
+ create mode 100644 migrations/versions/028_slots_and_bookings.py
  create mode 100644 tests/test_lot_b_schema.py
 
 diff --git a/app/models/__init__.py b/app/models/__init__.py
@@ -189,23 +189,23 @@ index 0000000..1526873
 +
 +    def __repr__(self) -> str:
 +        return f"<Slot {self.start_at} | {self.service_id} | cap={self.capacity} | {self.status}>"
-diff --git a/migrations/versions/027_slots_and_bookings.py b/migrations/versions/027_slots_and_bookings.py
+diff --git a/migrations/versions/028_slots_and_bookings.py b/migrations/versions/028_slots_and_bookings.py
 new file mode 100644
 index 0000000..e8537fe
 --- /dev/null
-+++ b/migrations/versions/027_slots_and_bookings.py
++++ b/migrations/versions/028_slots_and_bookings.py
 @@ -0,0 +1,91 @@
 +"""Lot B — créneaux (slots) et réservations (bookings).
 +
-+Revision ID: 027_slots_and_bookings
-+Revises: 026_legal_documents
++Revision ID: 028_slots_and_bookings
++Revises: 027_counter_services
 +"""
 +from alembic import op
 +import sqlalchemy as sa
 +
 +
-+revision = "027_slots_and_bookings"
-+down_revision = "026_legal_documents"
++revision = "028_slots_and_bookings"
++down_revision = "027_counter_services"
 +branch_labels = None
 +depends_on = None
 +
@@ -315,12 +315,12 @@ index 0000000..cb9366f
 +
 +async def _seed(db_session):
 +    """Crée une org, une agence, un service et un utilisateur visiteur."""
-+    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv")
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
 +    db_session.add(org)
 +
 +    agency = Branch(
 +        id=str(uuid.uuid4()), org_id=org.id, name="Agence Centre",
-+        address="1 rue", city="Gitega",
++        slug="agence-centre", sector="bank", address="1 rue", city="Gitega",
 +    )
 +    db_session.add(agency)
 +
@@ -386,6 +386,19 @@ index 0000000..cb9366f
 +    # Le default Python du modèle doit s'appliquer.
 +    assert slot.capacity == 1
 +    assert slot.status is SlotStatus.OPEN
+diff --git a/tests/test_broadcast_paper_tickets.py b/tests/test_broadcast_paper_tickets.py
+index 41c4e55..d45a54a 100644
+--- a/tests/test_broadcast_paper_tickets.py
++++ b/tests/test_broadcast_paper_tickets.py
+@@ -322,7 +322,7 @@ def test_la_migration_025_suit_la_024_et_garde_une_seule_tete():
+     # Une seule tête : toute nouvelle migration doit s'enchaîner, jamais bifurquer.
+     heads = script.get_heads()
+     assert len(heads) == 1, f"têtes multiples : {heads}"
+-    assert heads[0] == "027_counter_services"
++    assert heads[0] == "028_slots_and_bookings"
+     assert script.get_revision("027_counter_services").down_revision == "026_legal_documents"
+     assert script.get_revision("026_legal_documents").down_revision == "025_paper_tickets"
+     assert script.get_revision("025_paper_tickets").down_revision == "024_user_account_deletion"
 -- 
 2.39.5
 

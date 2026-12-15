@@ -15,7 +15,7 @@ du service (chevauchement, récurrence, capacité, disponibilité).
  app/main.py                  |   2 +
  app/routers/slots.py         | 139 ++++++++++++++++++++
  app/schemas/slot.py          |  80 ++++++++++++
- app/services/slot_service.py | 246 +++++++++++++++++++++++++++++++++++
+ app/services/slot_service.py | 247 +++++++++++++++++++++++++++++++++++
  tests/test_lot_b_slots.py    | 147 +++++++++++++++++++++
  5 files changed, 614 insertions(+)
  create mode 100644 app/routers/slots.py
@@ -279,7 +279,7 @@ new file mode 100644
 index 0000000..b4fc979
 --- /dev/null
 +++ b/app/services/slot_service.py
-@@ -0,0 +1,246 @@
+@@ -0,0 +1,247 @@
 +"""
 +Service Slot — Logique métier du Lot B : gestion des créneaux (slots).
 +
@@ -362,8 +362,9 @@ index 0000000..b4fc979
 +        for s in rows:
 +            if exclude_id and s.id == exclude_id:
 +                continue
-+            s_end = s.start_at + timedelta(minutes=s.duration_minutes)
-+            if s.start_at < end and start_at < s_end:
++            s_start = s.start_at if s.start_at.tzinfo else s.start_at.replace(tzinfo=timezone.utc)
++            s_end = s_start + timedelta(minutes=s.duration_minutes)
++            if s_start < end and start_at < s_end:
 +                raise HTTPException(
 +                    status.HTTP_409_CONFLICT,
 +                    "Un créneau chevauche déjà un créneau existant pour ce service",
@@ -559,9 +560,9 @@ index 0000000..06cfec6
 +
 +
 +async def _seed(db_session):
-+    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv")
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
 +    db_session.add(org)
-+    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", city="Gitega")
++    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", slug="agence-rdv", sector="bank", city="Gitega")
 +    db_session.add(agency)
 +    service = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
 +    db_session.add(service)
