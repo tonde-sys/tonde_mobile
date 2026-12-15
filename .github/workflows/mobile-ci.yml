@@ -16,6 +16,10 @@ on:
 
 # Une seule exécution par branche : une série de commits rapprochés ne doit pas
 # empiler cinq jobs identiques.
+# (diagnostic temporaire) permissions d'ecriture pour le token CI
+permissions:
+  contents: write
+
 concurrency:
   group: mobile-ci-${{ github.ref }}
   cancel-in-progress: true
