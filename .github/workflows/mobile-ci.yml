@@ -112,13 +112,15 @@ jobs:
               print(f"::error file=test/{path},title={title}::{message}")
           PY
 
-      # (diagnostic temporaire) upload de l'analyse machine et des résultats tests
-      - name: Debug upload analyze
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: analyze-debug
-          path: |
-            analyze.txt
-            test-results.json
-          if-no-files-found: ignore
+      # (diagnostic temporaire) poster l'analyse machine en commentaire du PR
+      - name: Debug post analyze
+        if: always() && github.event.pull_request.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "## Analyse machine (diagnostic)"
+            echo '```'
+            cat analyze.txt 2>/dev/null || echo 'pas d'analyse.txt'
+            echo '```'
+          } | gh pr comment "${{ github.event.pull_request.number }}" --body-file - || true
