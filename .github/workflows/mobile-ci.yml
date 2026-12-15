@@ -112,34 +112,17 @@ jobs:
               print(f"::error file=test/{path},title={title}::{message}")
           PY
 
-      # (diagnostic temporaire) poster l'analyse machine en commentaire du PR
-      - name: Debug post analyze
-        if: always() && github.event.pull_request.number != ''
+      # (diagnostic temporaire) pousser analyze.txt sur une branche dédiée
+      - name: Debug push analyze
+        if: always()
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          PR_NUM: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 - <<'PY'
-          import json, os, urllib.request
-          body = "## Analyse machine (diagnostic)\n```\n"
-          try:
-              body += open("analyze.txt", encoding="utf-8").read()
-          except OSError:
-              body += "pas d analyse.txt"
-          body += "\n```"
-          req = urllib.request.Request(
-              f"https://api.github.com/repos/{os.environ['REPO']}/issues/{os.environ['PR_NUM']}/comments",
-              data=json.dumps({"body": body}).encode(),
-              headers={
-                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                  "Accept": "application/vnd.github+json",
-                  "Content-Type": "application/json",
-              },
-              method="POST",
-          )
-          try:
-              urllib.request.urlopen(req, timeout=30)
-          except Exception as e:
-              print("commentaire non poste:", e)
-          PY
+          git config user.email "ci@tonde.app"
+          git config user.name "ci-diagnostic"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git checkout -B ci-analyze-diag
+          if [ -f analyze.txt ]; then cp analyze.txt analyze-diag.txt; else echo "pas d analyse.txt" > analyze-diag.txt; fi
+          git add analyze-diag.txt
+          git commit -q -m "ci: diagnostic analyze" || true
+          git push --force origin ci-analyze-diag:ci-analyze-diag || echo "push echoue"
