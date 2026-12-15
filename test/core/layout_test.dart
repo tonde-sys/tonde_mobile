@@ -164,14 +164,14 @@ void main() {
       expect(find.byType(DashboardShell), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
       // Le libellé le plus long doit rester entier, même à 360 dp.
-      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Rendez-vous'), findsOneWidget);
     });
 
     testWidgets('un rail latéral sur grand écran', (tester) async {
       await pumpAt(tester, const Size(1024, 768));
 
       expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Rendez-vous'), findsOneWidget);
     });
   });
 }

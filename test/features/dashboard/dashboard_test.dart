@@ -6,7 +6,7 @@ import 'package:tonde/app/app.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/dashboard/presentation/pages/home_tab.dart';
-import 'package:tonde/features/dashboard/presentation/pages/notifications_tab.dart';
+import 'package:tonde/features/dashboard/presentation/pages/rendezvous_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/tickets_tab.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/tonde_navigation_bar.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
@@ -52,8 +52,8 @@ Finder _inHome(Finder matching) =>
     find.descendant(of: find.byType(HomeTab), matching: matching);
 Finder _inTickets(Finder matching) =>
     find.descendant(of: find.byType(TicketsTab), matching: matching);
-Finder _inNotifications(Finder matching) =>
-    find.descendant(of: find.byType(NotificationsTab), matching: matching);
+Finder _inRendezvous(Finder matching) =>
+    find.descendant(of: find.byType(RendezvousTab), matching: matching);
 Finder _navDestination(String label) => find.descendant(
   of: find.byType(TondeNavigationBar),
   matching: find.text(label),
@@ -120,7 +120,7 @@ void main() {
     expect(_inHome(find.text('Take a ticket')), findsOneWidget);
   });
 
-  testWidgets('les onglets Tickets et Notifications sont navigables', (
+  testWidgets('les onglets Tickets et Rendez-vous sont navigables', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -141,16 +141,15 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(_navDestination('Notifications'));
+    // L'ancien onglet Notifications est remplacé par Rendez-vous (lot B).
+    await tester.tap(_navDestination('Rendez-vous'));
     await tester.pumpAndSettle();
 
-    // L'onglet liste les alertes réellement émises pour le ticket courant.
+    // Le compte de test n'a pas d'organisation rattachée : l'onglet affiche
+    // son état vide plutôt qu'une liste de rendez-vous.
+    expect(_inRendezvous(find.text('Rendez-vous')), findsOneWidget);
     expect(
-      _inNotifications(find.text('Your ticket T-9999 is confirmed')),
-      findsOneWidget,
-    );
-    expect(
-      _inNotifications(find.text('Your turn is coming up!')),
+      _inRendezvous(find.text('No appointments')),
       findsOneWidget,
     );
   });

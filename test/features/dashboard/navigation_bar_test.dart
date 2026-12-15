@@ -21,7 +21,7 @@ const _user = User(
 /// Monte l'application sur une largeur d'écran donnée, en français.
 ///
 /// Le français est la langue la plus exigeante pour cette barre :
-/// « Notifications » et « Assistance » y sont les libellés les plus longs.
+/// « Rendez-vous » et « Assistance » y sont les libellés les plus longs.
 Future<void> _pumpAppAt(WidgetTester tester, Size size) async {
   tester.platformDispatcher.localesTestValue = const [Locale('fr')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -63,7 +63,7 @@ void main() {
     const labels = [
       'Accueil',
       'Tickets',
-      'Notifications',
+      'Rendez-vous',
       'Assistance',
       'Plus',
     ];
@@ -106,7 +106,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(TondeNavigationBar),
-        matching: find.text('Notifications'),
+        matching: find.text('Rendez-vous'),
       ),
     );
     await tester.pumpAndSettle();

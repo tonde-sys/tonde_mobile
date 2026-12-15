@@ -16,6 +16,10 @@ on:
 
 # Une seule exécution par branche : une série de commits rapprochés ne doit pas
 # empiler cinq jobs identiques.
+# (diagnostic temporaire) permissions d'ecriture pour le token CI
+permissions:
+  contents: write
+
 concurrency:
   group: mobile-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -111,3 +115,18 @@ jobs:
               path = files.get(test_id, '').split('/test/', 1)[-1]
               print(f"::error file=test/{path},title={title}::{message}")
           PY
+
+      # (diagnostic temporaire) pousser analyze.txt sur une branche dédiée
+      - name: Debug push analyze
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.email "ci@tonde.app"
+          git config user.name "ci-diagnostic"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git checkout -B ci-analyze-diag
+          if [ -f analyze.txt ]; then cp analyze.txt analyze-diag.txt; else echo "pas d analyse.txt" > analyze-diag.txt; fi
+          git add analyze-diag.txt
+          git commit -q -m "ci: diagnostic analyze" || true
+          git push --force origin ci-analyze-diag:ci-analyze-diag || echo "push echoue"

@@ -1,0 +1,404 @@
+From 5b747e147e014bd7aa1c7704109f4ad119c37a87 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Mon, 14 Dec 2026 18:25:14 +0000
+Subject: [PATCH] =?UTF-8?q?feat(lot-b):=20sch=C3=A9ma=20backend=20des=20cr?=
+ =?UTF-8?q?=C3=A9neaux=20et=20r=C3=A9servations?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Modèles SQLAlchemy : Slot (créneaux, capacité, état open/closed) et
+Booking (réservations, machine à états pending/confirmed/completed/
+cancelled/absent). Migration Alembic 027 pour les tables slots et
+bookings, avec isolement multi-tenant (org_id) et index. Test de
+schéma vérifiant la création et le requêtage.
+---
+ app/models/__init__.py                        |  6 ++
+ app/models/booking.py                         | 83 ++++++++++++++++
+ app/models/slot.py                            | 56 +++++++++++
+ migrations/versions/028_slots_and_bookings.py | 91 ++++++++++++++++++
+ tests/test_lot_b_schema.py                    | 94 +++++++++++++++++++
+ 5 files changed, 330 insertions(+)
+ create mode 100644 app/models/booking.py
+ create mode 100644 app/models/slot.py
+ create mode 100644 migrations/versions/028_slots_and_bookings.py
+ create mode 100644 tests/test_lot_b_schema.py
+
+diff --git a/app/models/__init__.py b/app/models/__init__.py
+index 0f5c360..d976666 100644
+--- a/app/models/__init__.py
++++ b/app/models/__init__.py
+@@ -39,3 +39,9 @@ from app.models.feedback import (                        # noqa: F401
+ )
+ from app.models.user_device import UserDevice           # noqa: F401  B1bis : multi-appareils
+ from app.models.legal_document import LegalDocument      # noqa: F401  Pages légales éditables
++from app.models.slot import Slot, SlotStatus            # noqa: F401  Lot B : créneaux RDV
++from app.models.booking import (                         # noqa: F401  Lot B : réservations
++    Booking,
++    BookingStatus,
++    ACTIVE_BOOKING_STATUSES,
++)
+diff --git a/app/models/booking.py b/app/models/booking.py
+new file mode 100644
+index 0000000..721825c
+--- /dev/null
++++ b/app/models/booking.py
+@@ -0,0 +1,83 @@
++"""
++Modèle Booking — Table 'bookings' dans PostgreSQL.
++
++Réservation d'un créneau (slot) par un visiteur, pour un service dans
++une agence. C'est l'entité centrale du lot B (RDV & créneaux).
++
++Utilité :
++  - Lier un visiteur à un créneau à un instant donné.
++  - Consommer une place du créneau (capacité).
++  - Machine à états : en_attente / confirmée / terminée / annulée / absente.
++  - Source de données pour les stats RDV (occupation, absence).
++
++Règles :
++  - Un créneau ne peut avoir que `capacity` réservations actives
++    (confirmée ou en_attente) — vérifié au niveau service.
++  - Un visiteur ne peut avoir qu'une réservation active pour un même
++    service — vérifié au niveau service.
++"""
++import enum
++import uuid
++from datetime import datetime, timezone
++from sqlalchemy import (
++    String, DateTime, Enum as SAEnum, Text, ForeignKey, Index,
++)
++from sqlalchemy.orm import Mapped, mapped_column
++from app.core.database import Base
++
++
++class BookingStatus(str, enum.Enum):
++    PENDING   = "pending"     # En attente de confirmation (institution)
++    CONFIRMED = "confirmed"   # Validée, consomme une place
++    COMPLETED = "completed"   # Visiteur reçu
++    CANCELLED = "cancelled"   # Annulée (visiteur ou institution)
++    ABSENT    = "absent"      # Créneau arrivé, visiteur absent
++
++
++# Statuts « actifs » : consomment une place du créneau.
++ACTIVE_BOOKING_STATUSES = (BookingStatus.PENDING, BookingStatus.CONFIRMED)
++
++
++class Booking(Base):
++    __tablename__ = "bookings"
++    __table_args__ = (
++        Index("ix_bookings_org_agency_slot", "org_id", "agency_id", "slot_id"),
++        Index("ix_bookings_visitor_status", "visitor_user_id", "status"),
++    )
++
++    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
++
++    # ── Multi-tenant & localisation ──────────────────────────
++    org_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
++    agency_id: Mapped[str] = mapped_column(String(36), ForeignKey("branches.id", ondelete="CASCADE"), index=True)
++    service_id: Mapped[str] = mapped_column(String(36), ForeignKey("services.id", ondelete="CASCADE"), index=True)
++    slot_id: Mapped[str] = mapped_column(String(36), ForeignKey("slots.id", ondelete="CASCADE"), index=True)
++
++    # ── Visiteur ────────────────────────────────────────────
++    visitor_user_id: Mapped[str | None] = mapped_column(
++        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
++    )
++    visitor_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
++
++    # ── État ────────────────────────────────────────────────
++    status: Mapped[BookingStatus] = mapped_column(
++        SAEnum(BookingStatus), default=BookingStatus.PENDING, index=True
++    )
++
++    # ── Traces ──────────────────────────────────────────────
++    reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
++    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
++    cancelled_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
++    note: Mapped[str | None] = mapped_column(Text, nullable=True)
++
++    created_at: Mapped[datetime] = mapped_column(
++        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
++    )
++    updated_at: Mapped[datetime] = mapped_column(
++        DateTime(timezone=True),
++        default=lambda: datetime.now(timezone.utc),
++        onupdate=lambda: datetime.now(timezone.utc),
++    )
++
++    def __repr__(self) -> str:
++        return f"<Booking {self.id} | {self.status} | slot={self.slot_id}>"
+diff --git a/app/models/slot.py b/app/models/slot.py
+new file mode 100644
+index 0000000..1526873
+--- /dev/null
++++ b/app/models/slot.py
+@@ -0,0 +1,56 @@
++"""
++Modèle Slot — Table 'slots' dans PostgreSQL.
++
++Créneau de rendez-vous : une plage de temps réservable pour un service,
++au sein d'une agence, un jour donné, avec une capacité (nombre de places)
++et un état (ouvert / fermé).
++
++Utilité :
++  - Unités de réservation du lot B (RDV & créneaux).
++  - Le créneau est la ressource sur laquelle les réservations sont prises ;
++    sa capacité limite le nombre de réservations confirmées simultanées.
++
++Règles :
++  - Un créneau ne peut exister que pour une agence, un service, une date.
++  - Deux créneaux ne doivent pas se chevaucher sur le même service, le
++    même jour (vérifié au niveau service, hors modèle — logique métier).
++"""
++import enum
++import uuid
++from datetime import datetime, timezone
++from sqlalchemy import (
++    String, DateTime, Enum as SAEnum, Integer, ForeignKey, Boolean,
++)
++from sqlalchemy.orm import Mapped, mapped_column
++from app.core.database import Base
++
++
++class SlotStatus(str, enum.Enum):
++    OPEN   = "open"    # Créneau réservable
++    CLOSED = "closed"  # Créneau fermé (pas de nouvelle réservation)
++
++
++class Slot(Base):
++    __tablename__ = "slots"
++
++    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
++
++    # ── Multi-tenant & localisation ──────────────────────────
++    org_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
++    agency_id: Mapped[str] = mapped_column(String(36), ForeignKey("branches.id", ondelete="CASCADE"), index=True)
++    service_id: Mapped[str] = mapped_column(String(36), ForeignKey("services.id", ondelete="CASCADE"), index=True)
++
++    # ── Temporalité ─────────────────────────────────────────
++    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
++    duration_minutes: Mapped[int] = mapped_column(Integer)
++
++    # ── Capacité & état ─────────────────────────────────────
++    capacity: Mapped[int] = mapped_column(Integer, default=1)
++    status: Mapped[SlotStatus] = mapped_column(SAEnum(SlotStatus), default=SlotStatus.OPEN, index=True)
++
++    created_at: Mapped[datetime] = mapped_column(
++        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
++    )
++
++    def __repr__(self) -> str:
++        return f"<Slot {self.start_at} | {self.service_id} | cap={self.capacity} | {self.status}>"
+diff --git a/migrations/versions/028_slots_and_bookings.py b/migrations/versions/028_slots_and_bookings.py
+new file mode 100644
+index 0000000..e8537fe
+--- /dev/null
++++ b/migrations/versions/028_slots_and_bookings.py
+@@ -0,0 +1,91 @@
++"""Lot B — créneaux (slots) et réservations (bookings).
++
++Revision ID: 028_slots_and_bookings
++Revises: 027_counter_services
++"""
++from alembic import op
++import sqlalchemy as sa
++
++
++revision = "028_slots_and_bookings"
++down_revision = "027_counter_services"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    # ── Enums ─────────────────────────────────────────────────────────────────
++    slotstatus_enum = sa.Enum(
++        "open", "closed",
++        name="slotstatus",
++    )
++    bookingstatus_enum = sa.Enum(
++        "pending", "confirmed", "completed", "cancelled", "absent",
++        name="bookingstatus",
++    )
++
++    # ── Table slots ────────────────────────────────────────────────────────────
++    op.create_table(
++        "slots",
++        sa.Column("id", sa.String(36), primary_key=True, nullable=False),
++        sa.Column("org_id", sa.String(36), sa.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("agency_id", sa.String(36), sa.ForeignKey("branches.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("service_id", sa.String(36), sa.ForeignKey("services.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("start_at", sa.DateTime(timezone=True), nullable=False),
++        sa.Column("duration_minutes", sa.Integer(), nullable=False),
++        sa.Column("capacity", sa.Integer(), nullable=False, server_default="1"),
++        sa.Column("status", slotstatus_enum, nullable=False, server_default="open"),
++        sa.Column(
++            "created_at",
++            sa.DateTime(timezone=True),
++            nullable=False,
++            server_default=sa.func.now(),
++        ),
++    )
++    op.create_index("ix_slots_org_id", "slots", ["org_id"])
++    op.create_index("ix_slots_agency_id", "slots", ["agency_id"])
++    op.create_index("ix_slots_service_id", "slots", ["service_id"])
++    op.create_index("ix_slots_start_at", "slots", ["start_at"])
++    op.create_index("ix_slots_status", "slots", ["status"])
++
++    # ── Table bookings ─────────────────────────────────────────────────────────
++    op.create_table(
++        "bookings",
++        sa.Column("id", sa.String(36), primary_key=True, nullable=False),
++        sa.Column("org_id", sa.String(36), sa.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("agency_id", sa.String(36), sa.ForeignKey("branches.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("service_id", sa.String(36), sa.ForeignKey("services.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("slot_id", sa.String(36), sa.ForeignKey("slots.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("visitor_user_id", sa.String(36), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
++        sa.Column("visitor_label", sa.String(200), nullable=True),
++        sa.Column("status", bookingstatus_enum, nullable=False, server_default="pending"),
++        sa.Column("reminder_sent_at", sa.DateTime(timezone=True), nullable=True),
++        sa.Column("cancelled_at", sa.DateTime(timezone=True), nullable=True),
++        sa.Column("cancelled_by", sa.String(36), nullable=True),
++        sa.Column("note", sa.Text(), nullable=True),
++        sa.Column(
++            "created_at",
++            sa.DateTime(timezone=True),
++            nullable=False,
++            server_default=sa.func.now(),
++        ),
++        sa.Column(
++            "updated_at",
++            sa.DateTime(timezone=True),
++            nullable=False,
++            server_default=sa.func.now(),
++        ),
++    )
++    op.create_index("ix_bookings_org_id", "bookings", ["org_id"])
++    op.create_index("ix_bookings_agency_id", "bookings", ["agency_id"])
++    op.create_index("ix_bookings_service_id", "bookings", ["service_id"])
++    op.create_index("ix_bookings_slot_id", "bookings", ["slot_id"])
++    op.create_index("ix_bookings_visitor_user_id", "bookings", ["visitor_user_id"])
++    op.create_index("ix_bookings_status", "bookings", ["status"])
++    op.create_index("ix_bookings_org_agency_slot", "bookings", ["org_id", "agency_id", "slot_id"])
++    op.create_index("ix_bookings_visitor_status", "bookings", ["visitor_user_id", "status"])
++
++
++def downgrade() -> None:
++    op.drop_table("bookings")
++    op.drop_table("slots")
+diff --git a/tests/test_lot_b_schema.py b/tests/test_lot_b_schema.py
+new file mode 100644
+index 0000000..cb9366f
+--- /dev/null
++++ b/tests/test_lot_b_schema.py
+@@ -0,0 +1,94 @@
++"""
++Tests — Lot B : schéma des créneaux (slots) et réservations (bookings).
++
++Vérifie que :
++  - les deux tables sont créées par Base.metadata.create_all,
++  - un créneau peut être créé et récupéré,
++  - une réservation peut être créée et récupérée,
++  - l'isolation multi-tenant (org_id) est portée par les colonnes.
++"""
++import uuid
++from datetime import datetime, timezone, timedelta
++
++import pytest
++from sqlalchemy import select
++
++from app.models import (
++    Organization, Branch, Service, User, UserRole,
++    Slot, SlotStatus, Booking, BookingStatus,
++)
++
++
++async def _seed(db_session):
++    """Crée une org, une agence, un service et un utilisateur visiteur."""
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
++    db_session.add(org)
++
++    agency = Branch(
++        id=str(uuid.uuid4()), org_id=org.id, name="Agence Centre",
++        slug="agence-centre", sector="bank", address="1 rue", city="Gitega",
++    )
++    db_session.add(agency)
++
++    service = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
++    db_session.add(service)
++
++    visitor = User(
++        id=str(uuid.uuid4()), phone="0600000000", role=UserRole.CLIENT,
++    )
++    db_session.add(visitor)
++
++    await db_session.commit()
++    return org, agency, service, visitor
++
++
++async def test_tables_creees_par_metadata(db_session):
++    """Les tables slots et bookings doivent exister après create_all."""
++    # La fixture db_session a déjà lancé Base.metadata.create_all.
++    org, agency, service, visitor = await _seed(db_session)
++
++    slot = Slot(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, start_at=datetime.now(timezone.utc),
++        duration_minutes=30, capacity=2, status=SlotStatus.OPEN,
++    )
++    db_session.add(slot)
++    await db_session.commit()
++
++    booking = Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot.id,
++        visitor_user_id=visitor.id, visitor_label="Client",
++        status=BookingStatus.CONFIRMED,
++    )
++    db_session.add(booking)
++    await db_session.commit()
++
++    # Requêtage par ORM — prouve que les tables sont créées et liées.
++    found_slot = await db_session.scalar(select(Slot).where(Slot.id == slot.id))
++    assert found_slot is not None
++    assert found_slot.capacity == 2
++    assert found_slot.status is SlotStatus.OPEN
++
++    found_booking = await db_session.scalar(select(Booking).where(Booking.id == booking.id))
++    assert found_booking is not None
++    assert found_booking.status is BookingStatus.CONFIRMED
++    assert found_booking.slot_id == slot.id
++    assert found_booking.visitor_user_id == visitor.id
++
++
++async def test_slot_enums_et_defaults(db_session):
++    """Les enums et les defaults (capacity, status) s'appliquent."""
++    org, agency, service, _ = await _seed(db_session)
++
++    slot = Slot(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, start_at=datetime.now(timezone.utc),
++        duration_minutes=30,
++    )
++    db_session.add(slot)
++    await db_session.commit()
++
++    # Le default Python du modèle doit s'appliquer.
++    assert slot.capacity == 1
++    assert slot.status is SlotStatus.OPEN
+diff --git a/tests/test_broadcast_paper_tickets.py b/tests/test_broadcast_paper_tickets.py
+index 41c4e55..d45a54a 100644
+--- a/tests/test_broadcast_paper_tickets.py
++++ b/tests/test_broadcast_paper_tickets.py
+@@ -322,7 +322,7 @@ def test_la_migration_025_suit_la_024_et_garde_une_seule_tete():
+     # Une seule tête : toute nouvelle migration doit s'enchaîner, jamais bifurquer.
+     heads = script.get_heads()
+     assert len(heads) == 1, f"têtes multiples : {heads}"
+-    assert heads[0] == "027_counter_services"
++    assert heads[0] == "028_slots_and_bookings"
+     assert script.get_revision("027_counter_services").down_revision == "026_legal_documents"
+     assert script.get_revision("026_legal_documents").down_revision == "025_paper_tickets"
+     assert script.get_revision("025_paper_tickets").down_revision == "024_user_account_deletion"
+-- 
+2.39.5
+

@@ -1,0 +1,817 @@
+From 521a568131bca694fbc2558634cb8e8233d81f04 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Mon, 14 Dec 2026 18:34:01 +0000
+Subject: [PATCH] =?UTF-8?q?feat(lot-b):=20logiques=20backend=20des=20r?=
+ =?UTF-8?q?=C3=A9servations?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Service BookingService : réservation atomique (verrou créneau,
+capacité, un rendez-vous actif par visiteur/service), confirmation,
+annulation (libération de la place), absence, rappel (notification
+in_app). Router bookings (visiteur + institution superviseur).
+Schémas Pydantic. Tests du service.
+---
+ app/main.py                     |   2 +
+ app/routers/bookings.py         | 209 ++++++++++++++++++++++
+ app/schemas/booking.py          |  67 +++++++
+ app/services/booking_service.py | 303 ++++++++++++++++++++++++++++++++
+ tests/test_lot_b_bookings.py    | 165 +++++++++++++++++
+ 5 files changed, 746 insertions(+)
+ create mode 100644 app/routers/bookings.py
+ create mode 100644 app/schemas/booking.py
+ create mode 100644 app/services/booking_service.py
+ create mode 100644 tests/test_lot_b_bookings.py
+
+diff --git a/app/main.py b/app/main.py
+index bfabfdd..4591f8d 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -30,6 +30,7 @@ from app.routers import (
+     analytics,
+     audit,
+     auth,
++    bookings,
+     branches,
+     broadcasts,
+     counters,
+@@ -220,6 +221,7 @@ app.include_router(services_router.router, prefix="/api/v1",               tags=
+ app.include_router(public.router,          prefix="/api/v1",               tags=["📺 Public"])
+ app.include_router(analytics.router,       prefix="/api/v1/organizations", tags=["📊 Analytics"])
+ app.include_router(slots.router,           prefix="/api/v1/organizations", tags=["📅 Créneaux (lot B)"])
++app.include_router(bookings.router,        prefix="/api/v1/organizations", tags=["📅 Réservations (lot B)"])
+ app.include_router(exports.router,         prefix="/api/v1/organizations", tags=["📤 Exports"])
+ app.include_router(audit.router,           prefix="/api/v1/audit",         tags=["📜 Audit"])
+ app.include_router(
+diff --git a/app/routers/bookings.py b/app/routers/bookings.py
+new file mode 100644
+index 0000000..1101d26
+--- /dev/null
++++ b/app/routers/bookings.py
+@@ -0,0 +1,209 @@
++"""
++Router Bookings — Lot B : réservations (bookings).
++
++Routes visiteur (authentifié) :
++  - Réserver un créneau, lister mes réservations, annuler, détail.
++
++Routes institution (Superviseur) :
++  - Lister les réservations d'une agence, confirmer, annuler,
++    marquer absent, terminer, relancer (rappel).
++
++Aucune logique métier ici : tout délègue à BookingService.
++Isolation multi-tenant par org_id (assert_branch_access pour le staff).
++"""
++from datetime import datetime
++
++from fastapi import APIRouter, Depends, Query, status
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.access import assert_branch_access
++from app.core.database import get_db
++from app.core.deps import get_current_supervisor, get_current_user
++from app.models.user import User
++from app.schemas.booking import (
++    CancelBookingRequest,
++    CreateBookingRequest,
++)
++from app.services.booking_service import BookingService
++
++router = APIRouter()
++
++
++# ── Visiteur (authentifié) ─────────────────────────────────────────────────────
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/services/{service_id}/slots/{slot_id}/bookings",
++    status_code=status.HTTP_201_CREATED,
++    summary="Réserver un créneau",
++)
++async def create_booking(
++    org_id: str,
++    agency_id: str,
++    service_id: str,
++    slot_id: str,
++    body: CreateBookingRequest,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++) -> dict:
++    # Le body porte agency_id/service_id/slot_id ; on force la cohérence
++    # avec les paramètres de chemin (l'institution n'est pas choisie par le client).
++    body = body.model_copy(update={
++        "agency_id": agency_id,
++        "service_id": service_id,
++        "slot_id": slot_id,
++    })
++    svc = BookingService(db)
++    booking = await svc.create(org_id, current_user.id, body)
++    return {"success": True, "data": booking}
++
++
++@router.get(
++    "/{org_id}/bookings/mine",
++    summary="Mes réservations",
++)
++async def my_bookings(
++    org_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++) -> dict:
++    svc = BookingService(db)
++    bookings = await svc.list_for_visitor(org_id, current_user.id)
++    return {"success": True, "data": bookings}
++
++
++@router.get(
++    "/{org_id}/bookings/{booking_id}",
++    summary="Détail d'une réservation",
++)
++async def get_booking(
++    org_id: str,
++    booking_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++) -> dict:
++    svc = BookingService(db)
++    booking = await svc.get_by_id(org_id, booking_id)
++    return {"success": True, "data": booking}
++
++
++@router.post(
++    "/{org_id}/bookings/{booking_id}/cancel",
++    summary="Annuler une réservation",
++)
++async def cancel_booking(
++    org_id: str,
++    booking_id: str,
++    body: CancelBookingRequest | None = None,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++) -> dict:
++    svc = BookingService(db)
++    booking = await svc.cancel(org_id, booking_id, current_user.id, body.reason if body else None)
++    return {"success": True, "data": booking}
++
++
++# ── Institution (Superviseur) ──────────────────────────────────────────────────
++
++@router.get(
++    "/{org_id}/agencies/{agency_id}/bookings",
++    summary="Lister les réservations d'une agence",
++)
++async def list_bookings(
++    org_id: str,
++    agency_id: str,
++    status_filter: str | None = Query(default=None, alias="status", description="Filtre par statut"),
++    date: datetime | None = Query(default=None, description="Filtre par jour (ISO 8601)"),
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = BookingService(db)
++    bookings = await svc.list_for_agency(org_id, agency_id, status_filter, date)
++    return {"success": True, "data": bookings}
++
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/bookings/{booking_id}/confirm",
++    summary="Confirmer une réservation",
++)
++async def confirm_booking(
++    org_id: str,
++    agency_id: str,
++    booking_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = BookingService(db)
++    booking = await svc.confirm(org_id, booking_id)
++    return {"success": True, "data": booking}
++
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/bookings/{booking_id}/cancel",
++    summary="Annuler une réservation (institution)",
++)
++async def cancel_booking_staff(
++    org_id: str,
++    agency_id: str,
++    booking_id: str,
++    body: CancelBookingRequest | None = None,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = BookingService(db)
++    booking = await svc.cancel(org_id, booking_id, current_user.id, body.reason if body else None)
++    return {"success": True, "data": booking}
++
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/bookings/{booking_id}/mark-absent",
++    summary="Marquer une réservation absente",
++)
++async def mark_absent(
++    org_id: str,
++    agency_id: str,
++    booking_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = BookingService(db)
++    booking = await svc.mark_absent(org_id, booking_id, current_user.id)
++    return {"success": True, "data": booking}
++
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/bookings/{booking_id}/complete",
++    summary="Terminer une réservation",
++)
++async def complete_booking(
++    org_id: str,
++    agency_id: str,
++    booking_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = BookingService(db)
++    booking = await svc.complete(org_id, booking_id)
++    return {"success": True, "data": booking}
++
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/bookings/{booking_id}/remind",
++    summary="Relancer (rappel) une réservation",
++)
++async def remind_booking(
++    org_id: str,
++    agency_id: str,
++    booking_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = BookingService(db)
++    booking = await svc._get_owned(org_id, booking_id)
++    await svc.send_reminder(booking)
++    return {"success": True, "message": "Rappel envoyé"}
+diff --git a/app/schemas/booking.py b/app/schemas/booking.py
+new file mode 100644
+index 0000000..a8731b4
+--- /dev/null
++++ b/app/schemas/booking.py
+@@ -0,0 +1,67 @@
++"""
++Schémas Pydantic v2 — module Lot B : réservations (bookings).
++
++Réservation = liaison d'un visiteur à un créneau (slot), avec un statut.
++"""
++from datetime import datetime
++
++from pydantic import BaseModel, ConfigDict, Field
++
++
++class CreateBookingRequest(BaseModel):
++    """Réservation d'un créneau par un visiteur."""
++    model_config = ConfigDict(extra="forbid")
++
++    agency_id: str
++    service_id: str
++    slot_id: str
++    visitor_label: str | None = Field(default=None, max_length=200)
++
++
++class CancelBookingRequest(BaseModel):
++    """Annulation d'une réservation."""
++    model_config = ConfigDict(extra="forbid")
++
++    reason: str | None = Field(default=None, max_length=200)
++
++
++class UpdateBookingRequest(BaseModel):
++    """Action institution sur une réservation."""
++    model_config = ConfigDict(extra="forbid")
++
++    note: str | None = Field(default=None, max_length=1000)
++
++
++class BookingResponse(BaseModel):
++    model_config = ConfigDict(from_attributes=True)
++
++    id: str
++    org_id: str
++    agency_id: str
++    service_id: str
++    slot_id: str
++    visitor_user_id: str | None
++    visitor_label: str | None
++    status: str
++    reminder_sent_at: datetime | None
++    cancelled_at: datetime | None
++    created_at: datetime | None
++
++
++class BookingWithSlotResponse(BaseModel):
++    """Réservation enrichie des infos du créneau (listing institution/visiteur)."""
++    model_config = ConfigDict(from_attributes=True)
++
++    id: str
++    org_id: str
++    agency_id: str
++    service_id: str
++    slot_id: str
++    visitor_user_id: str | None
++    visitor_label: str | None
++    status: str
++    slot_start_at: datetime | None
++    slot_duration_minutes: int | None
++    reminder_sent_at: datetime | None
++    cancelled_at: datetime | None
++    created_at: datetime | None
+diff --git a/app/services/booking_service.py b/app/services/booking_service.py
+new file mode 100644
+index 0000000..69388f3
+--- /dev/null
++++ b/app/services/booking_service.py
+@@ -0,0 +1,303 @@
++"""
++Service Booking — Logique métier du Lot B : réservations.
++
++Réservation = liaison d'un visiteur à un créneau (slot), avec une
++machine à états : pending → confirmed → completed / cancelled / absent.
++
++Responsabilités :
++  - Réservation atomique : verrou sur le créneau (FOR UPDATE), vérification
++    de la capacité et du conflit (un seul rendez-vous actif par visiteur/service).
++  - Confirmation (visiteur ou institution selon le modèle).
++  - Annulation (libération de la place).
++  - Marquage absent (libération ou marquage selon la règle).
++  - Rappel automatique (notification in_app, marque reminder_sent_at).
++
++Pattern : Router → Service → Model.
++Isolation multi-tenant : toutes les requêtes filtrent par org_id.
++"""
++import uuid
++from datetime import datetime, timedelta, timezone
++
++from fastapi import HTTPException, status
++from sqlalchemy import func, select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.models.booking import (
++    ACTIVE_BOOKING_STATUSES,
++    Booking,
++    BookingStatus,
++)
++from app.models.branch import Branch, Service
++from app.models.notification import Notification, NotificationChannel, NotificationStatus
++from app.models.slot import Slot, SlotStatus
++from app.schemas.booking import CreateBookingRequest
++
++
++# Statuts où une annulation libère la place du créneau.
++CANCELLABLE_STATUSES = (BookingStatus.PENDING, BookingStatus.CONFIRMED)
++
++
++class BookingService:
++
++    def __init__(self, db: AsyncSession) -> None:
++        self.db = db
++
++    # ── Vérifications ─────────────────────────────────────────────────────────
++
++    async def _verify_agency_service(self, agency_id: str, service_id: str, org_id: str) -> None:
++        agency = await self.db.scalar(
++            select(Branch).where(Branch.id == agency_id, Branch.org_id == org_id)
++        )
++        if agency is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Agence introuvable")
++        service = await self.db.scalar(
++            select(Service).where(
++                Service.id == service_id,
++                Service.org_id == org_id,
++                Service.branch_id == agency_id,
++            )
++        )
++        if service is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Service introuvable")
++
++    async def _get_slot_owned(self, org_id: str, slot_id: str) -> Slot:
++        slot = await self.db.scalar(
++            select(Slot).where(Slot.id == slot_id, Slot.org_id == org_id)
++        )
++        if slot is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Créneau introuvable")
++        return slot
++
++    async def _count_active(self, slot_id: str) -> int:
++        return await self.db.scalar(
++            select(func.count(Booking.id)).where(
++                Booking.slot_id == slot_id,
++                Booking.status.in_(ACTIVE_BOOKING_STATUSES),
++            )
++        ) or 0
++
++    async def _has_active_booking_for_service(self, visitor_user_id: str, service_id: str) -> bool:
++        """Un visiteur ne peut avoir qu'un seul rendez-vous actif par service."""
++        existing = await self.db.scalar(
++            select(Booking.id).where(
++                Booking.visitor_user_id == visitor_user_id,
++                Booking.service_id == service_id,
++                Booking.status.in_(ACTIVE_BOOKING_STATUSES),
++            ).limit(1)
++        )
++        return existing is not None
++
++    # ── Réservation (visiteur) ────────────────────────────────────────────────
++
++    async def create(self, org_id: str, visitor_user_id: str, data: CreateBookingRequest) -> dict:
++        """Réserve un créneau. Atomicité : verrou sur le créneau + vérification capacité."""
++        await self._verify_agency_service(data.agency_id, data.service_id, org_id)
++
++        # Verrou sur le créneau pour éviter les sur-réservations concurrentes.
++        slot = await self.db.scalar(
++            select(Slot).where(
++                Slot.id == data.slot_id,
++                Slot.org_id == org_id,
++                Slot.agency_id == data.agency_id,
++                Slot.service_id == data.service_id,
++            ).with_for_update()
++        )
++        if slot is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Créneau introuvable")
++        if slot.status != SlotStatus.OPEN:
++            raise HTTPException(status.HTTP_409_CONFLICT, "Le créneau est fermé")
++
++        if await self._has_active_booking_for_service(visitor_user_id, data.service_id):
++            raise HTTPException(
++                status.HTTP_409_CONFLICT,
++                "Vous avez déjà un rendez-vous actif pour ce service",
++            )
++
++        occupied = await self._count_active(slot.id)
++        if occupied >= slot.capacity:
++            raise HTTPException(status.HTTP_409_CONFLICT, "Le créneau est complet")
++
++        booking = Booking(
++            id=str(uuid.uuid4()),
++            org_id=org_id,
++            agency_id=data.agency_id,
++            service_id=data.service_id,
++            slot_id=slot.id,
++            visitor_user_id=visitor_user_id,
++            visitor_label=data.visitor_label,
++            status=BookingStatus.CONFIRMED,
++        )
++        self.db.add(booking)
++        await self.db.commit()
++        await self.db.refresh(booking)
++        return self._to_dict(booking)
++
++    # ── Consultation ───────────────────────────────────────────────────────────
++
++    async def list_for_visitor(self, org_id: str, visitor_user_id: str) -> list[dict]:
++        """Mes réservations."""
++        rows = await self.db.scalars(
++            select(Booking).where(
++                Booking.org_id == org_id,
++                Booking.visitor_user_id == visitor_user_id,
++            ).order_by(Booking.created_at.desc())
++        )
++        return [self._to_dict(b) for b in rows]
++
++    async def list_for_agency(
++        self, org_id: str, agency_id: str,
++        status: str | None = None, date: datetime | None = None,
++    ) -> list[dict]:
++        """Listing institution (filtre par statut et/ou jour)."""
++        conditions = [Booking.org_id == org_id, Booking.agency_id == agency_id]
++        if status:
++            conditions.append(Booking.status == BookingStatus(status))
++        if date is not None:
++            day_start = datetime(date.year, date.month, date.day, tzinfo=timezone.utc)
++            day_end = day_start.replace(hour=23, minute=59, second=59)
++            conditions += [
++                Booking.created_at >= day_start,
++                Booking.created_at <= day_end,
++            ]
++        rows = await self.db.scalars(
++            select(Booking).where(*conditions).order_by(Booking.created_at.desc())
++        )
++        out = []
++        for b in rows:
++            out.append(await self._enrich(b))
++        return out
++
++    async def get_by_id(self, org_id: str, booking_id: str) -> dict:
++        booking = await self._get_owned(org_id, booking_id)
++        return await self._enrich(booking)
++
++    # ── Actions institution ───────────────────────────────────────────────────
++
++    async def confirm(self, org_id: str, booking_id: str) -> dict:
++        """Confirmer une réservation en attente."""
++        booking = await self._get_owned(org_id, booking_id)
++        if booking.status != BookingStatus.PENDING:
++            raise HTTPException(status.HTTP_409_CONFLICT, "La réservation n'est pas en attente")
++        booking.status = BookingStatus.CONFIRMED
++        await self.db.commit()
++        await self.db.refresh(booking)
++        return await self._enrich(booking)
++
++    async def cancel(self, org_id: str, booking_id: str, actor_id: str | None, reason: str | None) -> dict:
++        """Annuler une réservation (visiteur ou institution). Libération de la place."""
++        booking = await self._get_owned(org_id, booking_id)
++        if booking.status not in CANCELLABLE_STATUSES:
++            raise HTTPException(
++                status.HTTP_409_CONFLICT,
++                "Cette réservation ne peut plus être annulée",
++            )
++        booking.status = BookingStatus.CANCELLED
++        booking.cancelled_at = datetime.now(timezone.utc)
++        booking.cancelled_by = actor_id
++        booking.note = reason
++        await self.db.commit()
++        await self.db.refresh(booking)
++        return await self._enrich(booking)
++
++    async def mark_absent(self, org_id: str, booking_id: str, actor_id: str | None) -> dict:
++        """Marquer une réservation absente (créneau arrivé, visiteur absent)."""
++        booking = await self._get_owned(org_id, booking_id)
++        if booking.status not in (BookingStatus.CONFIRMED, BookingStatus.PENDING):
++            raise HTTPException(status.HTTP_409_CONFLICT, "La réservation n'est pas active")
++        booking.status = BookingStatus.ABSENT
++        booking.cancelled_at = datetime.now(timezone.utc)
++        booking.cancelled_by = actor_id
++        await self.db.commit()
++        await self.db.refresh(booking)
++        return await self._enrich(booking)
++
++    async def complete(self, org_id: str, booking_id: str) -> dict:
++        """Marquer la réservation comme terminée (visiteur reçu)."""
++        booking = await self._get_owned(org_id, booking_id)
++        if booking.status != BookingStatus.CONFIRMED:
++            raise HTTPException(status.HTTP_409_CONFLICT, "La réservation n'est pas confirmée")
++        booking.status = BookingStatus.COMPLETED
++        await self.db.commit()
++        await self.db.refresh(booking)
++        return await self._enrich(booking)
++
++    # ── Rappel automatique ─────────────────────────────────────────────────────
++
++    async def send_reminder(self, booking: Booking) -> None:
++        """Envoie un rappel (notification in_app) et marque reminder_sent_at."""
++        if booking.reminder_sent_at is not None:
++            return
++        booking.reminder_sent_at = datetime.now(timezone.utc)
++        self.db.add(Notification(
++            id=str(uuid.uuid4()),
++            org_id=booking.org_id,
++            user_id=booking.visitor_user_id,
++            channel=NotificationChannel.IN_APP,
++            title="Rappel : votre rendez-vous",
++            body=(
++                f"Votre rendez-vous est confirmé. Merci de vous présenter "
++                f"à l'heure du créneau."
++            ),
++            status=NotificationStatus.SENT,
++            sent_at=datetime.now(timezone.utc),
++        ))
++        await self.db.commit()
++
++    async def process_due_reminders(self, org_id: str, lead_minutes: int = 60) -> int:
++        """Envoie les rappels pour les réservations confirmées arrivant sous `lead_minutes`.
++
++        Renvoie le nombre de rappels envoyés. Le déclenchement périodique est
++        assuré par une tâche de fond (hors de ce service).
++        """
++        now = datetime.now(timezone.utc)
++        threshold = now + timedelta(minutes=lead_minutes)
++        rows = await self.db.scalars(
++            select(Booking).where(
++                Booking.org_id == org_id,
++                Booking.status == BookingStatus.CONFIRMED,
++                Booking.reminder_sent_at.is_(None),
++            )
++        )
++        count = 0
++        # Joindre le créneau pour filtrer sur start_at.
++        for booking in rows:
++            slot = await self.db.get(Slot, booking.slot_id)
++            if slot is None or slot.start_at > threshold:
++                continue
++            await self.send_reminder(booking)
++            count += 1
++        return count
++
++    # ── Utilitaires ───────────────────────────────────────────────────────────
++
++    async def _get_owned(self, org_id: str, booking_id: str) -> Booking:
++        booking = await self.db.scalar(
++            select(Booking).where(Booking.id == booking_id, Booking.org_id == org_id)
++        )
++        if booking is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Réservation introuvable")
++        return booking
++
++    def _to_dict(self, booking: Booking) -> dict:
++        return {
++            "id": booking.id,
++            "org_id": booking.org_id,
++            "agency_id": booking.agency_id,
++            "service_id": booking.service_id,
++            "slot_id": booking.slot_id,
++            "visitor_user_id": booking.visitor_user_id,
++            "visitor_label": booking.visitor_label,
++            "status": booking.status.value,
++            "reminder_sent_at": booking.reminder_sent_at,
++            "cancelled_at": booking.cancelled_at,
++            "created_at": booking.created_at,
++        }
++
++    async def _enrich(self, booking: Booking) -> dict:
++        """Réservation enrichie des infos du créneau (chargement explicite)."""
++        slot = await self.db.get(Slot, booking.slot_id)
++        return {
++            **self._to_dict(booking),
++            "slot_start_at": slot.start_at if slot else None,
++            "slot_duration_minutes": slot.duration_minutes if slot else None,
++        }
+diff --git a/tests/test_lot_b_bookings.py b/tests/test_lot_b_bookings.py
+new file mode 100644
+index 0000000..99012ee
+--- /dev/null
++++ b/tests/test_lot_b_bookings.py
+@@ -0,0 +1,165 @@
++"""
++Tests — Lot B : service BookingService (réservations).
++
++Couvre :
++  - réservation d'un créneau (confirmation immédiate)
++  - refus si créneau complet (capacité)
++  - refus si visiteur a déjà un rendez-vous actif pour le service
++  - annulation (libération de la place)
++  - marquage absent
++  - rappel (notification + reminder_sent_at)
++  - listing visiteur et institution
++"""
++import uuid
++from datetime import datetime, timezone, timedelta
++
++import pytest
++from fastapi import HTTPException
++from sqlalchemy import select
++
++from app.models import (
++    Organization, Branch, Service, User, UserRole,
++    Slot, SlotStatus, Notification,
++)
++from app.schemas.booking import CreateBookingRequest
++from app.services.booking_service import BookingService
++
++
++async def _seed(db_session):
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
++    db_session.add(org)
++    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", slug="agence-rdv", sector="bank", city="Gitega")
++    db_session.add(agency)
++    service = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
++    db_session.add(service)
++    visitor = User(id=str(uuid.uuid4()), phone="0600000002", role=UserRole.CLIENT)
++    db_session.add(visitor)
++    await db_session.commit()
++    return org, agency, service, visitor
++
++
++async def _make_slot(db_session, org, agency, service, capacity=2):
++    slot = Slot(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, start_at=datetime.now(timezone.utc) + timedelta(hours=1),
++        duration_minutes=30, capacity=capacity, status=SlotStatus.OPEN,
++    )
++    db_session.add(slot)
++    await db_session.commit()
++    return slot
++
++
++async def test_create_booking_confirmed(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot = await _make_slot(db_session, org, agency, service)
++    svc = BookingService(db_session)
++    booking = await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++        visitor_label="Client",
++    ))
++    assert booking["status"] == "confirmed"
++    assert booking["slot_id"] == slot.id
++
++
++async def test_create_booking_slot_full_refused(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot = await _make_slot(db_session, org, agency, service, capacity=1)
++    svc = BookingService(db_session)
++    # Prend la seule place.
++    await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++    ))
++    other = User(id=str(uuid.uuid4()), phone="0600000003", role=UserRole.CLIENT)
++    db_session.add(other)
++    await db_session.commit()
++    with pytest.raises(HTTPException) as exc:
++        await svc.create(org.id, other.id, CreateBookingRequest(
++            agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++        ))
++    assert exc.value.status_code == 409
++
++
++async def test_create_booking_duplicate_active_refused(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot1 = await _make_slot(db_session, org, agency, service)
++    slot2 = await _make_slot(db_session, org, agency, service)
++    svc = BookingService(db_session)
++    await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot1.id,
++    ))
++    # Même visiteur, même service → refus.
++    with pytest.raises(HTTPException) as exc:
++        await svc.create(org.id, visitor.id, CreateBookingRequest(
++            agency_id=agency.id, service_id=service.id, slot_id=slot2.id,
++        ))
++    assert exc.value.status_code == 409
++
++
++async def test_cancel_booking_frees_place(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot = await _make_slot(db_session, org, agency, service, capacity=1)
++    svc = BookingService(db_session)
++    booking = await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++    ))
++    # Annule → la place est libérée.
++    cancelled = await svc.cancel(org.id, booking["id"], visitor.id, "ma raison")
++    assert cancelled["status"] == "cancelled"
++    # Un autre visiteur peut réserver.
++    other = User(id=str(uuid.uuid4()), phone="0600000004", role=UserRole.CLIENT)
++    db_session.add(other)
++    await db_session.commit()
++    booking2 = await svc.create(org.id, other.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++    ))
++    assert booking2["status"] == "confirmed"
++
++
++async def test_mark_absent(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot = await _make_slot(db_session, org, agency, service)
++    svc = BookingService(db_session)
++    booking = await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++    ))
++    result = await svc.mark_absent(org.id, booking["id"], None)
++    assert result["status"] == "absent"
++
++
++async def test_send_reminder(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot = await _make_slot(db_session, org, agency, service)
++    svc = BookingService(db_session)
++    booking = await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++    ))
++    from app.models.booking import Booking as BookingModel
++    row = await db_session.get(BookingModel, booking["id"])
++    await svc.send_reminder(row)
++
++    # reminder_sent_at est marqué et une notification in_app a été créée.
++    refreshed = await db_session.get(BookingModel, booking["id"])
++    assert refreshed.reminder_sent_at is not None
++    notifs = await db_session.scalars(
++        select(Notification).where(
++            Notification.org_id == org.id,
++            Notification.user_id == visitor.id,
++        )
++    )
++    assert any(n.channel.value == "in_app" for n in notifs)
++
++
++async def test_list_for_visitor_and_agency(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    slot = await _make_slot(db_session, org, agency, service)
++    svc = BookingService(db_session)
++    await svc.create(org.id, visitor.id, CreateBookingRequest(
++        agency_id=agency.id, service_id=service.id, slot_id=slot.id,
++    ))
++    mine = await svc.list_for_visitor(org.id, visitor.id)
++    assert len(mine) == 1
++    agency_list = await svc.list_for_agency(org.id, agency.id)
++    assert len(agency_list) == 1
++    # enrichi : infos du créneau présentes.
++    assert agency_list[0]["slot_start_at"] is not None
++    assert agency_list[0]["slot_duration_minutes"] == 30
+-- 
+2.39.5
+

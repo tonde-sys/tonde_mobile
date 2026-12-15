@@ -33,11 +33,11 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 class HomeTab extends ConsumerWidget {
   const HomeTab({
     super.key,
-    required this.onNotifications,
+    required this.onRendezvous,
     required this.onAssistance,
   });
 
-  final VoidCallback onNotifications;
+  final VoidCallback onRendezvous;
   final VoidCallback onAssistance;
 
   @override
@@ -56,7 +56,7 @@ class HomeTab extends ConsumerWidget {
           // de pouce quelle que soit la position dans la page.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: _Header(onNotifications: onNotifications),
+            child: _Header(onRendezvous: onRendezvous),
           ),
           Expanded(
             child: ListView(
@@ -155,9 +155,9 @@ class HomeTab extends ConsumerWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.onNotifications});
+  const _Header({required this.onRendezvous});
 
-  final VoidCallback onNotifications;
+  final VoidCallback onRendezvous;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -192,11 +192,11 @@ class _Header extends ConsumerWidget {
       ),
       trailing: Row(
         children: [
-          // Raccourci vers les notifications, sans compteur : la pastille
-          // vit sur l'onglet Notifications, un seul endroit suffit.
+          // Raccourci vers l'onglet Rendez-vous, sans compteur : l'onglet
+          // lui-même centralise les rendez-vous, un seul endroit suffit.
           IconButton(
-            tooltip: l10n.tabNotifications,
-            onPressed: onNotifications,
+            tooltip: l10n.tabRendezvous,
+            onPressed: onRendezvous,
             icon: const Icon(Icons.notifications_none_rounded),
           ),
           const _Avatar(),

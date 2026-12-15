@@ -1,0 +1,685 @@
+From fa54fe79c48405392e026c0efdd550836178a23a Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Mon, 14 Dec 2026 18:29:45 +0000
+Subject: [PATCH] =?UTF-8?q?feat(lot-b):=20logiques=20backend=20des=20cr?=
+ =?UTF-8?q?=C3=A9neaux?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Service SlotService : création, génération par récurrence, fermeture,
+suppression (refus si réservations actives), disponibilité. Router
+slots (institution superviseur + visiteur). Schémas Pydantic. Tests
+du service (chevauchement, récurrence, capacité, disponibilité).
+---
+ app/main.py                  |   2 +
+ app/routers/slots.py         | 139 ++++++++++++++++++++
+ app/schemas/slot.py          |  80 ++++++++++++
+ app/services/slot_service.py | 247 +++++++++++++++++++++++++++++++++++
+ tests/test_lot_b_slots.py    | 147 +++++++++++++++++++++
+ 5 files changed, 614 insertions(+)
+ create mode 100644 app/routers/slots.py
+ create mode 100644 app/schemas/slot.py
+ create mode 100644 app/services/slot_service.py
+ create mode 100644 tests/test_lot_b_slots.py
+
+diff --git a/app/main.py b/app/main.py
+index 2002adf..bfabfdd 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -42,6 +42,7 @@ from app.routers import (
+     organizations,
+     public,
+     qape_review,
++    slots,
+     sync,
+     tickets,
+ )
+@@ -218,6 +219,7 @@ app.include_router(broadcasts.router,      prefix="/api/v1/organizations", tags=
+ app.include_router(services_router.router, prefix="/api/v1",               tags=["🛎 Services"])
+ app.include_router(public.router,          prefix="/api/v1",               tags=["📺 Public"])
+ app.include_router(analytics.router,       prefix="/api/v1/organizations", tags=["📊 Analytics"])
++app.include_router(slots.router,           prefix="/api/v1/organizations", tags=["📅 Créneaux (lot B)"])
+ app.include_router(exports.router,         prefix="/api/v1/organizations", tags=["📤 Exports"])
+ app.include_router(audit.router,           prefix="/api/v1/audit",         tags=["📜 Audit"])
+ app.include_router(
+diff --git a/app/routers/slots.py b/app/routers/slots.py
+new file mode 100644
+index 0000000..be86791
+--- /dev/null
++++ b/app/routers/slots.py
+@@ -0,0 +1,139 @@
++"""
++Router Slots — Lot B : créneaux (slots).
++
++Routes institution (Superviseur) :
++  - Créer / générer / modifier / fermer / supprimer / lister les créneaux.
++
++Routes visiteur (authentifié) :
++  - Consulter la disponibilité d'un créneau (place restante).
++
++Aucune logique métier ici : tout délègue à SlotService.
++Isolation multi-tenant par org_id (assert_branch_access pour le staff).
++"""
++from datetime import datetime
++
++from fastapi import APIRouter, Depends, HTTPException, Query, status
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.access import assert_branch_access
++from app.core.database import get_db
++from app.core.deps import get_current_supervisor, get_current_user
++from app.models.user import User
++from app.schemas.slot import (
++    CreateSlotRequest,
++    GenerateSlotsRequest,
++    UpdateSlotRequest,
++)
++from app.services.slot_service import SlotService
++
++router = APIRouter()
++
++
++# ── Institution (Superviseur) ──────────────────────────────────────────────────
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/services/{service_id}/slots",
++    status_code=status.HTTP_201_CREATED,
++    summary="Créer un créneau",
++)
++async def create_slot(
++    org_id: str,
++    agency_id: str,
++    service_id: str,
++    body: CreateSlotRequest,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = SlotService(db)
++    slot = await svc.create(org_id, body)
++    return {"success": True, "data": slot}
++
++
++@router.post(
++    "/{org_id}/agencies/{agency_id}/services/{service_id}/slots/generate",
++    status_code=status.HTTP_201_CREATED,
++    summary="Générer des créneaux par récurrence",
++)
++async def generate_slots(
++    org_id: str,
++    agency_id: str,
++    service_id: str,
++    body: GenerateSlotsRequest,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = SlotService(db)
++    slots = await svc.generate(org_id, body)
++    return {"success": True, "data": slots, "count": len(slots)}
++
++
++@router.get(
++    "/{org_id}/agencies/{agency_id}/slots",
++    summary="Lister les créneaux d'une agence",
++)
++async def list_slots(
++    org_id: str,
++    agency_id: str,
++    date: datetime | None = Query(default=None, description="Filtre par jour (ISO 8601)"),
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = SlotService(db)
++    slots = await svc.list_for_agency(org_id, agency_id, date)
++    return {"success": True, "data": slots}
++
++
++@router.patch(
++    "/{org_id}/agencies/{agency_id}/slots/{slot_id}",
++    summary="Modifier un créneau (capacité, durée, statut)",
++)
++async def update_slot(
++    org_id: str,
++    agency_id: str,
++    slot_id: str,
++    body: UpdateSlotRequest,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = SlotService(db)
++    slot = await svc.update(org_id, slot_id, body)
++    return {"success": True, "data": slot}
++
++
++@router.delete(
++    "/{org_id}/agencies/{agency_id}/slots/{slot_id}",
++    summary="Supprimer un créneau",
++)
++async def delete_slot(
++    org_id: str,
++    agency_id: str,
++    slot_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_supervisor),
++) -> dict:
++    await assert_branch_access(db, current_user, org_id, agency_id)
++    svc = SlotService(db)
++    await svc.delete(org_id, slot_id)
++    return {"success": True, "message": "Créneau supprimé"}
++
++
++# ── Visiteur (authentifié) ─────────────────────────────────────────────────────
++
++@router.get(
++    "/{org_id}/agencies/{agency_id}/slots/{slot_id}/availability",
++    summary="Disponibilité d'un créneau (place restante)",
++)
++async def slot_availability(
++    org_id: str,
++    agency_id: str,
++    slot_id: str,
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++) -> dict:
++    svc = SlotService(db)
++    data = await svc.availability(org_id, slot_id)
++    return {"success": True, "data": data}
+diff --git a/app/schemas/slot.py b/app/schemas/slot.py
+new file mode 100644
+index 0000000..53eed1a
+--- /dev/null
++++ b/app/schemas/slot.py
+@@ -0,0 +1,80 @@
++"""
++Schémas Pydantic v2 — module Lot B : créneaux (slots).
++
++Créneau = plage de temps réservable pour un service, dans une agence,
++un jour donné, avec une capacité et un état (ouvert / fermé).
++"""
++from datetime import datetime
++
++from pydantic import BaseModel, ConfigDict, Field, field_validator
++
++
++class CreateSlotRequest(BaseModel):
++    """Création d'un seul créneau."""
++    model_config = ConfigDict(extra="forbid")
++
++    agency_id: str
++    service_id: str
++    start_at: datetime
++    duration_minutes: int = Field(ge=5, le=480)
++    capacity: int = Field(default=1, ge=1, le=1000)
++    status: str = Field(default="open", pattern="^(open|closed)$")
++
++    @field_validator("capacity")
++    @classmethod
++    def capacity_positive(cls, v: int) -> int:
++        if v < 1:
++            raise ValueError("La capacité doit être d'au moins 1")
++        return v
++
++
++class GenerateSlotsRequest(BaseModel):
++    """Génération par récurrence de plusieurs créneaux."""
++    model_config = ConfigDict(extra="forbid")
++
++    agency_id: str
++    service_id: str
++    start_at: datetime          # Début de la première occurrence
++    duration_minutes: int = Field(ge=5, le=480)
++    capacity: int = Field(default=1, ge=1, le=1000)
++    # Récurrence : tous les `frequency_minutes` minutes, sur `count` occurrences.
++    frequency_minutes: int = Field(ge=1, le=1440)
++    count: int = Field(default=1, ge=1, le=1000)
++
++
++class UpdateSlotRequest(BaseModel):
++    """Mise à jour partielle : capacité, statut (fermeture), durée."""
++    model_config = ConfigDict(extra="forbid")
++
++    capacity: int | None = Field(default=None, ge=1, le=1000)
++    status: str | None = Field(default=None, pattern="^(open|closed)$")
++    duration_minutes: int | None = Field(default=None, ge=5, le=480)
++
++
++class SlotResponse(BaseModel):
++    model_config = ConfigDict(from_attributes=True)
++
++    id: str
++    org_id: str
++    agency_id: str
++    service_id: str
++    start_at: datetime
++    duration_minutes: int
++    capacity: int
++    status: str
++    created_at: datetime | None
++
++
++class SlotAvailabilityResponse(BaseModel):
++    """Créneau vue par le visiteur, avec la place restante."""
++    model_config = ConfigDict(from_attributes=True)
++
++    id: str
++    agency_id: str
++    service_id: str
++    start_at: datetime
++    duration_minutes: int
++    capacity: int
++    status: str
++    remaining: int              # places encore disponibles (0 si plein / fermé)
++    available: bool             # réservable (ouvert et place libre)
+diff --git a/app/services/slot_service.py b/app/services/slot_service.py
+new file mode 100644
+index 0000000..b4fc979
+--- /dev/null
++++ b/app/services/slot_service.py
+@@ -0,0 +1,247 @@
++"""
++Service Slot — Logique métier du Lot B : gestion des créneaux (slots).
++
++Créneau = plage de temps réservable pour un service, dans une agence,
++un jour donné, avec une capacité et un état (ouvert / fermé).
++
++Responsabilités :
++  - Création d'un créneau, vérification du conflit (chevauchement sur le
++    même service/jour).
++  - Génération par récurrence (fréquence × occurrences).
++  - Modification (capacité, durée) et fermeture.
++  - Consultation de disponibilité pour le visiteur (place restante).
++
++Pattern : Router → Service → Model.
++Isolation multi-tenant : toutes les requêtes filtrent par org_id.
++"""
++import uuid
++from datetime import datetime, timedelta, timezone
++
++from fastapi import HTTPException, status
++from sqlalchemy import func, select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.models.booking import ACTIVE_BOOKING_STATUSES, Booking
++from app.models.branch import Branch, Service
++from app.models.slot import Slot, SlotStatus
++from app.schemas.slot import (
++    CreateSlotRequest,
++    GenerateSlotsRequest,
++    UpdateSlotRequest,
++)
++
++
++class SlotService:
++
++    def __init__(self, db: AsyncSession) -> None:
++        self.db = db
++
++    # ── Vérifications ─────────────────────────────────────────────────────────
++
++    async def _verify_agency_service(self, agency_id: str, service_id: str, org_id: str) -> None:
++        """L'agence et le service existent et appartiennent à l'org."""
++        agency = await self.db.scalar(
++            select(Branch).where(Branch.id == agency_id, Branch.org_id == org_id)
++        )
++        if agency is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Agence introuvable")
++        service = await self.db.scalar(
++            select(Service).where(
++                Service.id == service_id,
++                Service.org_id == org_id,
++                Service.branch_id == agency_id,
++            )
++        )
++        if service is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Service introuvable")
++
++    async def _ensure_no_overlap(
++        self, org_id: str, agency_id: str, service_id: str,
++        start_at: datetime, duration_minutes: int, exclude_id: str | None = None,
++    ) -> None:
++        """Deux créneaux ne peuvent pas se chevaucher sur le même service, le même jour.
++
++        Le test de chevauchement est fait en Python : on charge les créneaux du
++        même service/jour (volume limité) et on compare les plages
++        [start, start+duration]. Plus portable qu'une expression temporelle SQL.
++        """
++        end = start_at + timedelta(minutes=duration_minutes)
++        day_start = datetime(start_at.year, start_at.month, start_at.day, tzinfo=timezone.utc)
++        day_end = day_start + timedelta(days=1)
++        rows = await self.db.scalars(
++            select(Slot).where(
++                Slot.org_id == org_id,
++                Slot.agency_id == agency_id,
++                Slot.service_id == service_id,
++                Slot.start_at >= day_start,
++                Slot.start_at < day_end,
++            )
++        )
++        for s in rows:
++            if exclude_id and s.id == exclude_id:
++                continue
++            s_start = s.start_at if s.start_at.tzinfo else s.start_at.replace(tzinfo=timezone.utc)
++            s_end = s_start + timedelta(minutes=s.duration_minutes)
++            if s_start < end and start_at < s_end:
++                raise HTTPException(
++                    status.HTTP_409_CONFLICT,
++                    "Un créneau chevauche déjà un créneau existant pour ce service",
++                )
++
++    # ── Création ─────────────────────────────────────────────────────────────
++
++    async def create(self, org_id: str, data: CreateSlotRequest) -> dict:
++        """Crée un seul créneau."""
++        await self._verify_agency_service(data.agency_id, data.service_id, org_id)
++        await self._ensure_no_overlap(
++            org_id, data.agency_id, data.service_id, data.start_at, data.duration_minutes,
++        )
++        slot = Slot(
++            id=str(uuid.uuid4()),
++            org_id=org_id,
++            agency_id=data.agency_id,
++            service_id=data.service_id,
++            start_at=data.start_at,
++            duration_minutes=data.duration_minutes,
++            capacity=data.capacity,
++            status=SlotStatus(data.status),
++        )
++        self.db.add(slot)
++        await self.db.commit()
++        await self.db.refresh(slot)
++        return self._to_dict(slot)
++
++    async def generate(self, org_id: str, data: GenerateSlotsRequest) -> list[dict]:
++        """Génère une série de créneaux par récurrence (frequency × count)."""
++        await self._verify_agency_service(data.agency_id, data.service_id, org_id)
++        created: list[dict] = []
++        for i in range(data.count):
++            start_at = data.start_at + timedelta(minutes=i * data.frequency_minutes)
++            # Vérifie le conflit par rapport aux créneaux déjà existants ; les
++            # créneaux créés dans cette même série ne se chevauchent pas
++            # entre eux (fréquence > durée attendue), donc on exclut uniquement
++            # les conflits avec la base existante.
++            try:
++                await self._ensure_no_overlap(
++                    org_id, data.agency_id, data.service_id,
++                    start_at, data.duration_minutes,
++                )
++            except HTTPException as exc:
++                if exc.status_code == status.HTTP_409_CONFLICT:
++                    raise HTTPException(
++                        status.HTTP_409_CONFLICT,
++                        f"Conflit au créneau #{i + 1} ({start_at}) : un créneau "
++                        "existant chevauche cette occurrence.",
++                    )
++                raise
++            slot = Slot(
++                id=str(uuid.uuid4()),
++                org_id=org_id,
++                agency_id=data.agency_id,
++                service_id=data.service_id,
++                start_at=start_at,
++                duration_minutes=data.duration_minutes,
++                capacity=data.capacity,
++                status=SlotStatus.OPEN,
++            )
++            self.db.add(slot)
++            created.append(slot)
++        await self.db.commit()
++        for slot in created:
++            await self.db.refresh(slot)
++        return [self._to_dict(s) for s in created]
++
++    # ── Modification ──────────────────────────────────────────────────────────
++
++    async def update(self, org_id: str, slot_id: str, data: UpdateSlotRequest) -> dict:
++        """Modifie capacité, durée ou statut (fermeture)."""
++        slot = await self._get_owned(org_id, slot_id)
++        if data.capacity is not None:
++            slot.capacity = data.capacity
++        if data.duration_minutes is not None:
++            await self._ensure_no_overlap(
++                org_id, slot.agency_id, slot.service_id,
++                slot.start_at, data.duration_minutes, exclude_id=slot_id,
++            )
++            slot.duration_minutes = data.duration_minutes
++        if data.status is not None:
++            slot.status = SlotStatus(data.status)
++        await self.db.commit()
++        await self.db.refresh(slot)
++        return self._to_dict(slot)
++
++    async def delete(self, org_id: str, slot_id: str) -> None:
++        """Supprime un créneau (interdit s'il a des réservations actives)."""
++        slot = await self._get_owned(org_id, slot_id)
++        active = await self.db.scalar(
++            select(func.count(Booking.id)).where(
++                Booking.slot_id == slot.id,
++                Booking.status.in_(ACTIVE_BOOKING_STATUSES),
++            )
++        )
++        if active:
++            raise HTTPException(
++                status.HTTP_409_CONFLICT,
++                "Impossible de supprimer un créneau avec des réservations actives. "
++                "Fermez-le à la place.",
++            )
++        await self.db.delete(slot)
++        await self.db.commit()
++
++    # ── Consultation / disponibilité ───────────────────────────────────────────
++
++    async def list_for_agency(self, org_id: str, agency_id: str, date: datetime | None = None) -> list[dict]:
++        """Liste les créneaux d'une agence (filtre optionnel par jour)."""
++        conditions = [Slot.org_id == org_id, Slot.agency_id == agency_id]
++        if date is not None:
++            day_start = datetime(date.year, date.month, date.day, tzinfo=timezone.utc)
++            day_end = day_start + timedelta(days=1)
++            conditions += [Slot.start_at >= day_start, Slot.start_at < day_end]
++        rows = await self.db.scalars(
++            select(Slot).where(*conditions).order_by(Slot.start_at)
++        )
++        return [self._to_dict(s) for s in rows]
++
++    async def availability(self, org_id: str, slot_id: str) -> dict:
++        """Place restante et disponibilité d'un créneau, vue par le visiteur."""
++        slot = await self._get_owned(org_id, slot_id)
++        occupied = await self.db.scalar(
++            select(func.count(Booking.id)).where(
++                Booking.slot_id == slot.id,
++                Booking.status.in_(ACTIVE_BOOKING_STATUSES),
++            )
++        ) or 0
++        remaining = max(0, slot.capacity - occupied)
++        available = slot.status == SlotStatus.OPEN and remaining > 0
++        return {
++            "id": slot.id,
++            "agency_id": slot.agency_id,
++            "service_id": slot.service_id,
++            "start_at": slot.start_at,
++            "duration_minutes": slot.duration_minutes,
++            "capacity": slot.capacity,
++            "status": slot.status.value,
++            "remaining": remaining,
++            "available": available,
++        }
++
++    async def _get_owned(self, org_id: str, slot_id: str) -> Slot:
++        slot = await self.db.scalar(
++            select(Slot).where(Slot.id == slot_id, Slot.org_id == org_id)
++        )
++        if slot is None:
++            raise HTTPException(status.HTTP_404_NOT_FOUND, "Créneau introuvable")
++        return slot
++
++    def _to_dict(self, slot: Slot) -> dict:
++        return {
++            "id": slot.id,
++            "org_id": slot.org_id,
++            "agency_id": slot.agency_id,
++            "service_id": slot.service_id,
++            "start_at": slot.start_at,
++            "duration_minutes": slot.duration_minutes,
++            "capacity": slot.capacity,
++            "status": slot.status.value,
++            "created_at": slot.created_at,
++        }
+diff --git a/tests/test_lot_b_slots.py b/tests/test_lot_b_slots.py
+new file mode 100644
+index 0000000..06cfec6
+--- /dev/null
++++ b/tests/test_lot_b_slots.py
+@@ -0,0 +1,147 @@
++"""
++Tests — Lot B : service SlotService (créneaux).
++
++Couvre :
++  - création d'un créneau
++  - refus de chevauchement (409)
++  - génération par récurrence
++  - fermeture / modification
++  - suppression (interdite avec réservations actives)
++  - disponibilité (place restante)
++"""
++import uuid
++from datetime import datetime, timezone, timedelta
++
++import pytest
++from fastapi import HTTPException
++from sqlalchemy import select
++
++from app.models import (
++    Organization, Branch, Service, User, UserRole,
++    Slot, SlotStatus, Booking, BookingStatus,
++)
++from app.schemas.slot import CreateSlotRequest, GenerateSlotsRequest, UpdateSlotRequest
++from app.services.slot_service import SlotService
++
++
++async def _seed(db_session):
++    org = Organization(id=str(uuid.uuid4()), name="Org RDV", slug="org-rdv", sector="bank")
++    db_session.add(org)
++    agency = Branch(id=str(uuid.uuid4()), org_id=org.id, name="Agence", slug="agence-rdv", sector="bank", city="Gitega")
++    db_session.add(agency)
++    service = Service(id=str(uuid.uuid4()), org_id=org.id, branch_id=agency.id, name="Caisse")
++    db_session.add(service)
++    visitor = User(id=str(uuid.uuid4()), phone="0600000001", role=UserRole.CLIENT)
++    db_session.add(visitor)
++    await db_session.commit()
++    return org, agency, service, visitor
++
++
++async def test_create_slot(db_session):
++    org, agency, service, _ = await _seed(db_session)
++    svc = SlotService(db_session)
++    data = CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=datetime.now(timezone.utc), duration_minutes=30, capacity=2,
++    )
++    slot = await svc.create(org.id, data)
++    assert slot["capacity"] == 2
++    assert slot["status"] == "open"
++
++    found = await db_session.scalar(select(Slot).where(Slot.id == slot["id"]))
++    assert found is not None
++
++
++async def test_create_slot_overlap_refused(db_session):
++    org, agency, service, _ = await _seed(db_session)
++    svc = SlotService(db_session)
++    base = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
++
++    await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=base, duration_minutes=30,
++    ))
++    # Créneau chevauchant le même service/jour.
++    with pytest.raises(HTTPException) as exc:
++        await svc.create(org.id, CreateSlotRequest(
++            agency_id=agency.id, service_id=service.id,
++            start_at=base + timedelta(minutes=10), duration_minutes=30,
++        ))
++    assert exc.value.status_code == 409
++
++
++async def test_generate_slots_recurrence(db_session):
++    org, agency, service, _ = await _seed(db_session)
++    svc = SlotService(db_session)
++    base = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
++    data = GenerateSlotsRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=base, duration_minutes=30, frequency_minutes=60, count=3,
++    )
++    slots = await svc.generate(org.id, data)
++    assert len(slots) == 3
++    # Les occurrences sont espacées de 60 min.
++    assert (slots[1]["start_at"] - slots[0]["start_at"]).total_seconds() == 3600
++
++
++async def test_update_close_slot(db_session):
++    org, agency, service, _ = await _seed(db_session)
++    svc = SlotService(db_session)
++    slot = await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=datetime.now(timezone.utc), duration_minutes=30,
++    ))
++    updated = await svc.update(org.id, slot["id"], UpdateSlotRequest(status="closed"))
++    assert updated["status"] == "closed"
++
++
++async def test_delete_slot_with_active_booking_refused(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    svc = SlotService(db_session)
++    slot = await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=datetime.now(timezone.utc), duration_minutes=30,
++    ))
++    db_session.add(Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot["id"],
++        visitor_user_id=visitor.id, status=BookingStatus.CONFIRMED,
++    ))
++    await db_session.commit()
++    with pytest.raises(HTTPException) as exc:
++        await svc.delete(org.id, slot["id"])
++    assert exc.value.status_code == 409
++
++
++async def test_availability_remaining(db_session):
++    org, agency, service, visitor = await _seed(db_session)
++    svc = SlotService(db_session)
++    slot = await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=datetime.now(timezone.utc), duration_minutes=30, capacity=2,
++    ))
++    # Aucune réservation → 2 places restantes, disponible.
++    avail = await svc.availability(org.id, slot["id"])
++    assert avail["remaining"] == 2
++    assert avail["available"] is True
++
++    # Une réservation confirmée consomme une place.
++    db_session.add(Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot["id"],
++        visitor_user_id=visitor.id, status=BookingStatus.CONFIRMED,
++    ))
++    await db_session.commit()
++    avail = await svc.availability(org.id, slot["id"])
++    assert avail["remaining"] == 1
++
++    # Deuxième réservation → complet, non disponible.
++    db_session.add(Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot["id"],
++        visitor_user_id=visitor.id, status=BookingStatus.CONFIRMED,
++    ))
++    await db_session.commit()
++    avail = await svc.availability(org.id, slot["id"])
++    assert avail["remaining"] == 0
++    assert avail["available"] is False
+-- 
+2.39.5
+
