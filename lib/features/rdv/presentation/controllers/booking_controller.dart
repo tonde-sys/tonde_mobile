@@ -57,9 +57,6 @@ final bookingsControllerProvider =
     NotifierProvider<BookingsController, BookingsState>(BookingsController.new);
 
 class BookingsController extends Notifier<BookingsState> {
-  BookingsController(this.ref);
-
-  final Ref ref;
   late BookingService _service;
   String? _organizationId;
 

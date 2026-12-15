@@ -16,11 +16,6 @@ on:
 
 # Une seule exécution par branche : une série de commits rapprochés ne doit pas
 # empiler cinq jobs identiques.
-# (diagnostic temporaire) permissions d'ecriture pour le token CI
-permissions:
-  contents: write
-  issues: write
-
 concurrency:
   group: mobile-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -115,47 +110,4 @@ jobs:
               title = (names.get(test_id, '') or 'test')[:200].replace(',', ' ').replace('::', ' ')
               path = files.get(test_id, '').split('/test/', 1)[-1]
               print(f"::error file=test/{path},title={title}::{message}")
-          PY
-
-      # (diagnostic temporaire) ecrire analyze.txt dans le repo via API contents
-      - name: Debug write analyze
-        if: always() && github.event.pull_request.number != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          BRANCH: arena/e2a95973-tonde-mobile
-        run: |
-          python3 - <<'PY'
-          import base64, json, os, urllib.request, urllib.error
-          repo = os.environ["REPO"]; branch = os.environ["BRANCH"]
-          tok = os.environ["GH_TOKEN"]
-          try:
-              content = open("analyze.txt", encoding="utf-8").read()
-          except OSError:
-              content = "pas d analyse.txt\n"
-          enc = base64.b64encode(content.encode()).decode()
-          # sha du fichier de destination (peut etre absent)
-          sha = None
-          try:
-              req = urllib.request.Request(
-                  "https://api.github.com/repos/%s/contents/ci-analyze.txt?ref=%s" % (repo, branch),
-                  headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
-              sha = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("sha")
-          except urllib.error.HTTPError as e:
-              pass  # fichier absent
-          payload = {"message": "ci: diagnostic analyze", "content": enc, "branch": branch}
-          if sha:
-              payload["sha"] = sha
-          req = urllib.request.Request(
-              "https://api.github.com/repos/%s/contents/ci-analyze.txt" % repo,
-              data=json.dumps(payload).encode(),
-              headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
-                       "Content-Type": "application/json"}, method="PUT")
-          try:
-              resp = urllib.request.urlopen(req, timeout=30)
-              print("contents:put OK", resp.status)
-          except urllib.error.HTTPError as e:
-              print("HTTP", e.code, e.read().decode()[:300])
-          except Exception as e:
-              print("erreur:", e)
           PY

@@ -68,7 +68,7 @@ final class MockBookingService implements BookingService {
       slotDurationMinutes: 30,
       createdAt: _iso(now),
     );
-    _bookings.add(0, booking);
+    _bookings.insert(0, booking);
     return booking;
   }
 
