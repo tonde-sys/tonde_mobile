@@ -288,6 +288,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabMore => 'More';
 
   @override
+  String get tabRendezvous => 'Rendez-vous';
+
+  @override
+  String get rdvRefresh => 'Refresh';
+
+  @override
+  String get rdvRetry => 'Try again';
+
+  @override
+  String get rdvUpcoming => 'Upcoming';
+
+  @override
+  String get rdvPast => 'Past';
+
+  @override
+  String get rdvCancel => 'Cancel booking';
+
+  @override
+  String get rdvSlotLabel => 'Slot';
+
+  @override
+  String get rdvEmptyTitle => 'No appointments';
+
+  @override
+  String get rdvEmptyBody => 'Your reservations will appear here.';
+
+  @override
+  String get rdvStatusPending => 'Pending';
+
+  @override
+  String get rdvStatusConfirmed => 'Confirmed';
+
+  @override
+  String get rdvStatusCompleted => 'Completed';
+
+  @override
+  String get rdvStatusCancelled => 'Cancelled';
+
+  @override
+  String get rdvStatusAbsent => 'No-show';
+
+  @override
   String get notifWelcome => 'Welcome to TONDE';
 
   @override

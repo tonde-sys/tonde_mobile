@@ -598,6 +598,90 @@ abstract class AppLocalizations {
   /// **'Plus'**
   String get tabMore;
 
+  /// Onglet rendez-vous de la navigation basse (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendez-vous'**
+  String get tabRendezvous;
+
+  /// Action de rafraîchissement de la liste des rendez-vous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualiser'**
+  String get rdvRefresh;
+
+  /// Action de nouvelle tentative après un échec de chargement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get rdvRetry;
+
+  /// Section des rendez-vous à venir dans l'onglet Rendez-vous.
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get rdvUpcoming;
+
+  /// Section des rendez-vous passés dans l'onglet Rendez-vous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passés'**
+  String get rdvPast;
+
+  /// Action d'annulation d'un rendez-vous réservé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler le rendez-vous'**
+  String get rdvCancel;
+
+  /// Étiquette indiquant l'horaire d'un créneau de rendez-vous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneau'**
+  String get rdvSlotLabel;
+
+  /// Titre de l'état vide de l'onglet Rendez-vous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun rendez-vous'**
+  String get rdvEmptyTitle;
+
+  /// Conseil de l'état vide de l'onglet Rendez-vous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos rendez-vous apparaîtront ici.'**
+  String get rdvEmptyBody;
+
+  /// Statut d'une réservation en attente de confirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get rdvStatusPending;
+
+  /// Statut d'une réservation confirmée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmé'**
+  String get rdvStatusConfirmed;
+
+  /// Statut d'un rendez-vous qui a eu lieu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé'**
+  String get rdvStatusCompleted;
+
+  /// Statut d'un rendez-vous annulé par le visiteur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulé'**
+  String get rdvStatusCancelled;
+
+  /// Statut d'un rendez-vous où le visiteur n'est pas venu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Absent'**
+  String get rdvStatusAbsent;
+
   /// Première notification fictive de la démo.
   ///
   /// In fr, this message translates to:

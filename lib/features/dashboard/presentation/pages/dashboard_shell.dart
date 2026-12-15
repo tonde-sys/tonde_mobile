@@ -4,11 +4,10 @@ import 'package:tonde/core/layout/app_breakpoints.dart';
 import 'package:tonde/features/dashboard/presentation/pages/assistance_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/home_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/more_tab.dart';
-import 'package:tonde/features/dashboard/presentation/pages/notifications_tab.dart';
+import 'package:tonde/features/dashboard/presentation/pages/rendezvous_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/tickets_tab.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/offline_banner.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/tonde_navigation_bar.dart';
-import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Coquille du tableau de bord.
@@ -31,7 +30,6 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unread = ref.watch(unreadNotificationsProvider);
     final useRail = AppBreakpoints.of(context).usesRail;
 
     final destinations = <TondeNavigationDestination>[
@@ -46,11 +44,12 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         label: l10n.tabTickets,
       ),
       TondeNavigationDestination(
-        // Le badge ne compte que ce qui a réellement été reçu : une pastille
-        // permanente finirait par ne plus rien signaler.
-        icon: _NotificationIcon(count: unread, selected: false),
-        selectedIcon: _NotificationIcon(count: unread, selected: true),
-        label: l10n.tabNotifications,
+        // L'ancien onglet Notifications laisse place au lot B : l'usager
+        // retrouve ici ses rendez-vous réservés, comme il retrouvait avant
+        // ses alertes.
+        icon: const Icon(Icons.calendar_month_outlined),
+        selectedIcon: const Icon(Icons.calendar_month),
+        label: l10n.tabRendezvous,
       ),
       TondeNavigationDestination(
         icon: const Icon(Icons.headset_mic_outlined),
@@ -72,12 +71,12 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         TickerMode(
           enabled: _index == 0,
           child: HomeTab(
-            onNotifications: () => _select(2),
+            onRendezvous: () => _select(2),
             onAssistance: () => _select(3),
           ),
         ),
         const TicketsTab(),
-        const NotificationsTab(),
+        const RendezvousTab(),
         const AssistanceTab(),
         const MoreTab(),
       ],
@@ -130,25 +129,5 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         ],
       ),
     );
-  }
-}
-
-/// Icône de l'onglet Notifications, avec une pastille seulement s'il y a
-/// quelque chose à lire.
-class _NotificationIcon extends StatelessWidget {
-  const _NotificationIcon({required this.count, required this.selected});
-
-  final int count;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = Icon(
-      selected ? Icons.notifications : Icons.notifications_outlined,
-    );
-    if (count == 0) {
-      return icon;
-    }
-    return Badge(label: Text('$count'), child: icon);
   }
 }

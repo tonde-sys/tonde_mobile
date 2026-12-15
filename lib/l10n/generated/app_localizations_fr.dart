@@ -289,6 +289,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tabMore => 'Plus';
 
   @override
+  String get tabRendezvous => 'Rendez-vous';
+
+  @override
+  String get rdvRefresh => 'Actualiser';
+
+  @override
+  String get rdvRetry => 'Réessayer';
+
+  @override
+  String get rdvUpcoming => 'À venir';
+
+  @override
+  String get rdvPast => 'Passés';
+
+  @override
+  String get rdvCancel => 'Annuler le rendez-vous';
+
+  @override
+  String get rdvSlotLabel => 'Créneau';
+
+  @override
+  String get rdvEmptyTitle => 'Aucun rendez-vous';
+
+  @override
+  String get rdvEmptyBody => 'Vos rendez-vous apparaîtront ici.';
+
+  @override
+  String get rdvStatusPending => 'En attente';
+
+  @override
+  String get rdvStatusConfirmed => 'Confirmé';
+
+  @override
+  String get rdvStatusCompleted => 'Terminé';
+
+  @override
+  String get rdvStatusCancelled => 'Annulé';
+
+  @override
+  String get rdvStatusAbsent => 'Absent';
+
+  @override
   String get notifWelcome => 'Bienvenue sur TONDE';
 
   @override
