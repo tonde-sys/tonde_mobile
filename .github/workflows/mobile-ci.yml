@@ -121,6 +121,6 @@ jobs:
           {
             echo "## Analyse machine (diagnostic)"
             echo '```'
-            cat analyze.txt 2>/dev/null || echo 'pas d'analyse.txt'
+            cat analyze.txt 2>/dev/null || echo "pas d analyse.txt"
             echo '```'
           } | gh pr comment "${{ github.event.pull_request.number }}" --body-file - || true
