@@ -5,6 +5,8 @@ import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
+import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
+import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Rendez-vous : mes rendez-vous réservés via le lot B.
@@ -35,18 +37,29 @@ class RendezvousTab extends ConsumerWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              trailing: IconButton(
-                tooltip: l10n.rdvRefresh,
-                onPressed: state.isRefreshing ? null : state.isLoading ? null : ref.read(bookingsControllerProvider.notifier).refresh,
-                icon: Icon(
-                  state.isRefreshing
-                      ? Icons.circle_outlined
-                      : Icons.refresh,
-                  size: 20,
-                  color: state.isRefreshing
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              trailing: Row(
+                children: [
+                  IconButton(
+                    tooltip: l10n.rdvRefresh,
+                    onPressed: state.isRefreshing ? null : state.isLoading ? null : ref.read(bookingsControllerProvider.notifier).refresh,
+                    icon: Icon(
+                      state.isRefreshing
+                          ? Icons.circle_outlined
+                          : Icons.refresh,
+                      size: 20,
+                      color: state.isRefreshing
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.rdvNewBooking,
+                    icon: const Icon(Icons.add_rounded),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const NewBookingPage()),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -69,6 +82,11 @@ class RendezvousTab extends ConsumerWidget {
                                           booking: booking,
                                           onCancel: () =>
                                               ref.read(bookingsControllerProvider.notifier).cancel(booking.id),
+                                          onOpen: () => Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => BookingDetailPage(booking: booking),
+                                            ),
+                                          ),
                                         ),
                                     ],
                                   ),
@@ -81,6 +99,11 @@ class RendezvousTab extends ConsumerWidget {
                                           booking: booking,
                                           onCancel: () =>
                                               ref.read(bookingsControllerProvider.notifier).cancel(booking.id),
+                                          onOpen: () => Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => BookingDetailPage(booking: booking),
+                                            ),
+                                          ),
                                         ),
                                     ],
                                   ),
@@ -203,10 +226,15 @@ class _EmptyState extends StatelessWidget {
 
 /// Carte d'un rendez-vous : horaire du créneau, statut, annulation au balayage.
 class _RdvTile extends StatelessWidget {
-  const _RdvTile({required this.booking, required this.onCancel});
+  const _RdvTile({
+    required this.booking,
+    required this.onCancel,
+    required this.onOpen,
+  });
 
   final Booking booking;
   final VoidCallback onCancel;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +285,7 @@ class _RdvTile extends StatelessWidget {
             time,
             style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
+          tooltip: l10n.rdvViewDetail,
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -271,6 +300,7 @@ class _RdvTile extends StatelessWidget {
               ),
             ],
           ),
+          onTap: onOpen,
           trailing: canCancel
               ? IconButton(
                   tooltip: l10n.rdvCancel,

@@ -3249,4 +3249,22 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',
   );
+  String get rdvNewBooking;
+  String get rdvNewBookingTitle;
+  String get rdvStepAgency;
+  String get rdvStepService;
+  String get rdvStepSlot;
+  String get rdvPickDate;
+  String get rdvNoAgency;
+  String get rdvNoService;
+  String get rdvNoSlots;
+  String get rdvSlotFull;
+  String get rdvSlotRemaining;
+  String get rdvBook;
+  String get rdvBookingConfirmed;
+  String get rdvBookingConfirmedBody;
+  String get rdvViewBookings;
+  String get rdvBookingFailed;
+  String get rdvDetailTitle;
+  String get rdvViewDetail;
 }

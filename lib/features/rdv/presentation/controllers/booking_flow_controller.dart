@@ -1,0 +1,241 @@
+/// Contrôleur du flux de réservation visiteur — lot B (RDV & créneaux).
+///
+/// Orchestre la découverte agence → service → créneaux d'un jour, puis la
+/// réservation. La liste des agences et des services est fournie par le
+/// repository des organisations (déjà utilisé par le flux ticket) ; la liste
+/// des créneaux par [SlotService] ; la réservation par [BookingService].
+///
+/// L'[organizationId] courante vient du compte connecté (`User.organization`).
+library;
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/organizations/domain/entities/agency.dart';
+import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
+import 'package:tonde/features/organizations/domain/repositories/organization_repository.dart';
+import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
+import 'package:tonde/features/rdv/data/booking_service_provider.dart';
+import 'package:tonde/features/rdv/data/slot_service_provider.dart';
+import 'package:tonde/features/rdv/domain/booking_service.dart';
+import 'package:tonde/features/rdv/domain/entities/booking.dart';
+import 'package:tonde/features/rdv/domain/entities/slot.dart';
+import 'package:tonde/features/rdv/domain/slot_service.dart';
+import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
+
+/// État du flux de réservation en cours.
+class BookingFlowState {
+  const BookingFlowState({
+    this.agencies = const <Agency>[],
+    this.selectedAgency,
+    this.services = const <AgencyService>[],
+    this.selectedService,
+    this.slots = const <Slot>[],
+    this.selectedDate,
+    this.isLoadingAgencies = false,
+    this.isLoadingServices = false,
+    this.isLoadingSlots = false,
+    this.isBooking = false,
+    this.error,
+  });
+
+  final List<Agency> agencies;
+  final Agency? selectedAgency;
+  final List<AgencyService> services;
+  final AgencyService? selectedService;
+  final List<Slot> slots;
+  final DateTime? selectedDate;
+  final bool isLoadingAgencies;
+  final bool isLoadingServices;
+  final bool isLoadingSlots;
+  final bool isBooking;
+  final String? error;
+
+  bool get hasAgency => selectedAgency != null;
+  bool get hasService => selectedService != null;
+
+  BookingFlowState copyWith({
+    List<Agency>? agencies,
+    Agency? selectedAgency,
+    bool clearSelectedAgency = false,
+    List<AgencyService>? services,
+    AgencyService? selectedService,
+    bool clearSelectedService = false,
+    List<Slot>? slots,
+    DateTime? selectedDate,
+    bool? isLoadingAgencies,
+    bool? isLoadingServices,
+    bool? isLoadingSlots,
+    bool? isBooking,
+    String? error,
+    bool clearError = false,
+  }) {
+    return BookingFlowState(
+      agencies: agencies ?? this.agencies,
+      selectedAgency: clearSelectedAgency
+          ? null
+          : (selectedAgency ?? this.selectedAgency),
+      services: services ?? this.services,
+      selectedService: clearSelectedService
+          ? null
+          : (selectedService ?? this.selectedService),
+      slots: slots ?? this.slots,
+      selectedDate: selectedDate ?? this.selectedDate,
+      isLoadingAgencies: isLoadingAgencies ?? this.isLoadingAgencies,
+      isLoadingServices: isLoadingServices ?? this.isLoadingServices,
+      isLoadingSlots: isLoadingSlots ?? this.isLoadingSlots,
+      isBooking: isBooking ?? this.isBooking,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+final bookingFlowControllerProvider =
+    NotifierProvider<BookingFlowController, BookingFlowState>(
+  BookingFlowController.new,
+);
+
+class BookingFlowController extends Notifier<BookingFlowState> {
+  late final OrganizationRepository _orgRepo;
+  late final SlotService _slotService;
+  late final BookingService _bookingService;
+  String? _organizationId;
+
+  @override
+  BookingFlowState build() {
+    _orgRepo = ref.watch(organizationRepositoryProvider);
+    _slotService = ref.watch(slotServiceProvider);
+    _bookingService = ref.watch(bookingServiceProvider);
+    final user = ref.watch(authControllerProvider).value;
+    _organizationId = user?.organization;
+    ref.listen(authControllerProvider, (_, next) {
+      _organizationId = next.value?.organization;
+    });
+    // État initial : pas d'agence chargée, date courante comme jour default.
+    return const BookingFlowState(selectedDate: null);
+  }
+
+  /// Charge la liste des agences de l'organisation.
+  Future<void> loadAgencies() async {
+    final org = _organizationId;
+    if (org == null) return;
+    state = state.copyWith(isLoadingAgencies: true, clearError: true);
+    try {
+      final agencies = await _orgRepo.fetchAgencies(org);
+      state = state.copyWith(
+        agencies: agencies,
+        isLoadingAgencies: false,
+        // Une nouvelle liste d'agences invalide la sélection précédente.
+        clearSelectedAgency: true,
+      );
+    } on Object catch (e) {
+      state = state.copyWith(
+        isLoadingAgencies: false,
+        error: e.toString(),
+      );
+    }
+  }
+
+  /// Sélectionne une agence et charge ses services.
+  Future<void> selectAgency(Agency agency) async {
+    final org = _organizationId;
+    if (org == null) return;
+    state = state.copyWith(
+      selectedAgency: agency,
+      clearSelectedService: true,
+      isLoadingServices: true,
+      clearError: true,
+    );
+    try {
+      final services = await _orgRepo.fetchServices(
+        organizationId: org,
+        agencyId: agency.id,
+      );
+      state = state.copyWith(
+        services: services,
+        isLoadingServices: false,
+      );
+    } on Object catch (e) {
+      state = state.copyWith(
+        isLoadingServices: false,
+        error: e.toString(),
+      );
+    }
+  }
+
+  /// Sélectionne un service et charge les créneaux du jour [date].
+  Future<void> selectServiceAndDate(
+    AgencyService service, {
+    DateTime? date,
+  }) async {
+    final org = _organizationId;
+    final agency = state.selectedAgency;
+    if (org == null || agency == null) return;
+    final selectedDate = date ?? state.selectedDate ?? DateTime.now();
+    state = state.copyWith(
+      selectedService: service,
+      selectedDate: selectedDate,
+      isLoadingSlots: true,
+      clearError: true,
+    );
+    try {
+      final slots = await _slotService.availableSlots(
+        organizationId: org,
+        agencyId: agency.id,
+        serviceId: service.id,
+        date: selectedDate,
+      );
+      state = state.copyWith(
+        slots: slots,
+        isLoadingSlots: false,
+      );
+    } on Object catch (e) {
+      state = state.copyWith(
+        isLoadingSlots: false,
+        error: e.toString(),
+      );
+    }
+  }
+
+  /// Réserve le créneau [slot]. Lève [BookingConflictException] si refusé.
+  ///
+  /// Après la réservation, le flux est réinitialisé et les rendez-vous de
+  /// l'onglet sont rafraîchis (le nouveau rendez-vous apparaît immédiatement).
+  Future<Booking> book(Slot slot) async {
+    final org = _organizationId;
+    final agency = state.selectedAgency;
+    final service = state.selectedService;
+    if (org == null || agency == null || service == null) {
+      throw const BookingConflictException('Aucune organisation sélectionnée');
+    }
+    state = state.copyWith(isBooking: true, clearError: true);
+    try {
+      // Le libellé visiteur est le nom du compte connecté ; le service est
+      // déjà identifié par l'agence et le service sélectionnés.
+      final visitor = ref.read(authControllerProvider).value;
+      final booking = await _bookingService.book(
+        organizationId: org,
+        agencyId: agency.id,
+        serviceId: service.id,
+        slotId: slot.id,
+        visitorLabel: visitor?.name,
+      );
+      // Rafraîchir l'onglet Rendez-vous pour afficher la nouvelle réservation.
+      unawaited(ref.read(bookingsControllerProvider.notifier).refresh());
+      // Réinitialiser le flux (l'agence reste pour une nouvelle réservation).
+      state = state.copyWith(
+        isBooking: false,
+        clearSelectedService: true,
+        slots: const <Slot>[],
+      );
+      return booking;
+    } on BookingConflictException {
+      state = state.copyWith(isBooking: false);
+      rethrow;
+    } on Object catch (e) {
+      state = state.copyWith(isBooking: false, error: e.toString());
+      rethrow;
+    }
+  }
+}
