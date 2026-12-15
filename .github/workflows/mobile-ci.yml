@@ -111,3 +111,14 @@ jobs:
               path = files.get(test_id, '').split('/test/', 1)[-1]
               print(f"::error file=test/{path},title={title}::{message}")
           PY
+
+      # (diagnostic temporaire) upload de l'analyse machine et des résultats tests
+      - name: Debug upload analyze
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analyze-debug
+          path: |
+            analyze.txt
+            test-results.json
+          if-no-files-found: ignore
