@@ -127,7 +127,7 @@ class BookingsController extends Notifier<BookingsState> {
       rethrow;
     } on Object catch (e) {
       state = state.copyWith(error: e.toString());
-      throw e;
+      rethrow;
     }
   }
 

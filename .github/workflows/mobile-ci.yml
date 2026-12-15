@@ -116,7 +116,7 @@ jobs:
               print(f"::error file=test/{path},title={title}::{message}")
           PY
 
-      # (diagnostic temporaire) ecrire analyze.txt via API contents
+      # (diagnostic temporaire) ecrire analyze.txt + flutter analyze via API contents
       - name: Debug write analyze
         if: always() && github.event.pull_request.number != ''
         env:
@@ -124,36 +124,44 @@ jobs:
           REPO: ${{ github.repository }}
           BRANCH: arena/e2a95973-tonde-mobile
         run: |
+          flutter analyze > flutter-analyze.txt 2>&1 || true
           python3 - <<'PY'
           import base64, json, os, urllib.request, urllib.error
           repo = os.environ["REPO"]; branch = os.environ["BRANCH"]
           tok = os.environ["GH_TOKEN"]
-          try:
-              content = open("analyze.txt", encoding="utf-8").read()
-          except OSError:
-              content = "pas d analyse.txt\n"
-          enc = base64.b64encode(content.encode()).decode()
-          sha = None
-          try:
+
+          def send(path, data):
+              enc = base64.b64encode(data.encode()).decode()
+              sha = None
+              try:
+                  req = urllib.request.Request(
+                      "https://api.github.com/repos/%s/contents/%s?ref=%s" % (repo, path, branch),
+                      headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
+                  sha = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("sha")
+              except urllib.error.HTTPError:
+                  pass
+              payload = {"message": "ci: diagnostic analyze", "content": enc, "branch": branch}
+              if sha:
+                  payload["sha"] = sha
               req = urllib.request.Request(
-                  "https://api.github.com/repos/%s/contents/ci-analyze.txt?ref=%s" % (repo, branch),
-                  headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
-              sha = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("sha")
-          except urllib.error.HTTPError:
-              pass
-          payload = {"message": "ci: diagnostic analyze", "content": enc, "branch": branch}
-          if sha:
-              payload["sha"] = sha
-          req = urllib.request.Request(
-              "https://api.github.com/repos/%s/contents/ci-analyze.txt" % repo,
-              data=json.dumps(payload).encode(),
-              headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
-                       "Content-Type": "application/json"}, method="PUT")
+                  "https://api.github.com/repos/%s/contents/%s" % (repo, path),
+                  data=json.dumps(payload).encode(),
+                  headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+                           "Content-Type": "application/json"}, method="PUT")
+              try:
+                  resp = urllib.request.urlopen(req, timeout=30)
+                  print(path, "OK", resp.status)
+              except urllib.error.HTTPError as e:
+                  print(path, "HTTP", e.code, e.read().decode()[:200])
+              except Exception as e:
+                  print(path, "erreur:", e)
+
           try:
-              resp = urllib.request.urlopen(req, timeout=30)
-              print("contents:put OK", resp.status)
-          except urllib.error.HTTPError as e:
-              print("HTTP", e.code, e.read().decode()[:300])
-          except Exception as e:
-              print("erreur:", e)
+              send("ci-analyze.txt", open("analyze.txt", encoding="utf-8").read())
+          except OSError:
+              send("ci-analyze.txt", "pas d analyse.txt\n")
+          try:
+              send("ci-flutter-analyze.txt", open("flutter-analyze.txt", encoding="utf-8").read())
+          except OSError:
+              send("ci-flutter-analyze.txt", "pas de flutter-analyze.txt\n")
           PY
