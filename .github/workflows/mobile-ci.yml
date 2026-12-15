@@ -16,10 +16,6 @@ on:
 
 # Une seule exécution par branche : une série de commits rapprochés ne doit pas
 # empiler cinq jobs identiques.
-# (diagnostic temporaire) permissions d'ecriture pour le token CI
-permissions:
-  contents: write
-
 concurrency:
   group: mobile-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -114,54 +110,4 @@ jobs:
               title = (names.get(test_id, '') or 'test')[:200].replace(',', ' ').replace('::', ' ')
               path = files.get(test_id, '').split('/test/', 1)[-1]
               print(f"::error file=test/{path},title={title}::{message}")
-          PY
-
-      # (diagnostic temporaire) ecrire analyze.txt + flutter analyze via API contents
-      - name: Debug write analyze
-        if: always() && github.event.pull_request.number != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          BRANCH: arena/e2a95973-tonde-mobile
-        run: |
-          flutter analyze > flutter-analyze.txt 2>&1 || true
-          python3 - <<'PY'
-          import base64, json, os, urllib.request, urllib.error
-          repo = os.environ["REPO"]; branch = os.environ["BRANCH"]
-          tok = os.environ["GH_TOKEN"]
-
-          def send(path, data):
-              enc = base64.b64encode(data.encode()).decode()
-              sha = None
-              try:
-                  req = urllib.request.Request(
-                      "https://api.github.com/repos/%s/contents/%s?ref=%s" % (repo, path, branch),
-                      headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
-                  sha = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("sha")
-              except urllib.error.HTTPError:
-                  pass
-              payload = {"message": "ci: diagnostic analyze", "content": enc, "branch": branch}
-              if sha:
-                  payload["sha"] = sha
-              req = urllib.request.Request(
-                  "https://api.github.com/repos/%s/contents/%s" % (repo, path),
-                  data=json.dumps(payload).encode(),
-                  headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
-                           "Content-Type": "application/json"}, method="PUT")
-              try:
-                  resp = urllib.request.urlopen(req, timeout=30)
-                  print(path, "OK", resp.status)
-              except urllib.error.HTTPError as e:
-                  print(path, "HTTP", e.code, e.read().decode()[:200])
-              except Exception as e:
-                  print(path, "erreur:", e)
-
-          try:
-              send("ci-analyze.txt", open("analyze.txt", encoding="utf-8").read())
-          except OSError:
-              send("ci-analyze.txt", "pas d analyse.txt\n")
-          try:
-              send("ci-flutter-analyze.txt", open("flutter-analyze.txt", encoding="utf-8").read())
-          except OSError:
-              send("ci-flutter-analyze.txt", "pas de flutter-analyze.txt\n")
           PY
