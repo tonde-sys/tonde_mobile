@@ -290,6 +290,48 @@ class AppLocalizationsRn extends AppLocalizations {
   String get tabMore => 'Ibindi';
 
   @override
+  String get tabRendezvous => 'Ibikubiyemo';
+
+  @override
+  String get rdvRefresh => 'Kongera';
+
+  @override
+  String get rdvRetry => 'Vizwa';
+
+  @override
+  String get rdvUpcoming => 'Biteze';
+
+  @override
+  String get rdvPast => 'Vuzwe';
+
+  @override
+  String get rdvCancel => 'Gukuraho gahunda';
+
+  @override
+  String get rdvSlotLabel => 'Igihe';
+
+  @override
+  String get rdvEmptyTitle => 'Nta gahunda';
+
+  @override
+  String get rdvEmptyBody => 'Ibikubiyemo byawe bizagarara hano.';
+
+  @override
+  String get rdvStatusPending => 'Kuategerezwa';
+
+  @override
+  String get rdvStatusConfirmed => 'Kemewe';
+
+  @override
+  String get rdvStatusCompleted => 'Vuzwe';
+
+  @override
+  String get rdvStatusCancelled => 'Kukurahwo';
+
+  @override
+  String get rdvStatusAbsent => 'Nta hawe';
+
+  @override
   String get notifWelcome => 'Kaze kuri TONDE';
 
   @override

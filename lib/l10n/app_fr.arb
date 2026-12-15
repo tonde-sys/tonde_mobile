@@ -362,6 +362,62 @@
   "@tabMore": {
     "description": "Onglet plus de la navigation basse."
   },
+  "tabRendezvous": "Rendez-vous",
+  "@tabRendezvous": {
+    "description": "Onglet rendez-vous de la navigation basse (lot B)."
+  },
+  "rdvRefresh": "Actualiser",
+  "@rdvRefresh": {
+    "description": "Action de rafraîchissement de la liste des rendez-vous."
+  },
+  "rdvRetry": "Réessayer",
+  "@rdvRetry": {
+    "description": "Action de nouvelle tentative après un échec de chargement."
+  },
+  "rdvUpcoming": "À venir",
+  "@rdvUpcoming": {
+    "description": "Section des rendez-vous à venir dans l'onglet Rendez-vous."
+  },
+  "rdvPast": "Passés",
+  "@rdvPast": {
+    "description": "Section des rendez-vous passés dans l'onglet Rendez-vous."
+  },
+  "rdvCancel": "Annuler le rendez-vous",
+  "@rdvCancel": {
+    "description": "Action d'annulation d'un rendez-vous réservé."
+  },
+  "rdvSlotLabel": "Créneau",
+  "@rdvSlotLabel": {
+    "description": "Étiquette indiquant l'horaire d'un créneau de rendez-vous."
+  },
+  "rdvEmptyTitle": "Aucun rendez-vous",
+  "@rdvEmptyTitle": {
+    "description": "Titre de l'état vide de l'onglet Rendez-vous."
+  },
+  "rdvEmptyBody": "Vos rendez-vous apparaîtront ici.",
+  "@rdvEmptyBody": {
+    "description": "Conseil de l'état vide de l'onglet Rendez-vous."
+  },
+  "rdvStatusPending": "En attente",
+  "@rdvStatusPending": {
+    "description": "Statut d'une réservation en attente de confirmation."
+  },
+  "rdvStatusConfirmed": "Confirmé",
+  "@rdvStatusConfirmed": {
+    "description": "Statut d'une réservation confirmée."
+  },
+  "rdvStatusCompleted": "Terminé",
+  "@rdvStatusCompleted": {
+    "description": "Statut d'un rendez-vous qui a eu lieu."
+  },
+  "rdvStatusCancelled": "Annulé",
+  "@rdvStatusCancelled": {
+    "description": "Statut d'un rendez-vous annulé par le visiteur."
+  },
+  "rdvStatusAbsent": "Absent",
+  "@rdvStatusAbsent": {
+    "description": "Statut d'un rendez-vous où le visiteur n'est pas venu."
+  },
   "notifWelcome": "Bienvenue sur TONDE",
   "@notifWelcome": {
     "description": "Première notification fictive de la démo."
