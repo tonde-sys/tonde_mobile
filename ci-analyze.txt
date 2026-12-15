@@ -1,5 +1,0 @@
-ERROR|COMPILE_TIME_ERROR|ARGUMENT_TYPE_NOT_ASSIGNABLE|/home/runner/work/tonde_mobile/tonde_mobile/lib/features/rdv/data/mock_booking_service.dart|71|19|1|The argument type 'int' can't be assigned to the parameter type 'Booking'. 
-ERROR|COMPILE_TIME_ERROR|EXTRA_POSITIONAL_ARGUMENTS|/home/runner/work/tonde_mobile/tonde_mobile/lib/features/rdv/data/mock_booking_service.dart|71|22|7|Too many positional arguments: 1 expected, but 2 found.
-ERROR|COMPILE_TIME_ERROR|ARGUMENT_TYPE_NOT_ASSIGNABLE|/home/runner/work/tonde_mobile/tonde_mobile/lib/features/rdv/presentation/controllers/booking_controller.dart|57|57|22|The argument type 'BookingsController Function(Ref)' can't be assigned to the parameter type 'BookingsController Function()'. 
-INFO|LINT|ANNOTATE_OVERRIDES|/home/runner/work/tonde_mobile/tonde_mobile/lib/features/rdv/presentation/controllers/booking_controller.dart|62|13|3|The member 'ref' overrides an inherited member but isn't annotated with '@override'.
-INFO|LINT|USE_RETHROW_WHEN_POSSIBLE|/home/runner/work/tonde_mobile/tonde_mobile/lib/features/rdv/presentation/controllers/booking_controller.dart|133|7|7|Use 'rethrow' to rethrow a caught exception.
