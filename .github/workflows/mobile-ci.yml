@@ -117,10 +117,29 @@ jobs:
         if: always() && github.event.pull_request.number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUM: ${{ github.event.pull_request.number }}
         run: |
-          {
-            echo "## Analyse machine (diagnostic)"
-            echo '```'
-            cat analyze.txt 2>/dev/null || echo "pas d analyse.txt"
-            echo '```'
-          } | gh pr comment "${{ github.event.pull_request.number }}" --body-file - || true
+          python3 - <<'PY'
+          import json, os, urllib.request
+          body = "## Analyse machine (diagnostic)\n```\n"
+          try:
+              body += open("analyze.txt", encoding="utf-8").read()
+          except OSError:
+              body += "pas d analyse.txt"
+          body += "\n```"
+          req = urllib.request.Request(
+              f"https://api.github.com/repos/{os.environ['REPO']}/issues/{os.environ['PR_NUM']}/comments",
+              data=json.dumps({"body": body}).encode(),
+              headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              urllib.request.urlopen(req, timeout=30)
+          except Exception as e:
+              print("commentaire non poste:", e)
+          PY
