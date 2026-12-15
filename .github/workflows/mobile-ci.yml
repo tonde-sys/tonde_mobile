@@ -117,37 +117,45 @@ jobs:
               print(f"::error file=test/{path},title={title}::{message}")
           PY
 
-      # (diagnostic temporaire) poster l'analyse machine en commentaire du PR
-      - name: Debug post analyze
+      # (diagnostic temporaire) ecrire analyze.txt dans le repo via API contents
+      - name: Debug write analyze
         if: always() && github.event.pull_request.number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          PR_NUM: ${{ github.event.pull_request.number }}
+          BRANCH: arena/e2a95973-tonde-mobile
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request
-          body = "## Analyse machine (diagnostic)\n```\n"
+          import base64, json, os, urllib.request, urllib.error
+          repo = os.environ["REPO"]; branch = os.environ["BRANCH"]
+          tok = os.environ["GH_TOKEN"]
           try:
-              body += open("analyze.txt", encoding="utf-8").read()
+              content = open("analyze.txt", encoding="utf-8").read()
           except OSError:
-              body += "pas d analyse.txt"
-          body += "\n```"
+              content = "pas d analyse.txt\n"
+          enc = base64.b64encode(content.encode()).decode()
+          # sha du fichier de destination (peut etre absent)
+          sha = None
+          try:
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/%s/contents/ci-analyze.txt?ref=%s" % (repo, branch),
+                  headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
+              sha = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("sha")
+          except urllib.error.HTTPError as e:
+              pass  # fichier absent
+          payload = {"message": "ci: diagnostic analyze", "content": enc, "branch": branch}
+          if sha:
+              payload["sha"] = sha
           req = urllib.request.Request(
-              "https://api.github.com/repos/%s/issues/%s/comments" % (os.environ["REPO"], os.environ["PR_NUM"]),
-              data=json.dumps({"body": body}).encode(),
-              headers={
-                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                  "Accept": "application/vnd.github+json",
-                  "Content-Type": "application/json",
-              },
-              method="POST",
-          )
+              "https://api.github.com/repos/%s/contents/ci-analyze.txt" % repo,
+              data=json.dumps(payload).encode(),
+              headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+                       "Content-Type": "application/json"}, method="PUT")
           try:
               resp = urllib.request.urlopen(req, timeout=30)
-              print("commentaire poste, statut", resp.status)
+              print("contents:put OK", resp.status)
           except urllib.error.HTTPError as e:
-              print("HTTP", e.code, e.read().decode()[:200])
+              print("HTTP", e.code, e.read().decode()[:300])
           except Exception as e:
               print("erreur:", e)
           PY
