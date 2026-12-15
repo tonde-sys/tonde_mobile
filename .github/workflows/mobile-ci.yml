@@ -19,6 +19,7 @@ on:
 # (diagnostic temporaire) permissions d'ecriture pour le token CI
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: mobile-ci-${{ github.ref }}
@@ -116,17 +117,37 @@ jobs:
               print(f"::error file=test/{path},title={title}::{message}")
           PY
 
-      # (diagnostic temporaire) pousser analyze.txt sur une branche dédiée
-      - name: Debug push analyze
-        if: always()
+      # (diagnostic temporaire) poster l'analyse machine en commentaire du PR
+      - name: Debug post analyze
+        if: always() && github.event.pull_request.number != ''
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUM: ${{ github.event.pull_request.number }}
         run: |
-          git config user.email "ci@tonde.app"
-          git config user.name "ci-diagnostic"
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git checkout -B ci-analyze-diag
-          if [ -f analyze.txt ]; then cp analyze.txt analyze-diag.txt; else echo "pas d analyse.txt" > analyze-diag.txt; fi
-          git add analyze-diag.txt
-          git commit -q -m "ci: diagnostic analyze" || true
-          git push --force origin ci-analyze-diag:ci-analyze-diag || echo "push echoue"
+          python3 - <<'PY'
+          import json, os, urllib.request
+          body = "## Analyse machine (diagnostic)\n```\n"
+          try:
+              body += open("analyze.txt", encoding="utf-8").read()
+          except OSError:
+              body += "pas d analyse.txt"
+          body += "\n```"
+          req = urllib.request.Request(
+              "https://api.github.com/repos/%s/issues/%s/comments" % (os.environ["REPO"], os.environ["PR_NUM"]),
+              data=json.dumps({"body": body}).encode(),
+              headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              resp = urllib.request.urlopen(req, timeout=30)
+              print("commentaire poste, statut", resp.status)
+          except urllib.error.HTTPError as e:
+              print("HTTP", e.code, e.read().decode()[:200])
+          except Exception as e:
+              print("erreur:", e)
+          PY
