@@ -1848,4 +1848,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdvViewDetail => 'View details';
+
+  @override
+  String get rdvDuration => 'Duration';
+
+  @override
+  String get rdvMinutesUnit => 'min';
+
+  @override
+  String get rdvCreatedOn => 'Created on';
+
+  @override
+  String get rdvReminderSent => 'Reminder sent';
+
+  @override
+  String get rdvCancelledOn => 'Cancelled on';
+
+  @override
+  String get rdvSlotClosed => 'Closed';
+
+  @override
+  String get rdvVisitor => 'Visitor';
+
+  @override
+  String get rdvSectionWhen => 'When';
+
+  @override
+  String get rdvToday => 'Today';
+
+  @override
+  String get rdvTomorrow => 'Tomorrow';
+
+  @override
+  String get rdvNoSlotsHint => 'Try another day or another agency.';
+
+  @override
+  String get rdvCancelConfirmBody =>
+      'Do you really want to cancel this appointment? The slot will be released immediately.';
+
+  @override
+  String get rdvCancelConfirmYes => 'Cancel';
+
+  @override
+  String get rdvCancelConfirmNo => 'Keep';
+
+  @override
+  String get rdvCancelled => 'Appointment cancelled';
+
+  @override
+  String get rdvCancelFailed => 'Could not cancel';
+
+  @override
+  String get rdvClosedNotice =>
+      'This appointment is closed. You can no longer cancel it.';
+
+  @override
+  String get rdvUpcomingNotice =>
+      'Your appointment is confirmed. Show up at the agency at the slot time.';
 }

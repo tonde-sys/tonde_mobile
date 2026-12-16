@@ -2,8 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
@@ -59,34 +61,48 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     }
   }
 
+  /// Accusé de réservation : confirmation, rappel de l'horaire, puis retour
+  /// à l'onglet Rendez-vous où le nouveau rendez-vous apparaît.
   Future<void> _showSuccess(Booking booking) async {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        icon: const Icon(
-          CupertinoIcons.checkmark_circle_fill,
-          size: 48,
-          color: Color(0xFF16A34A),
-        ),
-        title: Text(l10n.rdvBookingConfirmed),
-        content: Text(l10n.rdvBookingConfirmedBody),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.rdvViewBookings),
+      builder: (context) => PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(TondeRadius.xl),
           ),
-        ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: RdvSuccessMark(
+              label: l10n.rdvBookingConfirmed,
+              body: '${l10n.rdvBookingConfirmedBody}\n\n'
+                  '${l10n.rdvSlotLabel} : '
+                  '${_formatSlotStart(booking.slotStartAt)}',
+              onClose: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ),
       ),
     );
     if (mounted) Navigator.of(context).pop();
   }
 
+  String _formatSlotStart(String? iso) {
+    final parsed = DateTime.tryParse(iso ?? '');
+    if (parsed == null) return '—';
+    return DateFormat('EEEE d MMM, HH:mm').format(parsed.toLocal());
+  }
+
   void _showError(String message) {
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('${l10n.rdvBookingFailed} : $message')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${l10n.rdvBookingFailed} : $message')),
+    );
   }
 
   @override
@@ -190,6 +206,18 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
           .selectServiceAndDate(state.selectedService!);
     }
   }
+
+  /// Libellé du jour sélectionné : « Aujourd'hui » / « Demain » quand c'en
+  /// est un, sinon la date complète.
+  String _dayLabel(DateTime? date, AppLocalizations l10n) {
+    if (date == null) return l10n.rdvPickDate;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    if (day == today) return l10n.rdvToday;
+    if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
+    return DateFormat('EEEE d MMM').format(date);
+  }
 }
 
 /// En-tête d'étape avec son numéro.
@@ -233,13 +261,15 @@ class _StepSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                label,
-                style: text.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                    ),
+              Expanded(
+                child: Text(
+                  label,
+                  style: text.labelLarge?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ),
+                ),
               ),
             ],
           ),
@@ -251,12 +281,23 @@ class _StepSection extends StatelessWidget {
   }
 }
 
+/// Charge la liste des agences : squelette, pas une roue centrale.
 class _LoadingState extends StatelessWidget {
   const _LoadingState();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    return Skeleton(
+      child: Column(
+        children: const [
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+        ],
+      ),
+    );
   }
 }
 
@@ -372,10 +413,7 @@ class _ServiceList extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     if (state.isLoadingServices) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 8),
-        child: CircularProgressIndicator(),
-      );
+      return const _ServiceListSkeleton();
     }
     return Column(
       children: [
@@ -435,6 +473,26 @@ class _ServiceList extends StatelessWidget {
   }
 }
 
+/// Charge des services d'une agence : squelette, pas un spinner centré.
+class _ServiceListSkeleton extends StatelessWidget {
+  const _ServiceListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Skeleton(
+      child: Column(
+        children: const [
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+        ],
+      ),
+    );
+  }
+}
+
 /// Liste des créneaux du jour (étape 3) + confirmation.
 class _SlotList extends StatelessWidget {
   const _SlotList({
@@ -450,7 +508,6 @@ class _SlotList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final date = state.selectedDate;
 
     return Column(
@@ -468,36 +525,23 @@ class _SlotList extends StatelessWidget {
               ),
             ),
             icon: const Icon(CupertinoIcons.calendar_today, size: 18),
-            label: Text(
-              date == null
-                  ? l10n.rdvPickDate
-                  : DateFormat('EEEE d MMM').format(date),
-            ),
+            label: Text(_dayLabel(date, l10n)),
           ),
         ),
         const SizedBox(height: 12),
         if (state.isLoadingSlots)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: CircularProgressIndicator(),
-          )
+          const _SlotListSkeleton()
         else if (state.slots.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Center(
-              child: Text(
-                l10n.rdvNoSlots,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-            ),
-          )
+          _SlotEmptyHint(message: l10n.rdvNoSlots)
         else
           Column(
             children: [
               for (final slot in state.slots)
-                _SlotCard(slot: slot, onBook: onBook),
+                _SlotCard(
+                  slot: slot,
+                  onBook: onBook,
+                  isBooking: state.isBooking,
+                ),
             ],
           ),
       ],
@@ -505,12 +549,20 @@ class _SlotList extends StatelessWidget {
   }
 }
 
-/// Carte de créneau : horaire, place restante, bouton réserver.
+/// Carte de créneau : horaire, durée, places restantes, bouton réserver.
+///
+/// Un créneau fermé (ou complet) reste affiché, grisé et sans action — on
+/// sait ainsi que l'horaire existe mais n'est pas prenable.
 class _SlotCard extends StatelessWidget {
-  const _SlotCard({required this.slot, required this.onBook});
+  const _SlotCard({
+    required this.slot,
+    required this.onBook,
+    this.isBooking = false,
+  });
 
   final Slot slot;
   final ValueChanged<Slot> onBook;
+  final bool isBooking;
 
   @override
   Widget build(BuildContext context) {
@@ -518,48 +570,85 @@ class _SlotCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final time = _formatTime(slot.startAt);
-    final opaque = slot.isFull;
+    final closed = slot.status == SlotStatus.closed;
+    final opaque = !slot.available;
+    final accent = closed || slot.isFull
+        ? scheme.onSurfaceVariant
+        : TondeColors.success;
 
     return RdvCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          RdvIconChip(
-            icon: CupertinoIcons.clock_fill,
-            color: opaque ? scheme.onSurfaceVariant : scheme.primary,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  time,
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              RdvIconChip(
+                icon: closed
+                    ? CupertinoIcons.lock_fill
+                    : CupertinoIcons.clock_fill,
+                color: accent,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      time,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      closed
+                          ? l10n.rdvSlotClosed
+                          : '${l10n.rdvSlotRemaining} ${slot.remaining}',
+                      style: text.bodySmall?.copyWith(color: accent),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  opaque
-                      ? l10n.rdvSlotFull
-                      : '${l10n.rdvSlotRemaining} ${slot.remaining}',
-                  style: text.bodySmall?.copyWith(
-                    color: opaque
-                        ? scheme.onSurfaceVariant
-                        : scheme.primary,
-                  ),
+              ),
+              if (slot.isFull && !closed)
+                Icon(
+                  CupertinoIcons.xmark_circle_fill,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
                 ),
-              ],
-            ),
+            ],
           ),
-          FilledButton(
-            onPressed: opaque ? null : () => onBook(slot),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(92, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(TondeRadius.md),
+          const SizedBox(height: 12),
+          RdvInfoLine(
+            icon: CupertinoIcons.timer,
+            label: l10n.rdvDuration,
+            value: '${slot.durationMinutes} ${l10n.rdvMinutesUnit}',
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: opaque || isBooking ? null : () => onBook(slot),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 46),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(TondeRadius.md),
+                ),
+              ),
+              icon: isBooking
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(CupertinoIcons.ticket, size: 18),
+              label: Text(
+                closed
+                    ? l10n.rdvSlotClosed
+                    : slot.isFull
+                        ? l10n.rdvSlotFull
+                        : l10n.rdvBook,
               ),
             ),
-            child: Text(l10n.rdvBook),
           ),
         ],
       ),
@@ -570,5 +659,63 @@ class _SlotCard extends StatelessWidget {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
     return DateFormat('HH:mm').format(parsed.toLocal());
+  }
+}
+
+/// Charge des créneaux : squelette de cartes, pas un spinner centré.
+class _SlotListSkeleton extends StatelessWidget {
+  const _SlotListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Skeleton(
+      child: Column(
+        children: const [
+          SkeletonBox(height: 118, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 118, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 118, radius: TondeRadius.xl),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aucun créneau ce jour : icône, explication, invitation à changer de jour.
+class _SlotEmptyHint extends StatelessWidget {
+  const _SlotEmptyHint({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return RdvCard(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          RdvIconChip(
+            icon: CupertinoIcons.calendar_badge_minus,
+            color: scheme.onSurfaceVariant,
+            size: 48,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.rdvNoSlotsHint,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
   }
 }

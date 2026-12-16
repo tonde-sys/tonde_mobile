@@ -1853,4 +1853,60 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get rdvViewDetail => 'Voir les détails';
+
+  @override
+  String get rdvDuration => 'Durée';
+
+  @override
+  String get rdvMinutesUnit => 'min';
+
+  @override
+  String get rdvCreatedOn => 'Créé le';
+
+  @override
+  String get rdvReminderSent => 'Rappel envoyé';
+
+  @override
+  String get rdvCancelledOn => 'Annulé le';
+
+  @override
+  String get rdvSlotClosed => 'Fermé';
+
+  @override
+  String get rdvVisitor => 'Visiteur';
+
+  @override
+  String get rdvSectionWhen => 'Ugihe';
+
+  @override
+  String get rdvToday => 'Uyu musi';
+
+  @override
+  String get rdvTomorrow => 'Ejo';
+
+  @override
+  String get rdvNoSlotsHint => 'Gerageza indi musi canke indi kibanza.';
+
+  @override
+  String get rdvCancelConfirmBody =>
+      'Urashaka koko guhosha iri gahinda? Ikibanza kizocana ko ubu.';
+
+  @override
+  String get rdvCancelConfirmYes => 'Hosha';
+
+  @override
+  String get rdvCancelConfirmNo => 'Kubungura';
+
+  @override
+  String get rdvCancelled => 'Ihinda ryahindse';
+
+  @override
+  String get rdvCancelFailed => 'Ntibikunze kuhosha';
+
+  @override
+  String get rdvClosedNotice => 'Iri gahinda ryarangiye. Ntushobora kuyihosha.';
+
+  @override
+  String get rdvUpcomingNotice =>
+      'Ihinda ryawe ryemejwe. Uzohagera ku kibanza ku gihe cyawo.';
 }

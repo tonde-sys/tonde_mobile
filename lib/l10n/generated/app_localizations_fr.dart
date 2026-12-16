@@ -1864,4 +1864,61 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rdvViewDetail => 'Voir les détails';
+
+  @override
+  String get rdvDuration => 'Durée';
+
+  @override
+  String get rdvMinutesUnit => 'min';
+
+  @override
+  String get rdvCreatedOn => 'Créé le';
+
+  @override
+  String get rdvReminderSent => 'Rappel envoyé';
+
+  @override
+  String get rdvCancelledOn => 'Annulé le';
+
+  @override
+  String get rdvSlotClosed => 'Fermé';
+
+  @override
+  String get rdvVisitor => 'Visiteur';
+
+  @override
+  String get rdvSectionWhen => 'Quand';
+
+  @override
+  String get rdvToday => 'Aujourd\'hui';
+
+  @override
+  String get rdvTomorrow => 'Demain';
+
+  @override
+  String get rdvNoSlotsHint => 'Essayez un autre jour ou une autre agence.';
+
+  @override
+  String get rdvCancelConfirmBody =>
+      'Voulez-vous vraiment annuler ce rendez-vous ? La place sera immédiatement libérée.';
+
+  @override
+  String get rdvCancelConfirmYes => 'Annuler';
+
+  @override
+  String get rdvCancelConfirmNo => 'Conserver';
+
+  @override
+  String get rdvCancelled => 'Rendez-vous annulé';
+
+  @override
+  String get rdvCancelFailed => 'Échec de l\'annulation';
+
+  @override
+  String get rdvClosedNotice =>
+      'Ce rendez-vous est clos. Vous ne pouvez plus l\'annuler.';
+
+  @override
+  String get rdvUpcomingNotice =>
+      'Votre rendez-vous est confirmé. Présentez-vous à l\'agence à l\'heure du créneau.';
 }

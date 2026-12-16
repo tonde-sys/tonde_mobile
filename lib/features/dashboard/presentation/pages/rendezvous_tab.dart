@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
+import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
@@ -78,7 +79,13 @@ class RendezvousTab extends ConsumerWidget {
                   : state.isLoading
                       ? const _LoadingState()
                       : state.bookings.isEmpty
-                          ? const _EmptyState()
+                          ? _EmptyState(
+                              onNewBooking: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const NewBookingPage(),
+                                ),
+                              ),
+                            )
                           : ListView(
                               padding: const EdgeInsets.only(bottom: 8),
                               children: [
@@ -89,10 +96,11 @@ class RendezvousTab extends ConsumerWidget {
                                       for (final booking in state.upcoming)
                                         _RdvTile(
                                           booking: booking,
-                                          onCancel: () =>
-                                              ref
-          .read(bookingsControllerProvider.notifier)
-          .cancel(booking.id),
+                                          onCancel: () => _cancel(
+                                            context,
+                                            ref,
+                                            booking,
+                                          ),
                                           onOpen: () => Navigator.of(context)
                                               .push(
                                             MaterialPageRoute(
@@ -112,10 +120,11 @@ class RendezvousTab extends ConsumerWidget {
                                       for (final booking in state.past)
                                         _RdvTile(
                                           booking: booking,
-                                          onCancel: () =>
-                                              ref
-          .read(bookingsControllerProvider.notifier)
-          .cancel(booking.id),
+                                          onCancel: () => _cancel(
+                                            context,
+                                            ref,
+                                            booking,
+                                          ),
                                           onOpen: () => Navigator.of(context)
                                               .push(
                                             MaterialPageRoute(
@@ -150,14 +159,7 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
-              ),
-        ),
+        RdvSectionLabel(label),
         const SizedBox(height: 8),
         ...children,
       ],
@@ -165,12 +167,23 @@ class _Section extends StatelessWidget {
   }
 }
 
+/// Charge initiale des rendez-vous : squelette de cartes.
 class _LoadingState extends StatelessWidget {
   const _LoadingState();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    return Skeleton(
+      child: Column(
+        children: const [
+          SkeletonBox(height: 84, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 84, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 84, radius: TondeRadius.xl),
+        ],
+      ),
+    );
   }
 }
 
@@ -212,7 +225,9 @@ class _ErrorState extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  const _EmptyState({required this.onNewBooking});
+
+  final VoidCallback onNewBooking;
 
   @override
   Widget build(BuildContext context) {
@@ -241,6 +256,12 @@ class _EmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onNewBooking,
+            icon: const Icon(CupertinoIcons.plus, size: 18),
+            label: Text(l10n.rdvNewBooking),
+          ),
         ],
       ),
     );
@@ -256,7 +277,7 @@ class _RdvTile extends StatelessWidget {
   });
 
   final Booking booking;
-  final VoidCallback onCancel;
+  final Future<bool> Function() onCancel;
   final VoidCallback onOpen;
 
   @override
@@ -294,7 +315,7 @@ class _RdvTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      l10n.rdvSlotLabel,
+                      '${l10n.rdvSlotLabel} · ${_formatDay(booking.slotStartAt)}',
                       style: text.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -303,7 +324,9 @@ class _RdvTile extends StatelessWidget {
                         booking.visitorLabel!.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        booking.visitorLabel!,
+                        '${l10n.rdvVisitor} : ${booking.visitorLabel!}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: text.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -320,26 +343,29 @@ class _RdvTile extends StatelessWidget {
     );
 
     // Seuls les rendez-vous encore actifs se retirent par balayage.
-    return canCancel
-        ? Dismissible(
-            key: ValueKey(booking.id),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 24),
-              decoration: BoxDecoration(
-                color: scheme.errorContainer,
-                borderRadius: BorderRadius.circular(TondeRadius.md),
-              ),
-              child: Icon(
-                CupertinoIcons.xmark_circle_fill,
-                color: scheme.onErrorContainer,
-              ),
-            ),
-            onDismissed: (_) => onCancel(),
-            child: card,
-          )
-        : card;
+    if (!canCancel) return card;
+    return Dismissible(
+      key: ValueKey(booking.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(TondeRadius.md),
+        ),
+        child: Icon(
+          CupertinoIcons.xmark_circle_fill,
+          color: scheme.onErrorContainer,
+        ),
+      ),
+      // Le balayage ne fait qu'**proposer** : la confirmation décide. Si
+      // elle est refusée, `confirmDismiss` renvoie false et la tuile reste
+      // en place (un `onDismissed` direct l'aurait effacée sans retour).
+      confirmDismiss: (_) => onCancel(),
+      onDismissed: (_) {},
+      child: card,
+    );
   }
 
   String _formatTime(String? iso) {
@@ -347,4 +373,64 @@ class _RdvTile extends StatelessWidget {
     if (parsed == null) return '—';
     return DateFormat('HH:mm').format(parsed.toLocal());
   }
+
+  /// Jour du rendez-vous : « Aujourd'hui », « Demain », sinon la date.
+  String _formatDay(String? iso) {
+    final parsed = DateTime.tryParse(iso ?? '');
+    if (parsed == null) return '—';
+    final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(parsed.year, parsed.month, parsed.day);
+    if (day == today) return l10n.rdvToday;
+    if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
+    return DateFormat('d MMM').format(parsed.toLocal());
+  }
+}
+
+/// Annulation d'un rendez-vous depuis l'onglet.
+///
+/// Le balayage est un geste rapide, facile à faire par mégarde : il ouvre
+/// une confirmation. Renvoie true seulement si le rendez-vous a été
+/// annulé — l'appelant (un `Dismissible.confirmDismiss`) sait ainsi s'il
+/// doit retirer la tuile ou la remettre en place.
+Future<bool> _cancel(
+  BuildContext context,
+  WidgetRef ref,
+  Booking booking,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showCupertinoDialog<bool>(
+    context: context,
+    builder: (context) => CupertinoAlertDialog(
+      title: Text(l10n.rdvCancel),
+      content: Text(l10n.rdvCancelConfirmBody),
+      actions: [
+        CupertinoDialogAction(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.rdvCancelConfirmNo),
+        ),
+        CupertinoDialogAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.rdvCancelConfirmYes),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return false;
+  if (!context.mounted) return false;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(bookingsControllerProvider.notifier).cancel(booking.id);
+  } on Object catch (_) {
+    if (!context.mounted) return false;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.rdvCancelFailed)),
+    );
+    return false;
+  }
+  messenger.showSnackBar(SnackBar(content: Text(l10n.rdvCancelled)));
+  return true;
 }

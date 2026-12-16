@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -21,13 +23,16 @@ abstract final class RdvStatus {
       };
 
   /// Couleur de texte/icône du statut, lisible sur les deux thèmes.
+  ///
+  /// Les teintes d'état viennent de [TondeColors] — la source unique : un
+  /// test interdit toute couleur recopiée en dur dans `lib/features`.
   static Color color(BookingStatus status, ColorScheme scheme) =>
       switch (status) {
         BookingStatus.confirmed => scheme.primary,
-        BookingStatus.completed => const Color(0xFF16A34A),
-        BookingStatus.pending => const Color(0xFFD97706),
-        BookingStatus.cancelled => const Color(0xFFDC2626),
-        BookingStatus.absent => scheme.error,
+        BookingStatus.completed => TondeColors.success,
+        BookingStatus.pending => TondeColors.warning,
+        BookingStatus.cancelled => TondeColors.danger,
+        BookingStatus.absent => TondeColors.absent,
       };
 
   /// Fond teinté du badge, composé sur l'arrière-plan courant.
@@ -70,11 +75,18 @@ class RdvCard extends StatelessWidget {
   }
 }
 
-/// Carte tapable : ripple clippé au rayon de la carte.
+/// Carte tapable : ripple clippé au rayon de la carte, léger retrait à
+/// l'appui pour confirmer la prise en compte du geste.
 class RdvTapCard extends StatelessWidget {
-  const RdvTapCard({super.key, required this.onTap, required this.child});
+  const RdvTapCard({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.onLongPress,
+  });
 
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final Widget child;
 
   @override
@@ -85,7 +97,8 @@ class RdvTapCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(TondeRadius.xl),
         onTap: onTap,
-        child: child,
+        onLongPress: onLongPress,
+        child: PressScale(child: child),
       ),
     );
   }
@@ -106,26 +119,35 @@ class RdvStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = RdvStatus.color(status, scheme);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: RdvStatus.bg(status, scheme),
-        borderRadius: BorderRadius.circular(TondeRadius.pill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(RdvStatus.icon(status), size: 15, color: color),
-          const SizedBox(width: 6),
-          Text(
-            RdvStatus.label(status, l10n),
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
+    final label = RdvStatus.label(status, l10n);
+    return TondeValueSwitcher(
+      // Largeur minimale fixe : le badge garde la même assise quand le
+      // statut change pendant l'animation, au lieu de se rétrécir puis
+      // de se rouvrir.
+      child: Container(
+        key: ValueKey(status),
+        constraints: const BoxConstraints(minWidth: 96),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: RdvStatus.bg(status, scheme),
+          borderRadius: BorderRadius.circular(TondeRadius.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(RdvStatus.icon(status), size: 15, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -199,13 +221,188 @@ class RdvSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Text(
-      text,
+      text.toUpperCase(),
       style: TextStyle(
         color: scheme.onSurfaceVariant,
         fontWeight: FontWeight.w600,
         fontSize: 13,
         letterSpacing: 0.6,
       ),
+    );
+  }
+}
+
+/// Ligne d'information « libellé · valeur », espacée et alignée.
+///
+/// Sert dans le détail d'un rendez-vous (durée, rappel, annulation…) et dans
+/// une carte de créneau (capacité, places restantes).
+class RdvInfoLine extends StatelessWidget {
+  const RdvInfoLine({
+    super.key,
+    required this.label,
+    required this.value,
+    this.icon,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 18, color: color ?? scheme.onSurfaceVariant),
+          const SizedBox(width: 10),
+        ],
+        // Les deux côtés sont flexibles : un libellé ou une valeur long ne
+        // provoque pas de dépassement, il se tronque ou se poursuit sur une
+        // seconde ligne.
+        Flexible(
+          flex: 2,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 14,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          flex: 3,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color ?? scheme.onSurface,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Cercle de validation animé, affiché quand une réservation aboutit.
+///
+/// La coche se pose d'un mouvement sec (`easeOutBack`), puis le titre et le
+/// rappel de l'horaire suivent — une confirmation qu'on lit d'un coup
+/// d'œil, sans être aveuglé.
+class RdvSuccessMark extends StatefulWidget {
+  const RdvSuccessMark({
+    super.key,
+    required this.label,
+    required this.body,
+    this.onClose,
+  });
+
+  final String label;
+  final String body;
+  final VoidCallback? onClose;
+
+  @override
+  State<RdvSuccessMark> createState() => _RdvSuccessMarkState();
+}
+
+class _RdvSuccessMarkState extends State<RdvSuccessMark>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: TondeMotion.medium,
+    );
+    _scale = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutBack,
+    );
+    _controller.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Avec « réduire les animations », la coche est posée d'emblée.
+    if (TondeMotion.reduced(context)) {
+      _controller
+        ..stop()
+        ..value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ScaleTransition(
+          scale: _scale,
+          child: Container(
+            width: 84,
+            height: 84,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: TondeColors.success.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+            ),
+            child: Icon(
+              CupertinoIcons.checkmark_seal_fill,
+              size: 44,
+              color: TondeColors.success,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          widget.label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          widget.body,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 15,
+            height: 1.45,
+          ),
+        ),
+        if (widget.onClose != null) ...[
+          const SizedBox(height: 22),
+          FilledButton.icon(
+            onPressed: widget.onClose,
+            icon: const Icon(CupertinoIcons.arrow_right),
+            label: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ],
     );
   }
 }

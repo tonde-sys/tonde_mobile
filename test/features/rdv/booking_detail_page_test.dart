@@ -62,7 +62,8 @@ void main() {
 
     expect(find.text('Détails du rendez-vous'), findsOneWidget);
     expect(find.text('Confirmé'), findsOneWidget);
-    expect(find.text('Créneau'), findsOneWidget);
+    // « Créneau » figure dans le hero et dans la ligne d'horaire.
+    expect(find.text('Créneau'), findsWidgets);
     // Un rendez-vous actif se peut être annulé.
     expect(find.text('Annuler le rendez-vous'), findsOneWidget);
   });
@@ -75,15 +76,44 @@ void main() {
     expect(find.text('Annuler le rendez-vous'), findsNothing);
   });
 
-  testWidgets('l\'annulation passe par le contrôleur des réservations',
+  testWidgets('l\'annulation demande confirmation puis passe par le contrôleur',
       (WidgetTester tester) async {
     await _pumpDetail(tester, _booking(BookingStatus.confirmed));
 
     await tester.tap(find.text('Annuler le rendez-vous'));
     await tester.pumpAndSettle();
 
+    // Confirmation exigée avant d'appeler le service.
+    expect(find.text('Voulez-vous vraiment annuler ce rendez-vous ?'),
+        findsOneWidget);
+    await tester.tap(find.text('Annuler').last);
+    await tester.pumpAndSettle();
+
     // Le service a été appelé : le contrôleur a rafraîchi la liste. Aucune
     // erreur ne doit apparaître (snackbar d'échec).
     expect(find.text('Détails du rendez-vous'), findsOneWidget);
+  });
+
+  testWidgets('refuser la confirmation laisse le rendez-vous en place',
+      (WidgetTester tester) async {
+    await _pumpDetail(tester, _booking(BookingStatus.confirmed));
+
+    await tester.tap(find.text('Annuler le rendez-vous'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conserver'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Détails du rendez-vous'), findsOneWidget);
+    expect(find.text('Rendez-vous annulé'), findsNothing);
+  });
+
+  testWidgets('affiche la durée et le libellé visiteur',
+      (WidgetTester tester) async {
+    await _pumpDetail(tester, _booking(BookingStatus.confirmed));
+
+    expect(find.text('Durée'), findsOneWidget);
+    expect(find.text('30 min'), findsOneWidget);
+    expect(find.text('Visiteur'), findsOneWidget);
+    expect(find.text('Jospin Kanani'), findsOneWidget);
   });
 }

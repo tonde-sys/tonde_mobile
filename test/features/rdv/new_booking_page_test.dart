@@ -128,14 +128,30 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Réserver').first);
     await tester.pumpAndSettle();
 
-    // Confirmation.
+    // Confirmation : l'accusé rappelle l'horaire du créneau réservé.
     expect(find.text('Réservation confirmée'), findsOneWidget);
-    expect(find.text('Voir mes rendez-vous'), findsOneWidget);
+    expect(find.textContaining('09:00'), findsWidgets);
+    expect(find.text('OK'), findsOneWidget);
 
     // Fermeture de l'accusé : retour à l'écran de réservation.
-    await tester.tap(find.text('Voir mes rendez-vous'));
+    await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Réservation confirmée'), findsNothing);
+  });
+
+  testWidgets('un créneau complet affiche la durée mais reste bloqué',
+      (WidgetTester tester) async {
+    await _pumpPage(tester);
+
+    await tester.tap(find.text('Agence Bujumbura Centre'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ouverture de compte'));
+    await tester.pumpAndSettle();
+    await _scrollToSlots(tester);
+
+    // La carte de créneau porte sa durée, y compris pour le créneau complet.
+    expect(find.text('30 min'), findsWidgets);
+    expect(find.text('Fermé'), findsNothing);
   });
 
   testWidgets('un créneau complet n\'est pas réservable',
