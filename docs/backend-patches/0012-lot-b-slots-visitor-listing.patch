@@ -1,0 +1,205 @@
+From aa0b894aab7affb1b554f2da7811e185969700c2 Mon Sep 17 00:00:00 2001
+From: arena <arena@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 18:39:17 +0000
+Subject: [PATCH] feat(lot-b): route visiteur liste des creneaux d'un jour
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Le guide du lot B (§7) prevoyait une route visiteur pour lister les
+creneaux disponibles d'un service, d'un jour : GET
+/{org}/agencies/{agency}/services/{service}/slots?date=. Le backend
+Lot B ne l'exposait pas : seule la disponibilite d'un créneau unique
+etait consultable. Sans cette route, l'ecran de reservation visiteur
+(tache 7 mobile) ne peut pas proposer la liste des creneaux d'un jour.
+
+Ajout de :
+- SlotService.list_available_for_visitor : filtre les creneaux ouverts
+  du service/agence/jour, calcule la place restante de chacun
+  (capacite - reservations actives), conserve les creneaux pleins avec
+  available=false.
+- Route GET /{org}/agencies/{agency}/services/{service}/slots (visiteur
+  authentifie), parametre date optionnel.
+- Test couvrant le filtre par jour, l'exclusion des creneaux fermes,
+  la consommation de place et l'etat "complet".
+
+Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
+---
+ app/routers/slots.py         | 16 +++++++++
+ app/services/slot_service.py | 64 ++++++++++++++++++++++++++++++++++++
+ tests/test_lot_b_slots.py    | 60 +++++++++++++++++++++++++++++++++
+ 3 files changed, 140 insertions(+)
+
+diff --git a/app/routers/slots.py b/app/routers/slots.py
+index be86791..883bc7a 100644
+--- a/app/routers/slots.py
++++ b/app/routers/slots.py
+@@ -123,6 +123,22 @@ async def delete_slot(
+ 
+ # ── Visiteur (authentifié) ─────────────────────────────────────────────────────
+ 
++@router.get(
++    "/{org_id}/agencies/{agency_id}/services/{service_id}/slots",
++    summary="Créneaux disponibles d'un jour (visiteur)",
++)
++async def list_service_slots(
++    org_id: str,
++    agency_id: str,
++    service_id: str,
++    date: datetime | None = Query(default=None, description="Filtre par jour (ISO 8601)"),
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++) -> dict:
++    svc = SlotService(db)
++    slots = await svc.list_available_for_visitor(org_id, agency_id, service_id, date)
++    return {"success": True, "data": slots}
++
+ @router.get(
+     "/{org_id}/agencies/{agency_id}/slots/{slot_id}/availability",
+     summary="Disponibilité d'un créneau (place restante)",
+diff --git a/app/services/slot_service.py b/app/services/slot_service.py
+index 937fca8..e457190 100644
+--- a/app/services/slot_service.py
++++ b/app/services/slot_service.py
+@@ -225,6 +225,70 @@ class SlotService:
+             "available": available,
+         }
+ 
++    async def list_available_for_visitor(
++        self,
++        org_id: str,
++        agency_id: str,
++        service_id: str,
++        date: datetime | None = None,
++    ) -> list[dict]:
++        """Créneaux réservables d'un service, d'un jour, vue par le visiteur.
++
++        Filtre les créneaux ouverts du service/agence/jour demandé, et calcule
++        la place restante de chacun (capacité - réservations actives). Un
++        créneau plein (ou fermé) est conservé avec `available=false` et
++        `remaining=0` : le client peut voir que le créneau existe mais est
++        complet, au lieu d'ignorer son existence.
++        """
++        await self._verify_agency_service(agency_id, service_id, org_id)
++
++        conditions = [
++            Slot.org_id == org_id,
++            Slot.agency_id == agency_id,
++            Slot.service_id == service_id,
++        ]
++        if date is not None:
++            day_start = datetime(date.year, date.month, date.day, tzinfo=timezone.utc)
++            day_end = day_start + timedelta(days=1)
++            conditions += [Slot.start_at >= day_start, Slot.start_at < day_end]
++        rows = await self.db.scalars(
++            select(Slot).where(*conditions).order_by(Slot.start_at)
++        )
++        # Exclure les créneaux fermés : le filtre d'égalité sur un enum SQLAlchemy
++        # (SAEnum) est fragile sur SQLite, on filtre en Python (volume limité par
++        # jour) pour un comportement identique sur Postgres et SQLite.
++        rows = [s for s in rows if s.status == SlotStatus.OPEN]
++
++        # Occupation groupée par créneau : une seule requête au lieu d'un
++        # `count` par créneau, pour des journées chargées.
++        occupied_rows = await self.db.execute(
++            select(Booking.slot_id, func.count(Booking.id))
++            .where(
++                Booking.org_id == org_id,
++                Booking.slot_id.in_([s.id for s in rows]),
++                Booking.status.in_(ACTIVE_BOOKING_STATUSES),
++            )
++            .group_by(Booking.slot_id)
++        )
++        occupied = {slot_id: cnt for slot_id, cnt in occupied_rows.all()}
++
++        result: list[dict] = []
++        for s in rows:
++            used = occupied.get(s.id, 0)
++            remaining = max(0, s.capacity - used)
++            result.append({
++                "id": s.id,
++                "agency_id": s.agency_id,
++                "service_id": s.service_id,
++                "start_at": s.start_at,
++                "duration_minutes": s.duration_minutes,
++                "capacity": s.capacity,
++                "status": s.status.value,
++                "remaining": remaining,
++                "available": remaining > 0,
++            })
++        return result
++
+     async def _get_owned(self, org_id: str, slot_id: str) -> Slot:
+         slot = await self.db.scalar(
+             select(Slot).where(Slot.id == slot_id, Slot.org_id == org_id)
+diff --git a/tests/test_lot_b_slots.py b/tests/test_lot_b_slots.py
+index 47e2634..dd92618 100644
+--- a/tests/test_lot_b_slots.py
++++ b/tests/test_lot_b_slots.py
+@@ -145,3 +145,63 @@ async def test_availability_remaining(db_session):
+     avail = await svc.availability(org.id, slot["id"])
+     assert avail["remaining"] == 0
+     assert avail["available"] is False
++
++
++async def test_list_available_for_visitor(db_session):
++    """Route visiteur : créneaux d'un jour, avec place restante."""
++    org, agency, service, visitor = await _seed(db_session)
++    svc = SlotService(db_session)
++    today = datetime.now(timezone.utc).replace(hour=9, minute=0, second=0, microsecond=0)
++
++    # Deux créneaux ouverts aujourd'hui, capacité 2.
++    slot_a = await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=today, duration_minutes=30, capacity=2,
++    ))
++    slot_b = await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=today + timedelta(hours=1), duration_minutes=30, capacity=2,
++    ))
++    # Un créneau fermé (doit être exclu du listing visiteur).
++    slot_closed = await svc.create(org.id, CreateSlotRequest(
++        agency_id=agency.id, service_id=service.id,
++        start_at=today + timedelta(hours=2), duration_minutes=30, capacity=2,
++    ))
++    await svc.update(org.id, slot_closed["id"], UpdateSlotRequest(status="closed"))
++
++    listed = await svc.list_available_for_visitor(org.id, agency.id, service.id, today)
++    ids = [s["id"] for s in listed]
++    assert slot_a["id"] in ids and slot_b["id"] in ids
++    assert slot_closed["id"] not in ids
++    assert all(s["available"] is True for s in listed)
++    assert all(s["remaining"] == 2 for s in listed)
++
++    # Une réservation consomme une place du créneau A.
++    db_session.add(Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot_a["id"],
++        visitor_user_id=visitor.id, status=BookingStatus.CONFIRMED,
++    ))
++    await db_session.commit()
++    listed = await svc.list_available_for_visitor(org.id, agency.id, service.id, today)
++    by_id = {s["id"]: s for s in listed}
++    assert by_id[slot_a["id"]]["remaining"] == 1
++    assert by_id[slot_a["id"]]["available"] is True
++    assert by_id[slot_b["id"]]["remaining"] == 2
++
++    # Deuxième réservation sur A → complet, non disponible.
++    db_session.add(Booking(
++        id=str(uuid.uuid4()), org_id=org.id, agency_id=agency.id,
++        service_id=service.id, slot_id=slot_a["id"],
++        visitor_user_id=visitor.id, status=BookingStatus.CONFIRMED,
++    ))
++    await db_session.commit()
++    listed = await svc.list_available_for_visitor(org.id, agency.id, service.id, today)
++    by_id = {s["id"]: s for s in listed}
++    assert by_id[slot_a["id"]]["remaining"] == 0
++    assert by_id[slot_a["id"]]["available"] is False
++
++    # Filtre par jour : un autre jour ne renvoie rien.
++    yesterday = today - timedelta(days=1)
++    listed_y = await svc.list_available_for_visitor(org.id, agency.id, service.id, yesterday)
++    assert listed_y == []
+-- 
+2.39.5
+

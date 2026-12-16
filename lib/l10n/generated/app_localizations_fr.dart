@@ -1809,4 +1809,59 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get otpLengthInvalid => 'Le code doit comporter 6 chiffres.';
+
+  @override
+  String get rdvNewBooking => 'Nouvelle réservation';
+
+  @override
+  String get rdvNewBookingTitle => 'Nouvelle réservation';
+
+  @override
+  String get rdvStepAgency => 'Agence';
+
+  @override
+  String get rdvStepService => 'Service';
+
+  @override
+  String get rdvStepSlot => 'Créneau';
+
+  @override
+  String get rdvPickDate => 'Choisir une date';
+
+  @override
+  String get rdvNoAgency => 'Aucune agence disponible.';
+
+  @override
+  String get rdvNoService => 'Aucun service pour cette agence.';
+
+  @override
+  String get rdvNoSlots => 'Aucun créneau ce jour. Essayez une autre date.';
+
+  @override
+  String get rdvSlotFull => 'Complet';
+
+  @override
+  String get rdvSlotRemaining => 'Places restantes';
+
+  @override
+  String get rdvBook => 'Réserver';
+
+  @override
+  String get rdvBookingConfirmed => 'Réservation confirmée';
+
+  @override
+  String get rdvBookingConfirmedBody =>
+      'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.';
+
+  @override
+  String get rdvViewBookings => 'Voir mes rendez-vous';
+
+  @override
+  String get rdvBookingFailed => 'Échec de la réservation';
+
+  @override
+  String get rdvDetailTitle => 'Détails du rendez-vous';
+
+  @override
+  String get rdvViewDetail => 'Voir les détails';
 }

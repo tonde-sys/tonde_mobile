@@ -1793,4 +1793,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otpLengthInvalid => 'The code must be 6 digits.';
+
+  @override
+  String get rdvNewBooking => 'New booking';
+
+  @override
+  String get rdvNewBookingTitle => 'New booking';
+
+  @override
+  String get rdvStepAgency => 'Agency';
+
+  @override
+  String get rdvStepService => 'Service';
+
+  @override
+  String get rdvStepSlot => 'Slot';
+
+  @override
+  String get rdvPickDate => 'Pick a date';
+
+  @override
+  String get rdvNoAgency => 'No agency available.';
+
+  @override
+  String get rdvNoService => 'No service available for this agency.';
+
+  @override
+  String get rdvNoSlots => 'No slots for this day. Try another date.';
+
+  @override
+  String get rdvSlotFull => 'Full';
+
+  @override
+  String get rdvSlotRemaining => 'Places left';
+
+  @override
+  String get rdvBook => 'Book';
+
+  @override
+  String get rdvBookingConfirmed => 'Booking confirmed';
+
+  @override
+  String get rdvBookingConfirmedBody =>
+      'Your appointment has been booked. You\'ll find it in the Rendez-vous tab.';
+
+  @override
+  String get rdvViewBookings => 'View my appointments';
+
+  @override
+  String get rdvBookingFailed => 'Booking failed';
+
+  @override
+  String get rdvDetailTitle => 'Appointment details';
+
+  @override
+  String get rdvViewDetail => 'View details';
 }

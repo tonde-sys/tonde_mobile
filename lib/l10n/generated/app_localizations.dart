@@ -3213,6 +3213,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le code doit comporter 6 chiffres.'**
   String get otpLengthInvalid;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle réservation'**
+  String get rdvNewBooking;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle réservation'**
+  String get rdvNewBookingTitle;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Agence'**
+  String get rdvStepAgency;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Service'**
+  String get rdvStepService;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneau'**
+  String get rdvStepSlot;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une date'**
+  String get rdvPickDate;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune agence disponible.'**
+  String get rdvNoAgency;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun service pour cette agence.'**
+  String get rdvNoService;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun créneau ce jour. Essayez une autre date.'**
+  String get rdvNoSlots;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Complet'**
+  String get rdvSlotFull;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Places restantes'**
+  String get rdvSlotRemaining;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver'**
+  String get rdvBook;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservation confirmée'**
+  String get rdvBookingConfirmed;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.'**
+  String get rdvBookingConfirmedBody;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir mes rendez-vous'**
+  String get rdvViewBookings;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de la réservation'**
+  String get rdvBookingFailed;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Détails du rendez-vous'**
+  String get rdvDetailTitle;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les détails'**
+  String get rdvViewDetail;
 }
 
 class _AppLocalizationsDelegate
