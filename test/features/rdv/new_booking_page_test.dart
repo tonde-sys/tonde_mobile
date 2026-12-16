@@ -83,6 +83,21 @@ class _LoadingHost extends ConsumerWidget {
   }
 }
 
+/// Fait défiler la page jusqu'à l'étape 3 (créneaux).
+///
+/// La page est une `ListView` paresseuse : sur une surface de téléphone
+/// (390×844), la section des créneaux est sous la ligne de flottaison et n'est
+/// pas construite tant qu'on n'a pas défilé. Sans ce défilement, les tests
+/// cherchent des widgets qui n'existent pas encore dans l'arbre.
+Future<void> _scrollToSlots(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('09:00'),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(usePhoneSurfaceForEachTest);
 
@@ -103,7 +118,8 @@ void main() {
     await tester.tap(find.text('Ouverture de compte'));
     await tester.pumpAndSettle();
 
-    // Étape 3 : créneaux du jour.
+    // Étape 3 : créneaux du jour (sous la ligne de flottaison sur téléphone).
+    await _scrollToSlots(tester);
     expect(find.text('09:00'), findsWidgets);
     // Le créneau complet est signalé.
     expect(find.text('Complet'), findsOneWidget);
@@ -130,6 +146,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ouverture de compte'));
     await tester.pumpAndSettle();
+
+    // Les créneaux sont sous la ligne de flottaison : il faut défiler.
+    await _scrollToSlots(tester);
 
     // Le bouton du créneau complet est désactivé.
     final buttons = find.widgetWithText(FilledButton, 'Réserver');
