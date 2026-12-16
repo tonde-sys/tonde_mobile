@@ -152,6 +152,12 @@ Booking _booking({
 
 /// Pilote le flux de nouvelle réservation jusqu'à l'état demandé.
 /// `upToService` capture l'état des services ; sinon on va jusqu'aux créneaux.
+///
+/// Les méthodes du contrôleur sont asynchrones et contiennent des timers
+/// (`Future.delayed` dans les mocks). Avec l'horloge factice de flutter_test,
+/// ces timers ne se déclenchent qu'au `pump` : on ne peut pas `await`er ces
+/// futurs directement (ça pendait, faisant planter le workflow au timeout).
+/// On déclenche l'appel, puis on pumpe pour laisser l'horloge avancer.
 Future<void> _driveFlow(
   WidgetTester tester, {
   bool upToService = false,
@@ -163,15 +169,12 @@ Future<void> _driveFlow(
 
   // Agences : le microtask de NewBookingPage les charge dès que l'organisation
   // est connue ; on s'assure qu'elles sont bien présentes.
+  flow.loadAgencies();
+  await _settle(tester);
   var state = container.read(bookingFlowControllerProvider);
-  if (state.agencies.isEmpty) {
-    await flow.loadAgencies();
-    await _settle(tester);
-    state = container.read(bookingFlowControllerProvider);
-  }
 
   if (state.agencies.isNotEmpty) {
-    await flow.selectAgency(state.agencies.first);
+    flow.selectAgency(state.agencies.first);
     await _settle(tester);
   }
 
@@ -179,7 +182,7 @@ Future<void> _driveFlow(
 
   state = container.read(bookingFlowControllerProvider);
   if (state.services.isNotEmpty) {
-    await flow.selectServiceAndDate(state.services.first);
+    flow.selectServiceAndDate(state.services.first);
     await _settle(tester);
   }
 }
