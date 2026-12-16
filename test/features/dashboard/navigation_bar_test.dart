@@ -68,6 +68,17 @@ void main() {
       'Plus',
     ];
 
+    // L'onglet Notifications n'existe plus dans la barre basse : l'onglet
+    // Rendez-vous l'y a remplacé (lot B), et la cloche de l'accueil y donne
+    // accès. La barre doit rester à cinq onglets.
+    expect(
+      find.descendant(
+        of: find.byType(TondeNavigationBar),
+        matching: find.text('Notifications'),
+      ),
+      findsNothing,
+    );
+
     final barWidth = tester.getSize(find.byType(TondeNavigationBar)).width;
     final slot = barWidth / labels.length;
 

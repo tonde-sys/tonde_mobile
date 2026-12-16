@@ -21,9 +21,6 @@ class NotificationsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final notifications = ref.watch(notificationCenterProvider);
-    final unread = ref.watch(unreadNotificationsProvider);
-    final center = ref.read(notificationCenterProvider.notifier);
 
     return SafeArea(
       child: Padding(
@@ -38,63 +35,93 @@ class NotificationsTab extends ConsumerWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              trailing: Row(
-                children: [
-                  if (unread > 0)
-                    Text(
-                      l10n.notifUnreadCount(unread),
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  if (unread > 0)
-                    IconButton(
-                      tooltip: l10n.notifMarkAllRead,
-                      onPressed: () => center.markAllRead(),
-                      icon: const Icon(
-                        Icons.check_circle_outline,
-                        size: 20,
-                      ),
-                    ),
-                  if (notifications.isNotEmpty)
-                    IconButton(
-                      tooltip: l10n.notifClearAll,
-                      onPressed: () => center.clear(),
-                      icon: const Icon(
-                        Icons.delete_sweep_outlined,
-                        size: 20,
-                      ),
-                    ),
-                ],
-              ),
+              trailing: const NotificationCenterActions(),
             ),
             const SizedBox(height: 16),
-            Expanded(
-              child: notifications.isEmpty
-                  ? const _EmptyState()
-                  : ListView(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      children: [
-                        for (final section in _sections(l10n, notifications))
-                          _Section(
-                            label: section.label,
-                            children: [
-                              for (final item in section.items)
-                                _NotificationTile(
-                                  notification: item,
-                                  onMarkRead: () =>
-                                      center.markRead(item.dedupKey),
-                                  onRemove: () => center.remove(item.dedupKey),
-                                ),
-                            ],
-                          ),
-                      ],
-                    ),
-            ),
+            const Expanded(child: NotificationCenterBody()),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Actions de l'écran des notifications : compteur des non lues, tout marquer
+/// comme lu, tout effacer.
+///
+/// Partagées entre l'en-tête de l'onglet et la barre de la page poussée depuis
+/// la cloche de l'accueil : les deux présentations du même historique ne
+/// doivent pas diverger.
+class NotificationCenterActions extends ConsumerWidget {
+  const NotificationCenterActions({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final notifications = ref.watch(notificationCenterProvider);
+    final unread = ref.watch(unreadNotificationsProvider);
+    final center = ref.read(notificationCenterProvider.notifier);
+
+    return Row(
+      children: [
+        if (unread > 0)
+          Text(
+            l10n.notifUnreadCount(unread),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        if (unread > 0)
+          IconButton(
+            tooltip: l10n.notifMarkAllRead,
+            onPressed: () => center.markAllRead(),
+            icon: const Icon(Icons.check_circle_outline, size: 20),
+          ),
+        if (notifications.isNotEmpty)
+          IconButton(
+            tooltip: l10n.notifClearAll,
+            onPressed: () => center.clear(),
+            icon: const Icon(Icons.delete_sweep_outlined, size: 20),
+          ),
+      ],
+    );
+  }
+}
+
+/// Contenu défilant du centre des notifications : historique groupé par jour,
+/// ou état vide.
+///
+/// Utilisé par l'onglet comme par la page poussée depuis la cloche de
+/// l'accueil — un seul et même historique.
+class NotificationCenterBody extends ConsumerWidget {
+  const NotificationCenterBody({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final notifications = ref.watch(notificationCenterProvider);
+    final center = ref.read(notificationCenterProvider.notifier);
+
+    if (notifications.isEmpty) {
+      return const _EmptyState();
+    }
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 8),
+      children: [
+        for (final section in _sections(l10n, notifications))
+          _Section(
+            label: section.label,
+            children: [
+              for (final item in section.items)
+                _NotificationTile(
+                  notification: item,
+                  onMarkRead: () => center.markRead(item.dedupKey),
+                  onRemove: () => center.remove(item.dedupKey),
+                ),
+            ],
+          ),
+      ],
     );
   }
 

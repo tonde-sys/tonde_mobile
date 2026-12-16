@@ -11,6 +11,7 @@ import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/dashboard/presentation/widgets/animated_sphere.dart';
+import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
@@ -31,13 +32,8 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Accueil du tableau de bord.
 class HomeTab extends ConsumerWidget {
-  const HomeTab({
-    super.key,
-    required this.onRendezvous,
-    required this.onAssistance,
-  });
+  const HomeTab({super.key, required this.onAssistance});
 
-  final VoidCallback onRendezvous;
   final VoidCallback onAssistance;
 
   @override
@@ -56,7 +52,7 @@ class HomeTab extends ConsumerWidget {
           // de pouce quelle que soit la position dans la page.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: _Header(onRendezvous: onRendezvous),
+            child: const _Header(),
           ),
           Expanded(
             child: ListView(
@@ -155,15 +151,14 @@ class HomeTab extends ConsumerWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.onRendezvous});
-
-  final VoidCallback onRendezvous;
+  const _Header();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final unread = ref.watch(unreadNotificationsProvider);
     // Le prénom suffit : « Bonjour, Aline » se lit d'un coup d'œil, le nom
     // complet fait une ligne de formulaire.
     final name = ref.watch(authControllerProvider).value?.name.trim() ?? '';
@@ -192,12 +187,19 @@ class _Header extends ConsumerWidget {
       ),
       trailing: Row(
         children: [
-          // Raccourci vers l'onglet Rendez-vous, sans compteur : l'onglet
-          // lui-même centralise les rendez-vous, un seul endroit suffit.
+          // La cloche ouvre le centre des notifications : la barre basse
+          // n'accueille plus cet onglet (l'onglet Rendez-vous y a pris sa
+          // place), mais l'historique reste accessible depuis l'accueil. La
+          // pastille ne s'affiche qu'avec des non lues — une pastille
+          // permanente finirait par ne plus rien signaler.
           IconButton(
-            tooltip: l10n.tabRendezvous,
-            onPressed: onRendezvous,
-            icon: const Icon(Icons.notifications_none_rounded),
+            tooltip: l10n.tabNotifications,
+            onPressed: () => context.push(AppRoutes.notifications),
+            icon: Badge.count(
+              count: unread,
+              isLabelVisible: unread > 0,
+              child: const Icon(Icons.notifications_none_rounded),
+            ),
           ),
           const _Avatar(),
         ],

@@ -18,6 +18,7 @@ import 'package:tonde/features/auth/presentation/pages/register_page.dart';
 import 'package:tonde/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/dashboard_shell.dart';
 import 'package:tonde/features/dashboard/presentation/pages/edit_profile_page.dart';
+import 'package:tonde/features/dashboard/presentation/pages/notifications_page.dart';
 import 'package:tonde/features/dashboard/presentation/pages/profile_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
@@ -122,6 +123,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.queueTracking,
         builder: (context, state) => const QueueTrackingPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsPage(),
       ),
       GoRoute(
         path: AppRoutes.feedbackNew,

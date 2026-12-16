@@ -5,6 +5,9 @@ import 'package:tonde/app/app.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/dashboard/presentation/pages/home_tab.dart';
+import 'package:tonde/features/dashboard/presentation/pages/notifications_page.dart';
+import 'package:tonde/features/notifications/domain/entities/tonde_notification.dart';
+import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
@@ -84,5 +87,89 @@ void main() {
     // ...et l'en-tête n'a pas bougé d'un pixel.
     expect(tester.getTopLeft(title), headerBefore);
     expect(title.hitTestable(), findsOneWidget);
+  });
+
+  group('cloche des notifications', () {
+    Future<ProviderContainer> pumpApp(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer(
+        overrides: [
+          organizationRepositoryProvider.overrideWithValue(
+            MockOrganizationRepository(latency: Duration.zero),
+          ),
+          authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
+          ticketServiceProvider.overrideWithValue(FakeTicketService()),
+          queueTrackingServiceProvider.overrideWithValue(
+            StaticQueueTrackingService(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const TondeApp()),
+      );
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    Finder bell() => find.descendant(
+      of: find.byType(HomeTab),
+      matching: find.byIcon(Icons.notifications_none_rounded),
+    );
+
+    Finder bellBadge() => find.descendant(
+      of: find.byType(HomeTab),
+      matching: find.byType(Badge),
+    );
+
+    testWidgets('ouvre le centre des notifications, sans pastille à zéro', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      // Zéro non lue : la cloche reste visible, mais sans pastille — une
+      // pastille permanente finirait par ne plus rien signaler.
+      expect(bell(), findsOneWidget);
+      expect(tester.widget<Badge>(bellBadge()).isLabelVisible, isFalse);
+
+      await tester.tap(bell());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.text('No notifications yet'), findsOneWidget);
+    });
+
+    testWidgets('la pastille compte les non lues et l\'écran les affiche', (
+      tester,
+    ) async {
+      final container = await pumpApp(tester);
+      container.read(notificationCenterProvider.notifier).add(
+        TondeNotification(
+          kind: TondeNotificationKind.called,
+          title: "C'est votre tour !",
+          body: 'Le ticket B-145 est appelé au Guichet 4.',
+          ticketNumber: 'B-145',
+          sentAt: DateTime.now(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Badge>(bellBadge()).isLabelVisible, isTrue);
+      expect(
+        find.descendant(of: bellBadge(), matching: find.text('1')),
+        findsOneWidget,
+      );
+
+      await tester.tap(bell());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.text("C'est votre tour !"), findsOneWidget);
+    });
   });
 }
