@@ -626,7 +626,9 @@ class _SlotCard extends StatelessWidget {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
+            // `FilledButton` (pas `.icon`) : les tests repèrent le bouton par
+            // type, et `.icon` produit un sous-type privé qui leur échappe.
+            child: FilledButton(
               onPressed: opaque || isBooking ? null : () => onBook(slot),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 46),
@@ -634,19 +636,26 @@ class _SlotCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(TondeRadius.md),
                 ),
               ),
-              icon: isBooking
-                  ? const SizedBox(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isBooking)
+                    const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(CupertinoIcons.ticket, size: 18),
-              label: Text(
-                closed
-                    ? l10n.rdvSlotClosed
-                    : slot.isFull
-                        ? l10n.rdvSlotFull
-                        : l10n.rdvBook,
+                  else
+                    const Icon(CupertinoIcons.ticket, size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    closed
+                        ? l10n.rdvSlotClosed
+                        : slot.isFull
+                            ? l10n.rdvSlotFull
+                            : l10n.rdvBook,
+                  ),
+                ],
               ),
             ),
           ),

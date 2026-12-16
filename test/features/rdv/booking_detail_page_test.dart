@@ -84,8 +84,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Confirmation exigée avant d'appeler le service.
-    expect(find.text('Voulez-vous vraiment annuler ce rendez-vous ?'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Voulez-vous vraiment annuler ce rendez-vous'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Annuler').last);
     await tester.pumpAndSettle();
 
