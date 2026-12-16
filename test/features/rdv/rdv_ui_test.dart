@@ -42,7 +42,7 @@ void main() {
     test('les statuts terminaux lisent TondeColors, pas de copie en dur', () {
       final light = ColorScheme.fromSeed(seedColor: AppColors.primary);
       final dark = ColorScheme.fromSeed(
-        seedColor: TondeColors.brand,
+        seedColor: AppColors.primary,
         brightness: Brightness.dark,
       );
       expect(
