@@ -70,10 +70,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         // de la sphère du hero dès que l'accueil n'est plus affiché.
         TickerMode(
           enabled: _index == 0,
-          child: HomeTab(
-            onRendezvous: () => _select(2),
-            onAssistance: () => _select(3),
-          ),
+          child: HomeTab(onAssistance: () => _select(3)),
         ),
         const TicketsTab(),
         const RendezvousTab(),

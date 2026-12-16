@@ -83,6 +83,12 @@ abstract final class AppRoutes {
   static const String profileEdit = '/profil/modifier';
   static const String queueTracking = '/tickets/suivi';
 
+  /// Historique des notifications, ouvert depuis la cloche de l'accueil.
+  ///
+  /// Ce n'est pas un onglet de la barre basse : l'onglet Rendez-vous y a
+  /// remplacé Notifications (lot B). La cloche de l'accueil y donne accès.
+  static const String notifications = '/notifications';
+
   /// Formulaire de retour. La catégorie passe en paramètre de requête
   /// (`?categorie=bug`) plutôt qu'en `extra` : un lien partagé ou rouvert
   /// après redémarrage garde ainsi la bonne catégorie, alors que `extra` est

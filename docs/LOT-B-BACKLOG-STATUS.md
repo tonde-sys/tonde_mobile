@@ -15,7 +15,7 @@
 | 1 — Ressources assignables | Créneaux | ⬜ À faire | — | — | — | |
 | 2 — Capacité des pending | RDV | ⬜ À faire | — | — | — | |
 | 3 — Récurrences renforcées | Créneaux | ⬜ À faire | — | — | — | |
-| 4 — Cloche notifications | Mobile | ⬜ À faire | — | — | — | |
+| 4 — Cloche notifications | Mobile | 🔵 En cours | #17 | 2026-12-16 | Arena Agent | |
 | 5 — Réservations staff_created | RDV | ⬜ À faire | — | — | — | |
 | 6 — Protections techniques | Transverse | ⬜ À faire | — | — | — | |
 
