@@ -9,6 +9,7 @@ import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
+import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Écran de nouvelle réservation — lot B (RDV & créneaux).
@@ -25,19 +26,6 @@ class NewBookingPage extends ConsumerStatefulWidget {
 }
 
 class _NewBookingPageState extends ConsumerState<NewBookingPage> {
-  @override
-  void initState() {
-    super.initState();
-    // Charge la liste des agences dès l'ouverture, si elle n'est pas déjà là.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final state = ref.read(bookingFlowControllerProvider);
-      if (state.agencies.isEmpty && !state.isLoadingAgencies) {
-        ref.read(bookingFlowControllerProvider.notifier).loadAgencies();
-      }
-    });
-  }
-
   Future<void> _pickDate(DateTime initial) async {
     final picked = await showDatePicker(
       context: context,
@@ -97,6 +85,19 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
 
   @override
   Widget build(BuildContext context) {
+    // ref.watch sur l'identité async : le widget rebuild dès qu'elle se
+    // résout. Dès qu'une organisation est connue, on déclenche loadAgencies()
+    // via un microtask (hors du build, pour respecter la règle Riverpod).
+    final auth = ref.watch(authControllerProvider);
+    if (auth.value?.organization != null) {
+      Future.microtask(() {
+        if (!mounted) return;
+        final st = ref.read(bookingFlowControllerProvider);
+        if (st.agencies.isEmpty && !st.isLoadingAgencies) {
+          ref.read(bookingFlowControllerProvider.notifier).loadAgencies();
+        }
+      });
+    }
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(bookingFlowControllerProvider);
 
@@ -344,7 +345,9 @@ class _ServiceList extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.category_outlined),
               title: Text(service.name),
-              if (service.description.isNotEmpty) subtitle: Text(service.description),
+              subtitle: service.description.isNotEmpty
+                  ? Text(service.description)
+                  : null,
               selected: state.selectedService?.id == service.id,
               onTap: () => onTap(service),
               trailing: state.selectedService?.id == service.id
@@ -470,7 +473,7 @@ class _SlotCard extends StatelessWidget {
               : '${l10n.rdvSlotRemaining} ${slot.remaining}',
         ),
         trailing: FilledButton(
-          onPressed: opaque ? null : onBook,
+          onPressed: opaque ? null : () => onBook(slot),
           child: Text(l10n.rdvBook),
         ),
         enabled: !opaque,

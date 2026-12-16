@@ -1839,7 +1839,8 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvBookingConfirmed => 'Réservation confirmée';
 
   @override
-  String get rdvBookingConfirmedBody => 'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.';
+  String get rdvBookingConfirmedBody =>
+      'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.';
 
   @override
   String get rdvViewBookings => 'Voir mes rendez-vous';

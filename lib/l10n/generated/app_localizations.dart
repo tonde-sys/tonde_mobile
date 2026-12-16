@@ -3295,7 +3295,7 @@ abstract class AppLocalizations {
   /// Texte du flux de réservation (lot B).
   ///
   /// In fr, this message translates to:
-  /// **'Votre rendez-vous est réservé. Vous le retrouverez dans l'onglet Rendez-vous.'**
+  /// **'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.'**
   String get rdvBookingConfirmedBody;
 
   /// Texte du flux de réservation (lot B).
@@ -3320,7 +3320,8 @@ abstract class AppLocalizations {
   ///
   /// In fr, this message translates to:
   /// **'Voir les détails'**
-  String get rdvViewDetail;}
+  String get rdvViewDetail;
+}
 
 class _AppLocalizationsDelegate
     extends LocalizationsDelegate<AppLocalizations> {

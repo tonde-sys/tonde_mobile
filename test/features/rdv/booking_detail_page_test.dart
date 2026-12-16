@@ -57,7 +57,7 @@ Future<void> _pumpDetail(WidgetTester tester, Booking booking) async {
 void main() {
   setUp(usePhoneSurfaceForEachTest);
 
-  testWidgets('affiche l'horaire et le statut confirmé', (WidgetTester tester) async {
+  testWidgets('affiche l\'horaire et le statut confirmé', (WidgetTester tester) async {
     await _pumpDetail(tester, _booking(BookingStatus.confirmed));
 
     expect(find.text('Détails du rendez-vous'), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
     expect(find.text('Annuler le rendez-vous'), findsNothing);
   });
 
-  testWidgets('l'annulation passe par le contrôleur des réservations',
+  testWidgets('l\'annulation passe par le contrôleur des réservations',
       (WidgetTester tester) async {
     await _pumpDetail(tester, _booking(BookingStatus.confirmed));
 

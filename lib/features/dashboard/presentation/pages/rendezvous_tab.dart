@@ -262,9 +262,11 @@ class _RdvTile extends StatelessWidget {
       onDismissed: (_) {
         if (canCancel) onCancel();
       },
-      child: Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: ListTile(
+      child: Tooltip(
+        message: l10n.rdvViewDetail,
+        child: Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
           leading: Container(
             width: 44,
             height: 44,
@@ -285,7 +287,6 @@ class _RdvTile extends StatelessWidget {
             time,
             style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          tooltip: l10n.rdvViewDetail,
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -308,6 +309,7 @@ class _RdvTile extends StatelessWidget {
                   onPressed: onCancel,
                 )
               : null,
+        ),
         ),
       ),
     );

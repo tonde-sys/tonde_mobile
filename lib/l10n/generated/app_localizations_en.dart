@@ -1834,7 +1834,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdvBookingConfirmed => 'Booking confirmed';
 
   @override
-  String get rdvBookingConfirmedBody => 'Your appointment has been booked. You\'ll find it in the Rendez-vous tab.';
+  String get rdvBookingConfirmedBody =>
+      'Your appointment has been booked. You\'ll find it in the Rendez-vous tab.';
 
   @override
   String get rdvViewBookings => 'View my appointments';

@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/repositories/organization_repository.dart';
@@ -97,28 +98,36 @@ final bookingFlowControllerProvider =
 );
 
 class BookingFlowController extends Notifier<BookingFlowState> {
-  late final OrganizationRepository _orgRepo;
-  late final SlotService _slotService;
-  late final BookingService _bookingService;
-  String? _organizationId;
+  late OrganizationRepository _orgRepo;
+  late SlotService _slotService;
+  late BookingService _bookingService;
+  bool _servicesInitialized = false;
 
   @override
   BookingFlowState build() {
-    _orgRepo = ref.watch(organizationRepositoryProvider);
-    _slotService = ref.watch(slotServiceProvider);
-    _bookingService = ref.watch(bookingServiceProvider);
-    final user = ref.watch(authControllerProvider).value;
-    _organizationId = user?.organization;
-    ref.listen(authControllerProvider, (_, next) {
-      _organizationId = next.value?.organization;
-    });
+    // build() peut être appelé plusieurs fois (Riverpod rebuild) : ne pas
+    // réinitialiser les champs late déjà initialisés.
+    if (!_servicesInitialized) {
+      _orgRepo = ref.watch(organizationRepositoryProvider);
+      _slotService = ref.watch(slotServiceProvider);
+      _bookingService = ref.watch(bookingServiceProvider);
+      _servicesInitialized = true;
+    }
     // État initial : pas d'agence chargée, date courante comme jour default.
     return const BookingFlowState(selectedDate: null);
   }
 
+  /// Organisation courante du compte connecté, lue au moment de l'appel
+  /// via authServiceProvider (indépendamment du cycle de build et sans
+  /// circularité avec authControllerProvider).
+  Future<String?> _currentOrgId() async {
+    final user = await ref.read(authServiceProvider).currentUser();
+    return user?.organization;
+  }
+
   /// Charge la liste des agences de l'organisation.
   Future<void> loadAgencies() async {
-    final org = _organizationId;
+    final org = await _currentOrgId();
     if (org == null) return;
     state = state.copyWith(isLoadingAgencies: true, clearError: true);
     try {
@@ -139,7 +148,7 @@ class BookingFlowController extends Notifier<BookingFlowState> {
 
   /// Sélectionne une agence et charge ses services.
   Future<void> selectAgency(Agency agency) async {
-    final org = _organizationId;
+    final org = await _currentOrgId();
     if (org == null) return;
     state = state.copyWith(
       selectedAgency: agency,
@@ -169,7 +178,7 @@ class BookingFlowController extends Notifier<BookingFlowState> {
     AgencyService service, {
     DateTime? date,
   }) async {
-    final org = _organizationId;
+    final org = await _currentOrgId();
     final agency = state.selectedAgency;
     if (org == null || agency == null) return;
     final selectedDate = date ?? state.selectedDate ?? DateTime.now();
@@ -203,7 +212,7 @@ class BookingFlowController extends Notifier<BookingFlowState> {
   /// Après la réservation, le flux est réinitialisé et les rendez-vous de
   /// l'onglet sont rafraîchis (le nouveau rendez-vous apparaît immédiatement).
   Future<Booking> book(Slot slot) async {
-    final org = _organizationId;
+    final org = await _currentOrgId();
     final agency = state.selectedAgency;
     final service = state.selectedService;
     if (org == null || agency == null || service == null) {

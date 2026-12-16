@@ -11,6 +11,8 @@ import 'package:tonde/features/rdv/data/booking_service_provider.dart';
 import 'package:tonde/features/rdv/data/mock_booking_service.dart';
 import 'package:tonde/features/rdv/data/mock_slot_service.dart';
 import 'package:tonde/features/rdv/data/slot_service_provider.dart';
+import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 
 import '../../helpers/fakes.dart';
@@ -42,11 +44,43 @@ Future<void> _pumpPage(WidgetTester tester) async {
         locale: const Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appSupportedLocales,
-        home: const Scaffold(body: NewBookingPage()),
+        home: const Scaffold(
+          body: _LoadingHost(child: NewBookingPage()),
+        ),
       ),
     ),
   );
+  // authControllerProvider est async :
+  // - 1er pump : l'identité se résout.
+  // - 2e pump : loadAgencies (async, latency zéro) met à jour le state.
+  // - pumpAndSettle : stabilise le widget avec les agences chargées.
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
   await tester.pumpAndSettle();
+}
+
+/// Host de test : suit l'identité async et déclenche loadAgencies dès que
+/// l'organisation est connue. Permet de tester le flux de réservation de
+/// manière déterministe, indépendamment du timing async du widget.
+class _LoadingHost extends ConsumerWidget {
+  const _LoadingHost({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+    if (auth.value?.organization != null) {
+      Future.microtask(() {
+        final st = ref.read(bookingFlowControllerProvider);
+        if (st.agencies.isEmpty && !st.isLoadingAgencies) {
+          ref.read(bookingFlowControllerProvider.notifier).loadAgencies();
+        }
+      });
+    }
+    return child;
+  }
 }
 
 void main() {
@@ -88,7 +122,7 @@ void main() {
     expect(find.text('Réservation confirmée'), findsNothing);
   });
 
-  testWidgets('un créneau complet n'est pas réservable',
+  testWidgets('un créneau complet n\'est pas réservable',
       (WidgetTester tester) async {
     await _pumpPage(tester);
 
@@ -100,11 +134,11 @@ void main() {
     // Le bouton du créneau complet est désactivé.
     final buttons = find.widgetWithText(FilledButton, 'Réserver');
     expect(buttons, findsWidgets);
-    final fullButton = tester.widget(buttons.last);
+    final fullButton = tester.widget<FilledButton>(buttons.last);
     expect(fullButton.enabled, isFalse);
   });
 
-  testWidgets('affiche l'état vide sans agence', (WidgetTester tester) async {
+  testWidgets('affiche l\'état vide sans agence', (WidgetTester tester) async {
     // Compte sans organisation : aucune agence ne peut être chargée.
     final noOrgUser = _user.copyWith(organization: null, clearOrganization: true);
     await tester.pumpWidget(

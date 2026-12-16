@@ -34,11 +34,10 @@ final class MockSlotService implements SlotService {
       date.day,
       9,
       0,
-      tzinfo: DateTime.now().timeZone,
     );
     final hours = <int>[9, 10, 11];
     return List<Slot>.generate(hours.length, (index) {
-      final start = dayStart.add(const Duration(hours: index));
+      final start = dayStart.add(Duration(hours: index));
       // Le dernier créneau est complet, les autres ouverts.
       final isLast = index == hours.length - 1;
       return Slot(

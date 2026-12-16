@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
@@ -111,7 +110,7 @@ ProviderContainer _container({
 
 void main() {
   group('BookingFlowController — découverte', () {
-    test('charge les agences de l'organisation du compte', () async {
+    test('charge les agences de l\'organisation du compte', () async {
       final container = _container();
       // Attendre l'identité avant de lire le contrôleur : l'organisation
       // vient du compte connecté.
@@ -144,7 +143,7 @@ void main() {
       expect(state.services, isNotEmpty);
     });
 
-    test('une nouvelle liste d'agences invalide la sélection antérieure',
+    test('une nouvelle liste d\'agences invalide la sélection antérieure',
         () async {
       final container = _container();
       await container.read(authControllerProvider.future);
@@ -246,7 +245,7 @@ void main() {
       // Le rafraîchissement de l'onglet Rendez-vous a été déclenché.
       // (unawaited : on laisse le futur asynchrone se dérouler.)
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(bookingService.myBookingsCalls, isGreaterThan(0));
+      expect(bookingService.myBookingsCalls > 0, isTrue);
       // Le flux est réinitialisé : service et créneaux effacés.
       final state = container.read(bookingFlowControllerProvider);
       expect(state.selectedService, isNull);
@@ -254,7 +253,7 @@ void main() {
       expect(state.isBooking, isFalse);
     });
 
-    test('un conflit de réservation est relancé et l'état reset', () async {
+    test('un conflit de réservation est relancé et l\'état reset', () async {
       final date = DateTime(2026, 12, 20);
       final slot = Slot(
         id: 's1',
