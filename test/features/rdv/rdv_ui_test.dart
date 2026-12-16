@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonde/app/app.dart';
+import 'package:tonde/app/theme/app_colors.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
@@ -39,7 +40,7 @@ void main() {
     });
 
     test('les statuts terminaux lisent TondeColors, pas de copie en dur', () {
-      final light = ColorScheme.fromSeed(seedColor: TondeColors.brand);
+      final light = ColorScheme.fromSeed(seedColor: AppColors.primary);
       final dark = ColorScheme.fromSeed(
         seedColor: TondeColors.brand,
         brightness: Brightness.dark,
@@ -60,7 +61,7 @@ void main() {
     });
 
     test('le fond du badge est un teintage de la couleur du statut', () {
-      final scheme = ColorScheme.fromSeed(seedColor: TondeColors.brand);
+      final scheme = ColorScheme.fromSeed(seedColor: AppColors.primary);
       expect(
         RdvStatus.bg(BookingStatus.completed, scheme),
         RdvStatus.color(BookingStatus.completed, scheme).withValues(

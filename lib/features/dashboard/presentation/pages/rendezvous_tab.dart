@@ -315,7 +315,8 @@ class _RdvTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${l10n.rdvSlotLabel} · ${_formatDay(booking.slotStartAt)}',
+                      '${l10n.rdvSlotLabel} · '
+                      '${_formatDay(booking.slotStartAt, l10n)}',
                       style: text.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -375,10 +376,9 @@ class _RdvTile extends StatelessWidget {
   }
 
   /// Jour du rendez-vous : « Aujourd'hui », « Demain », sinon la date.
-  String _formatDay(String? iso) {
+  String _formatDay(String? iso, AppLocalizations l10n) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    final l10n = AppLocalizations.of(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(parsed.year, parsed.month, parsed.day);

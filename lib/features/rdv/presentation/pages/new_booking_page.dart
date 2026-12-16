@@ -206,18 +206,18 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
           .selectServiceAndDate(state.selectedService!);
     }
   }
+}
 
-  /// Libellé du jour sélectionné : « Aujourd'hui » / « Demain » quand c'en
-  /// est un, sinon la date complète.
-  String _dayLabel(DateTime? date, AppLocalizations l10n) {
-    if (date == null) return l10n.rdvPickDate;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(date.year, date.month, date.day);
-    if (day == today) return l10n.rdvToday;
-    if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-    return DateFormat('EEEE d MMM').format(date);
-  }
+/// Libellé du jour sélectionné : « Aujourd'hui » / « Demain » quand c'en est
+/// un, sinon la date complète.
+String _dayLabel(DateTime? date, AppLocalizations l10n) {
+  if (date == null) return l10n.rdvPickDate;
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(date.year, date.month, date.day);
+  if (day == today) return l10n.rdvToday;
+  if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
+  return DateFormat('EEEE d MMM').format(date);
 }
 
 /// En-tête d'étape avec son numéro.
