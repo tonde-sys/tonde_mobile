@@ -264,13 +264,16 @@ de bâtir l'UI ; **signaler tout endpoint manquant**.
 
 ---
 
-## 9. Références visuelles — mockups mobile RDV / créneaux
+## 9. Références visuelles — captures mobile RDV / créneaux
 
-4 images générées (2 écrans mobiles chacune), dans `docs/images/rdv-mobile/` :
-- `01-rdv-onglet-et-agence.png` — onglet Rendez-vous + nouvelle réservation (agence)
-- `02-rdv-service-et-creneaux.png` — service + créneaux du jour
-- `03-rdv-reservation-confirmation.png` — sélection créneau + confirmation
-- `04-rdv-detail-et-annulation.png` — détail réservation + annulation/historique
+4 images (2 écrans mobiles chacune), prises comme les autres captures du
+dépôt via le workflow `design-screenshots.yml` (`flutter test screenshots
+--update-goldens`) + `docs/images/compose_rdv.py`, avec les **données
+fictives du code** (état démo) — pas de mockup IA. Dans `docs/images/rdv-mobile/` :
+- `01.png` — mes rendez-vous, puis le détail confirmé
+- `02.png` — nouveau rendez-vous : choix de l'agence, puis créneaux
+- `03.png` — rendez-vous confirmé, puis annulé
+- `04.png` — mes rendez-vous : thème clair, puis sombre
 
 Ces images servent de **référence de design** pour l'esprit RDV/créneaux ; le
 dashboard web en est la version institution (écran large).
