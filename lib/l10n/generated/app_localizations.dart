@@ -3321,6 +3321,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Voir les détails'**
   String get rdvViewDetail;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Durée'**
+  String get rdvDuration;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'min'**
+  String get rdvMinutesUnit;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Créé le'**
+  String get rdvCreatedOn;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel envoyé'**
+  String get rdvReminderSent;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulé le'**
+  String get rdvCancelledOn;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermé'**
+  String get rdvSlotClosed;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Visiteur'**
+  String get rdvVisitor;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand'**
+  String get rdvSectionWhen;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd\'hui'**
+  String get rdvToday;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Demain'**
+  String get rdvTomorrow;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Essayez un autre jour ou une autre agence.'**
+  String get rdvNoSlotsHint;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous vraiment annuler ce rendez-vous ? La place sera immédiatement libérée.'**
+  String get rdvCancelConfirmBody;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get rdvCancelConfirmYes;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Conserver'**
+  String get rdvCancelConfirmNo;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendez-vous annulé'**
+  String get rdvCancelled;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de l\'annulation'**
+  String get rdvCancelFailed;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce rendez-vous est clos. Vous ne pouvez plus l\'annuler.'**
+  String get rdvClosedNotice;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre rendez-vous est confirmé. Présentez-vous à l\'agence à l\'heure du créneau.'**
+  String get rdvUpcomingNotice;
 }
 
 class _AppLocalizationsDelegate

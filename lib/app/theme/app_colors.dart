@@ -30,12 +30,15 @@ abstract final class AppColors {
   static const Color lightOutline = Color(0xFFC7C7CC);
 
   // — Neutres sombres —
-  static const Color darkBackground = Color(0xFF000000);
-  static const Color darkCard = Color(0xFF1C1C1E);
-  static const Color darkElevated = Color(0xFF242426);
-  static const Color darkFill = Color(0xFF2C2C2E);
-  static const Color darkLabel = Color(0xFFF5F5F7);
-  static const Color darkSecondaryLabel = Color(0xFF9D9DA3);
-  static const Color darkSeparator = Color(0xFF38383A);
-  static const Color darkOutline = Color(0xFF545458);
+  // Fond profond mais pas pur noir : un noir légèrement teinté évite le
+  // contraste trop brutal et garde un rendu soutenu. Les labels sont assez
+  // clairs pour une lisibilité parfaite sur les deux thèmes.
+  static const Color darkBackground = Color(0xFF0E0E12);
+  static const Color darkCard = Color(0xFF17171B);
+  static const Color darkElevated = Color(0xFF1E1E23);
+  static const Color darkFill = Color(0xFF26262C);
+  static const Color darkLabel = Color(0xFFF2F2F5);
+  static const Color darkSecondaryLabel = Color(0xFFA6A6AE);
+  static const Color darkSeparator = Color(0xFF2A2A30);
+  static const Color darkOutline = Color(0xFF3A3A42);
 }

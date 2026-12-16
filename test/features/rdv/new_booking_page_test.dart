@@ -128,14 +128,31 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Réserver').first);
     await tester.pumpAndSettle();
 
-    // Confirmation.
+    // Confirmation : l'accusé rappelle le créneau réservé (le service fictif
+    // date le rendez-vous de sa propre horloge, pas de 09:00).
     expect(find.text('Réservation confirmée'), findsOneWidget);
-    expect(find.text('Voir mes rendez-vous'), findsOneWidget);
+    expect(find.textContaining('Créneau :'), findsOneWidget);
+    expect(find.text('OK'), findsOneWidget);
 
     // Fermeture de l'accusé : retour à l'écran de réservation.
-    await tester.tap(find.text('Voir mes rendez-vous'));
+    await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Réservation confirmée'), findsNothing);
+  });
+
+  testWidgets('un créneau complet affiche la durée mais reste bloqué',
+      (WidgetTester tester) async {
+    await _pumpPage(tester);
+
+    await tester.tap(find.text('Agence Bujumbura Centre'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ouverture de compte'));
+    await tester.pumpAndSettle();
+    await _scrollToSlots(tester);
+
+    // La carte de créneau porte sa durée, y compris pour le créneau complet.
+    expect(find.text('30 min'), findsWidgets);
+    expect(find.text('Fermé'), findsNothing);
   });
 
   testWidgets('un créneau complet n\'est pas réservable',
@@ -150,11 +167,13 @@ void main() {
     // Les créneaux sont sous la ligne de flottaison : il faut défiler.
     await _scrollToSlots(tester);
 
-    // Le bouton du créneau complet est désactivé.
-    final buttons = find.widgetWithText(FilledButton, 'Réserver');
-    expect(buttons, findsWidgets);
-    final fullButton = tester.widget<FilledButton>(buttons.last);
+    // Le bouton du créneau complet porte « Complet » et est désactivé.
+    final fullButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Complet'),
+    );
     expect(fullButton.enabled, isFalse);
+    // Les deux autres restent réservables.
+    expect(find.widgetWithText(FilledButton, 'Réserver'), findsNWidgets(2));
   });
 
   testWidgets('affiche l\'état vide sans agence', (WidgetTester tester) async {
