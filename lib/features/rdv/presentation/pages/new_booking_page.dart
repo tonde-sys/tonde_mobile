@@ -1,15 +1,17 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
+import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
-import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Écran de nouvelle réservation — lot B (RDV & créneaux).
@@ -63,7 +65,11 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.check_circle_outline, size: 48),
+        icon: const Icon(
+          CupertinoIcons.checkmark_circle_fill,
+          size: 48,
+          color: Color(0xFF16A34A),
+        ),
         title: Text(l10n.rdvBookingConfirmed),
         content: Text(l10n.rdvBookingConfirmedBody),
         actions: [
@@ -102,6 +108,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     final state = ref.watch(bookingFlowControllerProvider);
 
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -116,7 +123,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
                       ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Expanded(
                 child: state.error != null
                     ? _ErrorState(
@@ -200,6 +207,7 @@ class _StepSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -208,8 +216,8 @@ class _StepSection extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 24,
-                height: 24,
+                width: 26,
+                height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
@@ -220,13 +228,14 @@ class _StepSection extends StatelessWidget {
                   style: TextStyle(
                     color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                style: text.labelLarge?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.4,
@@ -264,7 +273,11 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.wifi_off, size: 48, color: scheme.onSurfaceVariant),
+          Icon(
+            CupertinoIcons.exclamationmark_triangle,
+            size: 48,
+            color: scheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 12),
           Text(
             message,
@@ -291,20 +304,45 @@ class _AgencyList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Column(
       children: [
         for (final agency in state.agencies)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: const Icon(Icons.location_city_outlined),
-              title: Text(agency.name),
-              subtitle: Text(agency.address),
-              selected: state.selectedAgency?.id == agency.id,
-              onTap: () => onTap(agency),
-              trailing: state.selectedAgency?.id == agency.id
-                  ? const Icon(Icons.check_circle)
-                  : null,
+          RdvTapCard(
+            onTap: () => onTap(agency),
+            child: RdvCard(
+              child: Row(
+                children: [
+                  RdvIconChip(icon: CupertinoIcons.location, color: scheme.primary),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          agency.name,
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          agency.address,
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (state.selectedAgency?.id == agency.id)
+                    Icon(
+                      CupertinoIcons.checkmark_circle_fill,
+                      color: scheme.primary,
+                      size: 22,
+                    ),
+                ],
+              ),
             ),
           ),
         if (state.agencies.isEmpty)
@@ -331,6 +369,8 @@ class _ServiceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     if (state.isLoadingServices) {
       return const Padding(
         padding: EdgeInsets.only(top: 8),
@@ -340,19 +380,46 @@ class _ServiceList extends StatelessWidget {
     return Column(
       children: [
         for (final service in state.services)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: const Icon(Icons.category_outlined),
-              title: Text(service.name),
-              subtitle: service.description.isNotEmpty
-                  ? Text(service.description)
-                  : null,
-              selected: state.selectedService?.id == service.id,
-              onTap: () => onTap(service),
-              trailing: state.selectedService?.id == service.id
-                  ? const Icon(Icons.check_circle)
-                  : null,
+          RdvTapCard(
+            onTap: () => onTap(service),
+            child: RdvCard(
+              child: Row(
+                children: [
+                  RdvIconChip(
+                    icon: CupertinoIcons.square_on_square,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          service.name,
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (service.description.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            service.description,
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (state.selectedService?.id == service.id)
+                    Icon(
+                      CupertinoIcons.checkmark_circle_fill,
+                      color: scheme.primary,
+                      size: 22,
+                    ),
+                ],
+              ),
             ),
           ),
         if (state.services.isEmpty)
@@ -390,20 +457,23 @@ class _SlotList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Sélecteur de jour.
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: onPickDate,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(
-                  date == null
-                      ? l10n.rdvPickDate
-                      : DateFormat('EEEE d MMM').format(date),
-                ),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: onPickDate,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(TondeRadius.md),
               ),
             ),
-          ],
+            icon: const Icon(CupertinoIcons.calendar_today, size: 18),
+            label: Text(
+              date == null
+                  ? l10n.rdvPickDate
+                  : DateFormat('EEEE d MMM').format(date),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         if (state.isLoadingSlots)
@@ -446,37 +516,52 @@ class _SlotCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final time = _formatTime(slot.startAt);
     final opaque = slot.isFull;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: opaque ? scheme.surfaceContainerHighest : scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(TondeRadius.md),
+    return RdvCard(
+      child: Row(
+        children: [
+          RdvIconChip(
+            icon: CupertinoIcons.clock_fill,
+            color: opaque ? scheme.onSurfaceVariant : scheme.primary,
           ),
-          child: Icon(
-            opaque ? Icons.event_busy : Icons.event_available_outlined,
-            size: 22,
-            color: opaque ? scheme.onSurfaceVariant : scheme.onPrimaryContainer,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  time,
+                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  opaque
+                      ? l10n.rdvSlotFull
+                      : '${l10n.rdvSlotRemaining} ${slot.remaining}',
+                  style: text.bodySmall?.copyWith(
+                    color: opaque
+                        ? scheme.onSurfaceVariant
+                        : scheme.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        title: Text(time, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-        subtitle: Text(
-          opaque
-              ? l10n.rdvSlotFull
-              : '${l10n.rdvSlotRemaining} ${slot.remaining}',
-        ),
-        trailing: FilledButton(
-          onPressed: opaque ? null : () => onBook(slot),
-          child: Text(l10n.rdvBook),
-        ),
-        enabled: !opaque,
+          FilledButton(
+            onPressed: opaque ? null : () => onBook(slot),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(92, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+              ),
+            ),
+            child: Text(l10n.rdvBook),
+          ),
+        ],
       ),
     );
   }

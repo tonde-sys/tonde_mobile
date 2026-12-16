@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
+import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Rendez-vous : mes rendez-vous réservés via le lot B.
@@ -41,12 +43,15 @@ class RendezvousTab extends ConsumerWidget {
                 children: [
                   IconButton(
                     tooltip: l10n.rdvRefresh,
-                    onPressed: state.isRefreshing ? null : state.isLoading ? null : ref.read(bookingsControllerProvider.notifier).refresh,
+                    onPressed:
+                        state.isRefreshing || state.isLoading
+                            ? null
+                            : ref.read(bookingsControllerProvider.notifier).refresh,
                     icon: Icon(
                       state.isRefreshing
-                          ? Icons.circle_outlined
-                          : Icons.refresh,
-                      size: 20,
+                          ? CupertinoIcons.clock
+                          : CupertinoIcons.arrow_clockwise,
+                      size: 22,
                       color: state.isRefreshing
                           ? Theme.of(context).colorScheme.primary
                           : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -54,10 +59,10 @@ class RendezvousTab extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: l10n.rdvNewBooking,
-                    icon: const Icon(Icons.add_rounded),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const NewBookingPage()),
                     ),
+                    icon: const Icon(CupertinoIcons.plus),
                   ),
                 ],
               ),
@@ -65,7 +70,11 @@ class RendezvousTab extends ConsumerWidget {
             const SizedBox(height: 16),
             Expanded(
               child: state.error != null && state.bookings.isEmpty
-                  ? _ErrorState(message: state.error!, onRetry: () => ref.read(bookingsControllerProvider.notifier).refresh())
+                  ? _ErrorState(
+                      message: state.error!,
+                      onRetry: () =>
+                          ref.read(bookingsControllerProvider.notifier).refresh(),
+                    )
                   : state.isLoading
                       ? const _LoadingState()
                       : state.bookings.isEmpty
@@ -81,10 +90,16 @@ class RendezvousTab extends ConsumerWidget {
                                         _RdvTile(
                                           booking: booking,
                                           onCancel: () =>
-                                              ref.read(bookingsControllerProvider.notifier).cancel(booking.id),
-                                          onOpen: () => Navigator.of(context).push(
+                                              ref
+          .read(bookingsControllerProvider.notifier)
+          .cancel(booking.id),
+                                          onOpen: () => Navigator.of(context)
+                                              .push(
                                             MaterialPageRoute(
-                                              builder: (_) => BookingDetailPage(booking: booking),
+                                              builder: (_) =>
+                                                  BookingDetailPage(
+                                                    booking: booking,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -98,10 +113,16 @@ class RendezvousTab extends ConsumerWidget {
                                         _RdvTile(
                                           booking: booking,
                                           onCancel: () =>
-                                              ref.read(bookingsControllerProvider.notifier).cancel(booking.id),
-                                          onOpen: () => Navigator.of(context).push(
+                                              ref
+          .read(bookingsControllerProvider.notifier)
+          .cancel(booking.id),
+                                          onOpen: () => Navigator.of(context)
+                                              .push(
                                             MaterialPageRoute(
-                                              builder: (_) => BookingDetailPage(booking: booking),
+                                              builder: (_) =>
+                                                  BookingDetailPage(
+                                                    booking: booking,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -125,21 +146,19 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-            ),
-          ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
         ),
+        const SizedBox(height: 8),
         ...children,
       ],
     );
@@ -168,17 +187,24 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.wifi_off, size: 48, color: scheme.onSurfaceVariant),
+          Icon(
+            CupertinoIcons.exclamationmark_triangle,
+            size: 48,
+            color: scheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+                  color: scheme.onSurfaceVariant,
+                ),
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: Text(AppLocalizations.of(context).rdvRetry)),
+          FilledButton(
+            onPressed: onRetry,
+            child: Text(AppLocalizations.of(context).rdvRetry),
+          ),
         ],
       ),
     );
@@ -191,32 +217,29 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
 
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.calendar_month_outlined,
-            size: 48,
-            color: colorScheme.onSurfaceVariant,
+          RdvIconChip(
+            icon: CupertinoIcons.calendar_circle_fill,
+            color: scheme.primary,
+            size: 64,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             l10n.rdvEmptyTitle,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
             l10n.rdvEmptyBody,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -239,105 +262,89 @@ class _RdvTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
 
     final time = _formatTime(booking.slotStartAt);
-    final statusLabel = _statusLabel(booking.status, l10n);
-    final statusColor = _statusColor(booking.status, colorScheme);
     final canCancel = booking.status.isActive;
 
-    return Dismissible(
-      key: ValueKey(booking.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        decoration: BoxDecoration(
-          color: colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(TondeRadius.md),
-        ),
-        child: Icon(Icons.cancel_outlined, color: colorScheme.onErrorContainer),
-      ),
-      onDismissed: (_) {
-        if (canCancel) onCancel();
-      },
-      child: Tooltip(
-        message: l10n.rdvViewDetail,
-        child: Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-          leading: Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(TondeRadius.md),
-            ),
-            child: Icon(
-              booking.status == BookingStatus.completed
-                  ? Icons.task_alt_outlined
-                  : Icons.event_outlined,
-              size: 22,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
-          title: Text(
-            time,
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final card = Tooltip(
+      message: l10n.rdvViewDetail,
+      child: RdvTapCard(
+        onTap: onOpen,
+        child: RdvCard(
+          child: Row(
             children: [
-              Text(l10n.rdvSlotLabel),
-              if (booking.visitorLabel != null &&
-                  booking.visitorLabel!.isNotEmpty)
-                Text(booking.visitorLabel!),
-              const SizedBox(height: 4),
-              Text(
-                statusLabel,
-                style: textTheme.labelMedium?.copyWith(color: statusColor),
+              RdvIconChip(
+                icon: booking.status == BookingStatus.completed
+                    ? CupertinoIcons.checkmark_circle_fill
+                    : CupertinoIcons.calendar,
+                color: scheme.primary,
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      time,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.rdvSlotLabel,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (booking.visitorLabel != null &&
+                        booking.visitorLabel!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        booking.visitorLabel!,
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              RdvStatusBadge(status: booking.status, l10n: l10n),
             ],
           ),
-          onTap: onOpen,
-          trailing: canCancel
-              ? IconButton(
-                  tooltip: l10n.rdvCancel,
-                  icon: const Icon(Icons.close),
-                  onPressed: onCancel,
-                )
-              : null,
-        ),
         ),
       ),
     );
+
+    // Seuls les rendez-vous encore actifs se retirent par balayage.
+    return canCancel
+        ? Dismissible(
+            key: ValueKey(booking.id),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 24),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+              ),
+              child: Icon(
+                CupertinoIcons.xmark_circle_fill,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+            onDismissed: (_) => onCancel(),
+            child: card,
+          )
+        : card;
   }
 
   String _formatTime(String? iso) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
     return DateFormat('HH:mm').format(parsed.toLocal());
-  }
-
-  String _statusLabel(BookingStatus status, AppLocalizations l10n) {
-    return switch (status) {
-      BookingStatus.pending => l10n.rdvStatusPending,
-      BookingStatus.confirmed => l10n.rdvStatusConfirmed,
-      BookingStatus.completed => l10n.rdvStatusCompleted,
-      BookingStatus.cancelled => l10n.rdvStatusCancelled,
-      BookingStatus.absent => l10n.rdvStatusAbsent,
-    };
-  }
-
-  Color _statusColor(BookingStatus status, ColorScheme scheme) {
-    return switch (status) {
-      BookingStatus.pending => scheme.onSurfaceVariant,
-      BookingStatus.confirmed => scheme.primary,
-      BookingStatus.completed => scheme.onSurfaceVariant,
-      BookingStatus.cancelled => scheme.onSurfaceVariant,
-      BookingStatus.absent => scheme.error,
-    };
   }
 }
