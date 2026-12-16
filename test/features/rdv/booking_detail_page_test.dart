@@ -88,12 +88,14 @@ void main() {
       find.textContaining('Voulez-vous vraiment annuler ce rendez-vous'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Annuler').last);
+    await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
 
-    // Le service a été appelé : le contrôleur a rafraîchi la liste. Aucune
-    // erreur ne doit apparaître (snackbar d'échec).
-    expect(find.text('Détails du rendez-vous'), findsOneWidget);
+    // Le service a été appelé : l'écran se ferme après l'annulation (dans
+    // l'application, on revient à l'onglet Rendez-vous) et aucun échec
+    // n'est affiché.
+    expect(find.text('Détails du rendez-vous'), findsNothing);
+    expect(find.text("Échec de l'annulation"), findsNothing);
   });
 
   testWidgets('refuser la confirmation laisse le rendez-vous en place',

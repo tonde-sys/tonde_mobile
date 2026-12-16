@@ -128,9 +128,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Réserver').first);
     await tester.pumpAndSettle();
 
-    // Confirmation : l'accusé rappelle l'horaire du créneau réservé.
+    // Confirmation : l'accusé rappelle le créneau réservé (le service fictif
+    // date le rendez-vous de sa propre horloge, pas de 09:00).
     expect(find.text('Réservation confirmée'), findsOneWidget);
-    expect(find.textContaining('09:00'), findsWidgets);
+    expect(find.textContaining('Créneau :'), findsOneWidget);
     expect(find.text('OK'), findsOneWidget);
 
     // Fermeture de l'accusé : retour à l'écran de réservation.
@@ -166,11 +167,13 @@ void main() {
     // Les créneaux sont sous la ligne de flottaison : il faut défiler.
     await _scrollToSlots(tester);
 
-    // Le bouton du créneau complet est désactivé.
-    final buttons = find.widgetWithText(FilledButton, 'Réserver');
-    expect(buttons, findsWidgets);
-    final fullButton = tester.widget<FilledButton>(buttons.last);
+    // Le bouton du créneau complet porte « Complet » et est désactivé.
+    final fullButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Complet'),
+    );
     expect(fullButton.enabled, isFalse);
+    // Les deux autres restent réservables.
+    expect(find.widgetWithText(FilledButton, 'Réserver'), findsNWidgets(2));
   });
 
   testWidgets('affiche l\'état vide sans agence', (WidgetTester tester) async {
