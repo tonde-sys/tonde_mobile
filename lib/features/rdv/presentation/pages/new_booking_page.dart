@@ -467,7 +467,7 @@ class _SlotList extends StatelessWidget {
                 borderRadius: BorderRadius.circular(TondeRadius.md),
               ),
             ),
-            icon: const Icon(CupertinoIcons.calendar_badge, size: 18),
+            icon: const Icon(CupertinoIcons.calendar_today, size: 18),
             label: Text(
               date == null
                   ? l10n.rdvPickDate

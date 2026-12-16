@@ -91,11 +91,8 @@ class RendezvousTab extends ConsumerWidget {
                                           booking: booking,
                                           onCancel: () =>
                                               ref
-                                                  .read(
-                                                    bookingsControllerProvider,
-                                                  )
-                                                  .notifier
-                                                  .cancel(booking.id),
+          .read(bookingsControllerProvider.notifier)
+          .cancel(booking.id),
                                           onOpen: () => Navigator.of(context)
                                               .push(
                                             MaterialPageRoute(
@@ -117,11 +114,8 @@ class RendezvousTab extends ConsumerWidget {
                                           booking: booking,
                                           onCancel: () =>
                                               ref
-                                                  .read(
-                                                    bookingsControllerProvider,
-                                                  )
-                                                  .notifier
-                                                  .cancel(booking.id),
+          .read(bookingsControllerProvider.notifier)
+          .cancel(booking.id),
                                           onOpen: () => Navigator.of(context)
                                               .push(
                                             MaterialPageRoute(
@@ -231,7 +225,7 @@ class _EmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           RdvIconChip(
-            icon: CupertinoIcons.calendar_badge_fill,
+            icon: CupertinoIcons.calendar_circle_fill,
             color: scheme.primary,
             size: 64,
           ),
@@ -274,78 +268,78 @@ class _RdvTile extends StatelessWidget {
     final time = _formatTime(booking.slotStartAt);
     final canCancel = booking.status.isActive;
 
-    return Dismissible(
-      key: ValueKey(booking.id),
-      direction: DismissDirection.endToStart,
-      dismissible: canCancel,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(TondeRadius.md),
-        ),
-        child: Icon(
-          CupertinoIcons.xmark_circle_fill,
-          color: scheme.onErrorContainer,
-        ),
-      ),
-      onDismissed: (_) {
-        if (canCancel) onCancel();
-      },
-      child: Tooltip(
-        message: l10n.rdvViewDetail,
-        child: RdvTapCard(
-          onTap: onOpen,
-          child: RdvCard(
-            child: Row(
-              children: [
-                RdvIconChip(
-                  icon: booking.status == BookingStatus.completed
-                      ? CupertinoIcons.checkmark_circle_fill
-                      : CupertinoIcons.calendar_badge,
-                  color: booking.status == BookingStatus.completed
-                      ? scheme.primary
-                      : scheme.primary,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        time,
-                        style: text.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+    final card = Tooltip(
+      message: l10n.rdvViewDetail,
+      child: RdvTapCard(
+        onTap: onOpen,
+        child: RdvCard(
+          child: Row(
+            children: [
+              RdvIconChip(
+                icon: booking.status == BookingStatus.completed
+                    ? CupertinoIcons.checkmark_circle_fill
+                    : CupertinoIcons.calendar,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      time,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.rdvSlotLabel,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (booking.visitorLabel != null &&
+                        booking.visitorLabel!.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        l10n.rdvSlotLabel,
+                        booking.visitorLabel!,
                         style: text.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      if (booking.visitorLabel != null &&
-                          booking.visitorLabel!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          booking.visitorLabel!,
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                RdvStatusBadge(status: booking.status, l10n: l10n),
-              ],
-            ),
+              ),
+              RdvStatusBadge(status: booking.status, l10n: l10n),
+            ],
           ),
         ),
       ),
     );
+
+    // Seuls les rendez-vous encore actifs se retirent par balayage.
+    return canCancel
+        ? Dismissible(
+            key: ValueKey(booking.id),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 24),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+              ),
+              child: Icon(
+                CupertinoIcons.xmark_circle_fill,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+            onDismissed: (_) => onCancel(),
+            child: card,
+          )
+        : card;
   }
 
   String _formatTime(String? iso) {
