@@ -320,18 +320,21 @@ Future<void> _driveFlow(
     await _settle(tester);
   }
 
-  if (upToAgency || upToService) return;
+  if (upToAgency) return;
 
   state = container.read(bookingFlowControllerProvider);
   if (state.services.isNotEmpty) {
-    // Le service ne charge rien : il faut ensuite choisir une date.
     flow.selectService(state.services.first);
     await _settle(tester);
-    state = container.read(bookingFlowControllerProvider);
-    if (state.selectedDate == null) {
-      flow.selectDate(DateTime(2026, 12, 18));
-      await _settle(tester);
-    }
+  }
+
+  if (upToService) return;
+
+  state = container.read(bookingFlowControllerProvider);
+  if (state.selectedDate == null) {
+    // Le service ne charge rien : il faut ensuite choisir une date.
+    flow.selectDate(DateTime(2026, 12, 18));
+    await _settle(tester);
   }
 
   if (upToSlot) {
