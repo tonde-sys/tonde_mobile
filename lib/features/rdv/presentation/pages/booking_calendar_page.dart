@@ -169,17 +169,30 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
                             message: l10n.rdvErrorHint,
                             color: scheme.error,
                           )
-                        : _MonthGrid(
-                            month: _month,
-                            locale: locale,
-                            today: todayDay,
-                            availableDays:
-                                bounds ? state.availableDays : const <int>{},
-                            unknownAvailability:
-                                bounds && state.availabilityUnknown,
-                            selected: _selected,
-                            onSelect: _select,
-                          ),
+                        // Un mois sans aucun jour disponible est un état à
+                        // part entière : le message remplace la grille, plutôt
+                        // que d'être relégué sous une grille devenue inutile.
+                        : bounds &&
+                              !state.availabilityUnknown &&
+                              state.availableDays.isEmpty
+                            ? _CalendarMessage(
+                                icon: CupertinoIcons.calendar_badge_minus,
+                                title: l10n.rdvCalendarEmptyMonth,
+                                message: l10n.rdvNoSlotsHint,
+                                color: scheme.onSurfaceVariant,
+                              )
+                            : _MonthGrid(
+                                month: _month,
+                                locale: locale,
+                                today: todayDay,
+                                availableDays: bounds
+                                    ? state.availableDays
+                                    : const <int>{},
+                                unknownAvailability:
+                                    bounds && state.availabilityUnknown,
+                                selected: _selected,
+                                onSelect: _select,
+                              ),
               ),
               if (!state.isLoadingAvailability &&
                   state.availabilityError == null) ...[
@@ -189,18 +202,6 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
                   empty: bounds &&
                       !state.availabilityUnknown &&
                       state.availableDays.isEmpty,
-                ),
-              ],
-              if (bounds &&
-                  !state.availabilityUnknown &&
-                  state.availableDays.isEmpty &&
-                  !state.isLoadingAvailability) ...[
-                const SizedBox(height: 8),
-                _CalendarMessage(
-                  icon: CupertinoIcons.calendar_badge_minus,
-                  title: l10n.rdvCalendarEmptyMonth,
-                  message: l10n.rdvNoSlotsHint,
-                  color: scheme.onSurfaceVariant,
                 ),
               ],
               const SizedBox(height: 16),
