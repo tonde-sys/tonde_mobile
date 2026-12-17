@@ -1971,12 +1971,16 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get rdvCalendarSelectedLabel => 'Italiki washimwe';
+
   @override
   String get rdvCalendarLegendAvailable => 'Birahari';
+
   @override
   String get rdvCalendarLegendClosed => 'Birafunze';
+
   @override
   String get rdvCalendarLegendUnknown => 'Ibirabonetse ntibizwi';
+
   @override
   String get rdvCalendarEmptyMonth => 'Nta italiki irabonetse muri uku kwezi';
 }
