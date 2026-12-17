@@ -75,6 +75,15 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     } on BookingConflictException catch (e) {
       if (!mounted) return;
       _showError(e.message);
+      // Le créneau n'est plus disponible : on revient à la liste et on
+      // recharge le jour pour montrer l'état réel de la file.
+      _backToSlots();
+      final date = ref.read(bookingFlowControllerProvider).selectedDate;
+      if (date != null) {
+        await ref
+            .read(bookingFlowControllerProvider.notifier)
+            .selectDate(date);
+      }
     } catch (e) {
       if (!mounted) return;
       _showError(e.toString());

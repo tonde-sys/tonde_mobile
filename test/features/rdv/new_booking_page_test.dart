@@ -8,6 +8,8 @@ import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/rdv/data/booking_service_provider.dart';
+import 'package:tonde/features/rdv/domain/booking_service.dart';
+import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/data/mock_booking_service.dart';
 import 'package:tonde/features/rdv/data/mock_slot_service.dart';
 import 'package:tonde/features/rdv/data/slot_service_provider.dart';
@@ -25,6 +27,31 @@ const _user = User(
   organization: 'org-horizon',
 );
 
+/// Service de réservation qui refuse tout : il simule un créneau devenu
+/// indisponible entre la consultation et la confirmation.
+class _ConflictBookingService implements BookingService {
+  const _ConflictBookingService();
+
+  @override
+  Future<List<Booking>> myBookings(String organizationId) async => const [];
+
+  @override
+  Future<Booking> book({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+  }) async => throw const BookingConflictException('Créneau indisponible');
+
+  @override
+  Future<void> cancel(
+    String organizationId,
+    String bookingId, {
+    String? reason,
+  }) async {}
+}
+
 List<Override> _overrides() => [
   organizationRepositoryProvider.overrideWithValue(
     MockOrganizationRepository(latency: Duration.zero),
@@ -36,10 +63,13 @@ List<Override> _overrides() => [
   ),
 ];
 
-Future<void> _pumpPage(WidgetTester tester) async {
+Future<void> _pumpPage(
+  WidgetTester tester, {
+  List<Override>? overrides,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: _overrides(),
+      overrides: overrides ?? _overrides(),
       child: MaterialApp(
         locale: const Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
@@ -103,8 +133,11 @@ Future<void> _scrollToSlots(WidgetTester tester) =>
     _scrollToText(tester, '09:00');
 
 /// Parcours jusqu'au choix du créneau : agence → service → date → créneau.
-Future<void> _goToSlot(WidgetTester tester) async {
-  await _pumpPage(tester);
+Future<void> _goToSlot(
+  WidgetTester tester, {
+  List<Override>? overrides,
+}) async {
+  await _pumpPage(tester, overrides: overrides);
   await tester.tap(find.text('Agence Bujumbura Centre'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Ouverture de compte'));
@@ -197,6 +230,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Récapitulatif'), findsNothing);
     // Retour à la liste des créneaux, remontée au début de la page.
+    await _scrollToText(tester, '09:00');
+    expect(find.text('09:00'), findsWidgets);
+  });
+
+  testWidgets('un conflit de réservation ramène à la liste des créneaux',
+      (WidgetTester tester) async {
+    final conflictOverrides = [
+      organizationRepositoryProvider.overrideWithValue(
+        MockOrganizationRepository(latency: Duration.zero),
+      ),
+      authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
+      slotServiceProvider.overrideWithValue(
+        MockSlotService(latency: Duration.zero),
+      ),
+      bookingServiceProvider.overrideWithValue(
+        const _ConflictBookingService(),
+      ),
+    ];
+    await _goToSlot(tester, overrides: conflictOverrides);
+    await tester.tap(find.text('09:00').first);
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Continuer');
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Confirmer le rendez-vous');
+    await tester.tap(find.text('Confirmer le rendez-vous'));
+    await tester.pumpAndSettle();
+
+    // Pas d'écran de confirmation : on revient aux créneaux, avec le jour
+    // rechargé pour montrer l'état réel de la file.
+    expect(find.text('Réservation confirmée'), findsNothing);
+    expect(find.text('Récapitulatif'), findsNothing);
+    expect(find.textContaining('Créneau indisponible'), findsOneWidget);
     await _scrollToText(tester, '09:00');
     expect(find.text('09:00'), findsWidgets);
   });
