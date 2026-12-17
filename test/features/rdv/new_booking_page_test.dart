@@ -8,6 +8,8 @@ import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/rdv/data/booking_service_provider.dart';
+import 'package:tonde/features/rdv/domain/booking_service.dart';
+import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/data/mock_booking_service.dart';
 import 'package:tonde/features/rdv/data/mock_slot_service.dart';
 import 'package:tonde/features/rdv/data/slot_service_provider.dart';
@@ -25,6 +27,31 @@ const _user = User(
   organization: 'org-horizon',
 );
 
+/// Service de réservation qui refuse tout : il simule un créneau devenu
+/// indisponible entre la consultation et la confirmation.
+class _ConflictBookingService implements BookingService {
+  const _ConflictBookingService();
+
+  @override
+  Future<List<Booking>> myBookings(String organizationId) async => const [];
+
+  @override
+  Future<Booking> book({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+  }) async => throw const BookingConflictException('Créneau indisponible');
+
+  @override
+  Future<void> cancel(
+    String organizationId,
+    String bookingId, {
+    String? reason,
+  }) async {}
+}
+
 List<Override> _overrides() => [
   organizationRepositoryProvider.overrideWithValue(
     MockOrganizationRepository(latency: Duration.zero),
@@ -36,10 +63,13 @@ List<Override> _overrides() => [
   ),
 ];
 
-Future<void> _pumpPage(WidgetTester tester) async {
+Future<void> _pumpPage(
+  WidgetTester tester, {
+  List<Override>? overrides,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: _overrides(),
+      overrides: overrides ?? _overrides(),
       child: MaterialApp(
         locale: const Locale('fr'),
         localizationsDelegates: appLocalizationsDelegates,
@@ -83,97 +113,158 @@ class _LoadingHost extends ConsumerWidget {
   }
 }
 
-/// Fait défiler la page jusqu'à l'étape 3 (créneaux).
+/// Fait défiler la `ListView` de la page jusqu'à rendre un texte visible.
 ///
 /// La page est une `ListView` paresseuse : sur une surface de téléphone
-/// (390×844), la section des créneaux est sous la ligne de flottaison et n'est
-/// pas construite tant qu'on n'a pas défilé. Sans ce défilement, les tests
+/// (390×844), les étapes suivantes la ligne de flottaison ne sont pas
+/// construites tant qu'on n'a pas défilé. Sans ce défilement, les tests
 /// cherchent des widgets qui n'existent pas encore dans l'arbre.
-Future<void> _scrollToSlots(WidgetTester tester) async {
+Future<void> _scrollToText(WidgetTester tester, String label) async {
   await tester.scrollUntilVisible(
-    find.text('09:00'),
+    find.text(label),
     200,
     scrollable: find.byType(Scrollable).first,
   );
   await tester.pumpAndSettle();
 }
 
+/// Fait défiler la page jusqu'à l'étape 4 (créneaux).
+Future<void> _scrollToSlots(WidgetTester tester) =>
+    _scrollToText(tester, '09:00');
+
+/// Parcours jusqu'au choix du créneau : agence → service → date → créneau.
+Future<void> _goToSlot(
+  WidgetTester tester, {
+  List<Override>? overrides,
+}) async {
+  await _pumpPage(tester, overrides: overrides);
+  await tester.tap(find.text('Agence Bujumbura Centre'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Ouverture de compte'));
+  await tester.pumpAndSettle();
+  // Choisir une date pour charger les créneaux (étape 3 sous la ligne de
+  // flottaison une fois le service sélectionné).
+  await _scrollToText(tester, 'Choisir une date');
+  await tester.tap(find.text('Choisir une date'));
+  await tester.pumpAndSettle();
+  // La feuille Cupertino ouvre sur le jour courant : on valide directement.
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  await _scrollToSlots(tester);
+}
+
 void main() {
   setUp(usePhoneSurfaceForEachTest);
 
-  testWidgets('le flux complet : agences → services → créneaux → confirmation',
+  testWidgets(
+      'le flux complet : agence → service → date → créneau → récapitulatif → confirmation',
       (WidgetTester tester) async {
-    await _pumpPage(tester);
+    await _goToSlot(tester);
 
-    // Étape 1 : agences chargées.
-    expect(find.text('Agence Bujumbura Centre'), findsOneWidget);
-
-    // Sélection de la première agence.
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-
-    // Étape 2 : services de l'agence.
-    expect(find.text('Ouverture de compte'), findsOneWidget);
-
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
-
-    // Étape 3 : créneaux du jour (sous la ligne de flottaison sur téléphone).
-    await _scrollToSlots(tester);
+    // Étape 4 : le créneau de 09 h 00 est proposé, le complet est signalé.
     expect(find.text('09:00'), findsWidgets);
-    // Le créneau complet est signalé.
     expect(find.text('Complet'), findsOneWidget);
 
-    // Réservation d'un créneau disponible (le premier).
-    await tester.tap(find.widgetWithText(FilledButton, 'Réserver').first);
+    // Choisir le créneau ne réserve pas : il active « Continuer ».
+    await tester.tap(find.text('09:00').first);
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Continuer');
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
 
-    // Confirmation : l'accusé rappelle le créneau réservé (le service fictif
-    // date le rendez-vous de sa propre horloge, pas de 09:00).
+    // Étape 5 : le récapitulatif reprend les quatre choix.
+    await _scrollToText(tester, 'Récapitulatif');
+    expect(find.text('Récapitulatif'), findsOneWidget);
+    expect(find.text('Agence Bujumbura Centre'), findsOneWidget);
+    expect(find.text('Ouverture de compte'), findsOneWidget);
+
+    // Étape 6 : la confirmation crée le rendez-vous.
+    await _scrollToText(tester, 'Confirmer le rendez-vous');
+    await tester.tap(find.text('Confirmer le rendez-vous'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Réservation confirmée'), findsOneWidget);
     expect(find.textContaining('Créneau :'), findsOneWidget);
     expect(find.text('OK'), findsOneWidget);
 
-    // Fermeture de l'accusé : retour à l'écran de réservation.
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Réservation confirmée'), findsNothing);
   });
 
-  testWidgets('un créneau complet affiche la durée mais reste bloqué',
+  testWidgets('un créneau complet reste affiché mais non sélectionnable',
       (WidgetTester tester) async {
-    await _pumpPage(tester);
+    await _goToSlot(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
-    await _scrollToSlots(tester);
-
-    // La carte de créneau porte sa durée, y compris pour le créneau complet.
-    expect(find.text('30 min'), findsWidgets);
+    await _scrollToText(tester, 'Complet');
+    expect(find.textContaining('30 min'), findsWidgets);
     expect(find.text('Fermé'), findsNothing);
+    // Le créneau complet n'ouvre pas le récapitulatif.
+    await tester.tap(find.text('Complet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Récapitulatif'), findsNothing);
   });
 
-  testWidgets('un créneau complet n\'est pas réservable',
+  testWidgets(
+      'la confirmation reste inactive tant qu\'aucun créneau n\'est choisi',
       (WidgetTester tester) async {
-    await _pumpPage(tester);
+    await _goToSlot(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
-
-    // Les créneaux sont sous la ligne de flottaison : il faut défiler.
-    await _scrollToSlots(tester);
-
-    // Le bouton du créneau complet porte « Complet » et est désactivé.
-    final fullButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Complet'),
+    final continueButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Continuer'),
     );
-    expect(fullButton.enabled, isFalse);
-    // Les deux autres restent réservables.
-    expect(find.widgetWithText(FilledButton, 'Réserver'), findsNWidgets(2));
+    expect(continueButton.enabled, isFalse);
+  });
+
+  testWidgets('revenir au choix du créneau depuis le récapitulatif',
+      (WidgetTester tester) async {
+    await _goToSlot(tester);
+    await tester.tap(find.text('09:00').first);
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Continuer');
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Récapitulatif'), findsOneWidget);
+
+    await tester.tap(find.text('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Récapitulatif'), findsNothing);
+    // Retour à la liste des créneaux, remontée au début de la page.
+    await _scrollToText(tester, '09:00');
+    expect(find.text('09:00'), findsWidgets);
+  });
+
+  testWidgets('un conflit de réservation ramène à la liste des créneaux',
+      (WidgetTester tester) async {
+    final conflictOverrides = [
+      organizationRepositoryProvider.overrideWithValue(
+        MockOrganizationRepository(latency: Duration.zero),
+      ),
+      authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
+      slotServiceProvider.overrideWithValue(
+        MockSlotService(latency: Duration.zero),
+      ),
+      bookingServiceProvider.overrideWithValue(
+        const _ConflictBookingService(),
+      ),
+    ];
+    await _goToSlot(tester, overrides: conflictOverrides);
+    await tester.tap(find.text('09:00').first);
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Continuer');
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Confirmer le rendez-vous');
+    await tester.tap(find.text('Confirmer le rendez-vous'));
+    await tester.pumpAndSettle();
+
+    // Pas d'écran de confirmation : on revient aux créneaux, avec le jour
+    // rechargé pour montrer l'état réel de la file.
+    expect(find.text('Réservation confirmée'), findsNothing);
+    expect(find.text('Récapitulatif'), findsNothing);
+    expect(find.textContaining('Créneau indisponible'), findsOneWidget);
+    await _scrollToText(tester, '09:00');
+    expect(find.text('09:00'), findsWidgets);
   });
 
   testWidgets('affiche l\'état vide sans agence', (WidgetTester tester) async {

@@ -297,12 +297,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdvRetry => 'Try again';
 
   @override
-  String get rdvUpcoming => 'Upcoming';
-
-  @override
-  String get rdvPast => 'Past';
-
-  @override
   String get rdvCancel => 'Cancel booking';
 
   @override
@@ -1828,17 +1822,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdvSlotRemaining => 'Places left';
 
   @override
-  String get rdvBook => 'Book';
-
-  @override
   String get rdvBookingConfirmed => 'Booking confirmed';
 
   @override
   String get rdvBookingConfirmedBody =>
       'Your appointment has been booked. You\'ll find it in the Rendez-vous tab.';
-
-  @override
-  String get rdvViewBookings => 'View my appointments';
 
   @override
   String get rdvBookingFailed => 'Booking failed';
@@ -1905,4 +1893,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rdvUpcomingNotice =>
       'Your appointment is confirmed. Show up at the agency at the slot time.';
+
+  @override
+  String get rdvStepDate => 'Date';
+
+  @override
+  String get rdvChooseDateHint => 'Choose a date first to see the slots.';
+
+  @override
+  String get rdvContinue => 'Continue';
+
+  @override
+  String get rdvChooseSlotHint => 'Choose a slot to continue.';
+
+  @override
+  String get rdvSummaryDate => 'Date';
+
+  @override
+  String get rdvBack => 'Back';
+
+  @override
+  String get rdvConfirmTitle => 'Summary';
+
+  @override
+  String get rdvConfirmSummary => 'Check the details before confirming.';
+
+  @override
+  String get rdvConfirmBook => 'Confirm booking';
+
+  @override
+  String get rdvHistoryTab => 'History';
+
+  @override
+  String get rdvUpcomingTab => 'Upcoming';
+
+  @override
+  String get rdvEmptyHistoryTitle => 'No past bookings';
+
+  @override
+  String get rdvEmptyHistoryMessage =>
+      'Your completed or cancelled bookings will appear here.';
+
+  @override
+  String get rdvErrorTitle => 'Unable to load';
+
+  @override
+  String get rdvSlotDuration => 'Duration';
+
+  @override
+  String get rdvSummaryAgency => 'Agency';
+
+  @override
+  String get rdvSummaryService => 'Service';
+
+  @override
+  String get rdvSummarySlot => 'Slot';
+
+  @override
+  String get rdvErrorHint => 'Check your connection and try again.';
+
+  @override
+  String get rdvEmptyHistoryAction => 'New booking';
+
+  @override
+  String get rdvBookingPendingTitle => 'Request sent';
+
+  @override
+  String get rdvBookingPendingBody =>
+      'Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.';
+
+  @override
+  String get rdvSummaryAddress => 'Address';
 }

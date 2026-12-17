@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
@@ -18,10 +17,10 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Écran de nouvelle réservation — lot B (RDV & créneaux).
 ///
-/// Flux visiteur compact : agence → service → jour → créneau → confirmation.
-/// Chaque étape charge la suivante. Un créneau plein est affiché mais grisé,
-/// et ne peut être réservé. Après la réservation, un accusé est affiché et l'
-/// écran revient à l'onglet Rendez-vous où le nouveau rendez-vous apparaît.
+/// Parcours visiteur en six étapes : agence → service → date → créneau →
+/// récapitulatif → confirmation. Chaque étape est un choix, jamais une
+/// action irréversible : la réservation n'est créée qu'au dernier écran, sur
+/// un bouton explicite. Un créneau complet reste affiché mais grisé.
 class NewBookingPage extends ConsumerStatefulWidget {
   const NewBookingPage({super.key});
 
@@ -30,19 +29,40 @@ class NewBookingPage extends ConsumerStatefulWidget {
 }
 
 class _NewBookingPageState extends ConsumerState<NewBookingPage> {
+  /// Étape de récapitulatif : le créneau est choisi, il reste à confirmer.
+  bool _reviewing = false;
+
+  @override
+  void dispose() {
+    _reviewing = false;
+    super.dispose();
+  }
+
+  void _startReview() {
+    final slot = ref.read(bookingFlowControllerProvider).selectedSlot;
+    if (slot == null) return;
+    setState(() => _reviewing = true);
+  }
+
+  void _backToSlots() {
+    setState(() => _reviewing = false);
+  }
+
   Future<void> _pickDate(DateTime initial) async {
-    final picked = await showDatePicker(
+    final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final first = DateTime(now.year, now.month, now.day);
+    final picked = await showCupertinoModalPopup<DateTime>(
       context: context,
-      initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
-      lastDate: DateTime.now().add(const Duration(days: 60)),
+      builder: (context) => _DatePickerSheet(
+        initial: initial,
+        firstDate: first,
+        lastDate: first.add(const Duration(days: 60)),
+        title: l10n.rdvPickDate,
+      ),
     );
     if (picked == null || !mounted) return;
-    final service = ref.read(bookingFlowControllerProvider).selectedService;
-    if (service == null) return;
-    ref
-        .read(bookingFlowControllerProvider.notifier)
-        .selectServiceAndDate(service, date: picked);
+    await ref.read(bookingFlowControllerProvider.notifier).selectDate(picked);
   }
 
   Future<void> _book(Slot slot) async {
@@ -55,6 +75,15 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     } on BookingConflictException catch (e) {
       if (!mounted) return;
       _showError(e.message);
+      // Le créneau n'est plus disponible : on revient à la liste et on
+      // recharge le jour pour montrer l'état réel de la file.
+      _backToSlots();
+      final date = ref.read(bookingFlowControllerProvider).selectedDate;
+      if (date != null) {
+        await ref
+            .read(bookingFlowControllerProvider.notifier)
+            .selectDate(date);
+      }
     } catch (e) {
       if (!mounted) return;
       _showError(e.toString());
@@ -65,6 +94,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   /// à l'onglet Rendez-vous où le nouveau rendez-vous apparaît.
   Future<void> _showSuccess(Booking booking) async {
     final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
     final scheme = Theme.of(context).colorScheme;
     await showDialog<void>(
       context: context,
@@ -79,10 +109,18 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: RdvSuccessMark(
-              label: l10n.rdvBookingConfirmed,
-              body: '${l10n.rdvBookingConfirmedBody}\n\n'
-                  '${l10n.rdvSlotLabel} : '
-                  '${_formatSlotStart(booking.slotStartAt)}',
+              // Le statut renvoyé par le backend dicte le message : une
+              // demande `pending` n'est pas encore un rendez-vous confirmé.
+              label: booking.status == BookingStatus.pending
+                  ? l10n.rdvBookingPendingTitle
+                  : l10n.rdvBookingConfirmed,
+              body: booking.status == BookingStatus.pending
+                  ? '${l10n.rdvBookingPendingBody}\n\n'
+                      '${l10n.rdvSlotLabel} : '
+                      '${_formatSlotStart(booking.slotStartAt, locale)}'
+                  : '${l10n.rdvBookingConfirmedBody}\n\n'
+                      '${l10n.rdvSlotLabel} : '
+                      '${_formatSlotStart(booking.slotStartAt, locale)}',
               onClose: () => Navigator.of(context).pop(),
             ),
           ),
@@ -92,10 +130,10 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  String _formatSlotStart(String? iso) {
+  String _formatSlotStart(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('EEEE d MMM, HH:mm').format(parsed.toLocal());
+    return RdvFormats.full(parsed.toLocal(), locale);
   }
 
   void _showError(String message) {
@@ -123,6 +161,10 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(bookingFlowControllerProvider);
 
+    // Le récapitulatif remplace la liste tant qu'il est ouvert ; il se
+    // referme tout seul après la confirmation.
+    final reviewing = _reviewing && state.selectedSlot != null;
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
@@ -131,60 +173,95 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BrandHeader(
-                titleRegion: Text(
-                  l10n.rdvNewBookingTitle,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+              Row(
+                children: [
+                  if (reviewing)
+                    IconButton(
+                      tooltip: l10n.rdvBack,
+                      onPressed: _backToSlots,
+                      icon: const Icon(CupertinoIcons.arrow_left),
+                    ),
+                  Expanded(
+                    child: BrandHeader(
+                      titleRegion: Text(
+                        l10n.rdvNewBookingTitle,
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                       ),
-                ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 20),
               Expanded(
-                child: state.error != null
-                    ? _ErrorState(
-                        message: state.error!,
-                        onRetry: () => _retry(state),
+                child: reviewing
+                    ? _ReviewPane(
+                        state: state,
+                        onConfirm: () => _book(state.selectedSlot!),
+                        onBack: _backToSlots,
                       )
-                    : state.isLoadingAgencies
-                        ? const _LoadingState()
-                        : ListView(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            children: [
-                              _StepSection(
-                                index: 1,
-                                label: l10n.rdvStepAgency,
-                                child: _AgencyList(
-                                  state: state,
-                                  onTap: (agency) => ref
-                                      .read(bookingFlowControllerProvider.notifier)
-                                      .selectAgency(agency),
-                                ),
+                    : state.error != null && state.agencies.isEmpty
+                        ? _ErrorState(
+                            message: state.error!,
+                            onRetry: () => _retry(state),
+                          )
+                        : state.isLoadingAgencies
+                            ? const _LoadingState()
+                            : ListView(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                children: [
+                                  _StepSection(
+                                    index: 1,
+                                    label: l10n.rdvStepAgency,
+                                    child: _AgencyList(
+                                      state: state,
+                                      onTap: (agency) => ref
+                                          .read(bookingFlowControllerProvider
+                                              .notifier)
+                                          .selectAgency(agency),
+                                    ),
+                                  ),
+                                  if (state.hasAgency)
+                                    _StepSection(
+                                      index: 2,
+                                      label: l10n.rdvStepService,
+                                      child: _ServiceList(
+                                        state: state,
+                                        onTap: (service) => ref
+                                            .read(bookingFlowControllerProvider
+                                                .notifier)
+                                            .selectService(service),
+                                      ),
+                                    ),
+                                  if (state.hasService)
+                                    _StepSection(
+                                      index: 3,
+                                      label: l10n.rdvStepDate,
+                                      child: _DatePickerField(
+                                        date: state.selectedDate,
+                                        onTap: () => _pickDate(
+                                          state.selectedDate ??
+                                              DateTime.now(),
+                                        ),
+                                      ),
+                                    ),
+                                  if (state.hasService)
+                                    _StepSection(
+                                      index: 4,
+                                      label: l10n.rdvStepSlot,
+                                      child: _SlotList(
+                                        state: state,
+                                        onSelect: (slot) => ref
+                                            .read(bookingFlowControllerProvider
+                                                .notifier)
+                                            .selectSlot(slot),
+                                        onContinue: _startReview,
+                                      ),
+                                    ),
+                                ],
                               ),
-                              if (state.hasAgency)
-                                _StepSection(
-                                  index: 2,
-                                  label: l10n.rdvStepService,
-                                  child: _ServiceList(
-                                    state: state,
-                                    onTap: (service) => ref
-                                        .read(bookingFlowControllerProvider.notifier)
-                                        .selectServiceAndDate(service),
-                                  ),
-                                ),
-                              if (state.hasService)
-                                _StepSection(
-                                  index: 3,
-                                  label: l10n.rdvStepSlot,
-                                  child: _SlotList(
-                                    state: state,
-                                    onPickDate: () =>
-                                        _pickDate(state.selectedDate ?? DateTime.now()),
-                                    onBook: _book,
-                                  ),
-                                ),
-                            ],
-                          ),
               ),
             ],
           ),
@@ -203,21 +280,21 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     } else if (state.selectedService != null) {
       ref
           .read(bookingFlowControllerProvider.notifier)
-          .selectServiceAndDate(state.selectedService!);
+          .selectDate(state.selectedDate ?? DateTime.now());
     }
   }
 }
 
 /// Libellé du jour sélectionné : « Aujourd'hui » / « Demain » quand c'en est
 /// un, sinon la date complète.
-String _dayLabel(DateTime? date, AppLocalizations l10n) {
+String _dayLabel(DateTime? date, AppLocalizations l10n, Locale locale) {
   if (date == null) return l10n.rdvPickDate;
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(date.year, date.month, date.day);
   if (day == today) return l10n.rdvToday;
   if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-  return DateFormat('EEEE d MMM').format(date);
+  return RdvFormats.dayShort(date, locale);
 }
 
 /// En-tête d'étape avec son numéro.
@@ -261,14 +338,10 @@ class _StepSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  style: text.labelLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
+              Text(
+                label,
+                style: text.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -281,61 +354,7 @@ class _StepSection extends StatelessWidget {
   }
 }
 
-/// Charge la liste des agences : squelette, pas une roue centrale.
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Skeleton(
-      child: Column(
-        children: const [
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            CupertinoIcons.exclamationmark_triangle,
-            size: 48,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: Text(AppLocalizations.of(context).rdvRetry)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Liste des agences (étape 1).
+/// Liste des agences de l'organisation (étape 1).
 class _AgencyList extends StatelessWidget {
   const _AgencyList({required this.state, required this.onTap});
 
@@ -346,6 +365,9 @@ class _AgencyList extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    if (state.agencies.isEmpty) {
+      return _InlineHint(message: AppLocalizations.of(context).rdvNoAgency);
+    }
     return Column(
       children: [
         for (final agency in state.agencies)
@@ -354,7 +376,10 @@ class _AgencyList extends StatelessWidget {
             child: RdvCard(
               child: Row(
                 children: [
-                  RdvIconChip(icon: CupertinoIcons.location, color: scheme.primary),
+                  RdvIconChip(
+                    icon: CupertinoIcons.location,
+                    color: scheme.primary,
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -386,16 +411,6 @@ class _AgencyList extends StatelessWidget {
               ),
             ),
           ),
-        if (state.agencies.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              AppLocalizations.of(context).rdvNoAgency,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ),
       ],
     );
   }
@@ -414,6 +429,9 @@ class _ServiceList extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     if (state.isLoadingServices) {
       return const _ServiceListSkeleton();
+    }
+    if (state.services.isEmpty) {
+      return _InlineHint(message: AppLocalizations.of(context).rdvNoService);
     }
     return Column(
       children: [
@@ -460,14 +478,6 @@ class _ServiceList extends StatelessWidget {
               ),
             ),
           ),
-        if (state.services.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              AppLocalizations.of(context).rdvNoService,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
       ],
     );
   }
@@ -493,181 +503,218 @@ class _ServiceListSkeleton extends StatelessWidget {
   }
 }
 
-/// Liste des créneaux du jour (étape 3) + confirmation.
+/// Champ de date (étape 3) : ouvre le sélecteur.
+class _DatePickerField extends StatelessWidget {
+  const _DatePickerField({required this.date, required this.onTap});
+
+  final DateTime? date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(double.infinity, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(TondeRadius.md),
+          ),
+        ),
+        icon: const Icon(CupertinoIcons.calendar_today, size: 18),
+        label: Text(_dayLabel(date, l10n, Localizations.localeOf(context))),
+      ),
+    );
+  }
+}
+
+/// Liste des créneaux du jour (étape 4). Choisir un créneau ne réserve pas :
+/// il active « Continuer », qui ouvre le récapitulatif — dernière étape avant
+/// la confirmation.
 class _SlotList extends StatelessWidget {
   const _SlotList({
     required this.state,
-    required this.onPickDate,
-    required this.onBook,
+    required this.onSelect,
+    required this.onContinue,
   });
 
   final BookingFlowState state;
-  final VoidCallback onPickDate;
-  final ValueChanged<Slot> onBook;
+  final ValueChanged<Slot> onSelect;
+  final VoidCallback onContinue;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final date = state.selectedDate;
 
+    if (state.error != null) {
+      // Le chargement des créneaux a échoué après coup : on le dit dans
+      // l'étape plutôt que de laisser l'utilisateur devant une liste vide.
+      return _SlotErrorHint(message: state.error!);
+    }
+    if (date == null) {
+      return _InlineHint(message: l10n.rdvChooseDateHint);
+    }
+    if (state.isLoadingSlots) {
+      return const _SlotListSkeleton();
+    }
+    if (state.slots.isEmpty) {
+      return _SlotEmptyHint(message: l10n.rdvNoSlots);
+    }
+    final selected = state.selectedSlot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Sélecteur de jour.
+        for (final slot in state.slots)
+          _SlotCard(
+            slot: slot,
+            selected: selected?.id == slot.id,
+            onSelect: () => onSelect(slot),
+          ),
+        const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: onPickDate,
-            style: OutlinedButton.styleFrom(
+          child: FilledButton(
+            // Tant qu'aucun créneau n'est choisi, le bouton est inactif : la
+            // réservation reste un geste délibéré.
+            onPressed:
+                selected != null && !state.isBooking ? onContinue : null,
+            style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(TondeRadius.md),
               ),
             ),
-            icon: const Icon(CupertinoIcons.calendar_today, size: 18),
-            label: Text(_dayLabel(date, l10n)),
+            child: Text(l10n.rdvContinue),
           ),
         ),
-        const SizedBox(height: 12),
-        if (state.isLoadingSlots)
-          const _SlotListSkeleton()
-        else if (state.slots.isEmpty)
-          _SlotEmptyHint(message: l10n.rdvNoSlots)
-        else
-          Column(
-            children: [
-              for (final slot in state.slots)
-                _SlotCard(
-                  slot: slot,
-                  onBook: onBook,
-                  isBooking: state.isBooking,
+        if (selected == null) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.rdvChooseSlotHint,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-            ],
           ),
+        ],
       ],
     );
   }
 }
 
-/// Carte de créneau : horaire, durée, places restantes, bouton réserver.
+/// Carte de créneau : horaire, durée, places restantes.
 ///
-/// Un créneau fermé (ou complet) reste affiché, grisé et sans action — on
-/// sait ainsi que l'horaire existe mais n'est pas prenable.
+/// Un créneau fermé (ou complet) reste affiché, grisé et non sélectionnable
+/// — on sait ainsi que l'horaire existe mais n'est pas prenable.
 class _SlotCard extends StatelessWidget {
   const _SlotCard({
     required this.slot,
-    required this.onBook,
-    this.isBooking = false,
+    required this.selected,
+    required this.onSelect,
   });
 
   final Slot slot;
-  final ValueChanged<Slot> onBook;
-  final bool isBooking;
+  final bool selected;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final time = _formatTime(slot.startAt);
+    final time = _formatTime(slot.startAt, Localizations.localeOf(context));
     final closed = slot.status == SlotStatus.closed;
-    final opaque = !slot.available;
+    final unavailable = !slot.available;
     final accent = closed || slot.isFull
         ? scheme.onSurfaceVariant
         : TondeColors.success;
 
-    return RdvCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              RdvIconChip(
-                icon: closed
-                    ? CupertinoIcons.lock_fill
-                    : CupertinoIcons.clock_fill,
-                color: accent,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      time,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: RdvTapCard(
+        // Un créneau indisponible reste affiché mais n'est pas tapable.
+        onTap: unavailable ? null : onSelect,
+        child: RdvCard(
+          padding: const EdgeInsets.all(14),
+          child: Container(
+            decoration: selected
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(TondeRadius.md),
+                    border: Border.all(
+                      color: scheme.primary,
+                      width: 2,
+                    ),
+                  )
+                : null,
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                RdvIconChip(
+                  icon: closed
+                      ? CupertinoIcons.lock_fill
+                      : CupertinoIcons.clock_fill,
+                  color: accent,
+                  size: 40,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        time,
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      closed
-                          ? l10n.rdvSlotClosed
-                          : '${l10n.rdvSlotRemaining} ${slot.remaining}',
-                      style: text.bodySmall?.copyWith(color: accent),
-                    ),
-                  ],
-                ),
-              ),
-              if (slot.isFull && !closed)
-                Icon(
-                  CupertinoIcons.xmark_circle_fill,
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          RdvInfoLine(
-            icon: CupertinoIcons.timer,
-            label: l10n.rdvDuration,
-            value: '${slot.durationMinutes} ${l10n.rdvMinutesUnit}',
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            // `FilledButton` (pas `.icon`) : les tests repèrent le bouton par
-            // type, et `.icon` produit un sous-type privé qui leur échappe.
-            child: FilledButton(
-              onPressed: opaque || isBooking ? null : () => onBook(slot),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 46),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(TondeRadius.md),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isBooking)
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else
-                    const Icon(CupertinoIcons.ticket, size: 18),
-                  const SizedBox(width: 8),
-                  Text(
-                    closed
-                        ? l10n.rdvSlotClosed
-                        : slot.isFull
-                            ? l10n.rdvSlotFull
-                            : l10n.rdvBook,
+                      const SizedBox(height: 2),
+                      Text(
+                        closed
+                            ? l10n.rdvSlotClosed
+                            : slot.isFull
+                                ? l10n.rdvSlotFull
+                                : '${l10n.rdvSlotRemaining} ${slot.remaining}',
+                        style: text.bodySmall?.copyWith(color: accent),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${l10n.rdvSlotDuration} : '
+                        '${slot.durationMinutes} ${l10n.rdvMinutesUnit}',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                if (selected)
+                  Icon(
+                    CupertinoIcons.checkmark_circle_fill,
+                    color: scheme.primary,
+                    size: 22,
+                  )
+                else if (slot.isFull && !closed)
+                  Icon(
+                    CupertinoIcons.xmark_circle_fill,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  String _formatTime(String? iso) {
+
+  String _formatTime(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('HH:mm').format(parsed.toLocal());
+    return RdvFormats.time(parsed.toLocal(), locale);
   }
 }
 
@@ -680,11 +727,11 @@ class _SlotListSkeleton extends StatelessWidget {
     return Skeleton(
       child: Column(
         children: const [
-          SkeletonBox(height: 118, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 118, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 118, radius: TondeRadius.xl),
+          SkeletonBox(height: 92, radius: TondeRadius.xl),
+          SizedBox(height: 10),
+          SkeletonBox(height: 92, radius: TondeRadius.xl),
+          SizedBox(height: 10),
+          SkeletonBox(height: 92, radius: TondeRadius.xl),
         ],
       ),
     );
@@ -724,6 +771,391 @@ class _SlotEmptyHint extends StatelessWidget {
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Le chargement des créneaux a échoué : on reste dans le parcours, avec une
+/// invitation à réessayer plutôt qu'un écran mort.
+class _SlotErrorHint extends StatelessWidget {
+  const _SlotErrorHint({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return RdvCard(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          RdvIconChip(
+            icon: CupertinoIcons.wifi_slash,
+            color: scheme.error,
+            size: 48,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l10n.rdvErrorTitle,
+            textAlign: TextAlign.center,
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.rdvErrorHint,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Message court dans une étape (pas assez grave pour un écran d'erreur).
+class _InlineHint extends StatelessWidget {
+  const _InlineHint({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            CupertinoIcons.info_circle,
+            size: 18,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Écran de chargement du flux : squelette d'étapes.
+class _LoadingState extends StatelessWidget {
+  const _LoadingState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Skeleton(
+      child: Column(
+        children: const [
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+          SizedBox(height: 12),
+          SkeletonBox(height: 76, radius: TondeRadius.xl),
+        ],
+      ),
+    );
+  }
+}
+
+/// Le flux est en erreur avant même d'avoir chargé une agence : on affiche
+/// l'erreur à la place de la liste, avec un bouton pour réessayer.
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RdvIconChip(
+            icon: CupertinoIcons.exclamationmark_triangle,
+            color: scheme.error,
+            size: 56,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.rdvErrorTitle,
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.rdvErrorHint,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(CupertinoIcons.arrow_clockwise, size: 18),
+            label: Text(l10n.rdvRefresh),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dernière étape : le récapitulatif, puis la confirmation.
+///
+/// Il reprend les quatre choix du parcours et ne réserve qu'à l'appui du
+/// bouton de confirmation — jamais au simple choix du créneau.
+class _ReviewPane extends StatelessWidget {
+  const _ReviewPane({
+    required this.state,
+    required this.onConfirm,
+    required this.onBack,
+  });
+
+  final BookingFlowState state;
+  final VoidCallback onConfirm;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final agency = state.selectedAgency;
+    final service = state.selectedService;
+    final slot = state.selectedSlot;
+
+    if (agency == null || service == null || slot == null) {
+      return _InlineHint(message: l10n.rdvChooseSlotHint);
+    }
+
+    final date = state.selectedDate;
+    final dateLabel = date == null
+        ? '—'
+        : _dayLabel(date, l10n, Localizations.localeOf(context));
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 8),
+      children: [
+        RdvCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  RdvIconChip(
+                    icon: CupertinoIcons.doc_text,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.rdvConfirmTitle,
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.rdvConfirmSummary,
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              RdvInfoLine(
+                icon: CupertinoIcons.location,
+                label: l10n.rdvSummaryAgency,
+                value: agency.name,
+              ),
+              if (agency.address.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                RdvInfoLine(
+                  icon: CupertinoIcons.map_pin,
+                  label: l10n.rdvSummaryAddress,
+                  value: agency.address,
+                ),
+              ],
+              const SizedBox(height: 10),
+              RdvInfoLine(
+                icon: CupertinoIcons.square_on_square,
+                label: l10n.rdvSummaryService,
+                value: service.name,
+              ),
+              const SizedBox(height: 10),
+              RdvInfoLine(
+                icon: CupertinoIcons.calendar,
+                label: l10n.rdvSummaryDate,
+                value: dateLabel,
+              ),
+              const SizedBox(height: 10),
+              RdvInfoLine(
+                icon: CupertinoIcons.clock,
+                label: l10n.rdvSummarySlot,
+                value: _formatTime(
+                  slot.startAt,
+                  Localizations.localeOf(context),
+                ),
+              ),
+              const SizedBox(height: 10),
+              RdvInfoLine(
+                icon: CupertinoIcons.timer,
+                label: l10n.rdvSlotDuration,
+                value: '${slot.durationMinutes} ${l10n.rdvMinutesUnit}',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: state.isBooking ? null : onConfirm,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+              ),
+            ),
+            child: state.isBooking
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.rdvConfirmBook),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: TextButton(
+            onPressed: onBack,
+            child: Text(l10n.rdvBack),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatTime(String? iso, Locale locale) {
+    final parsed = DateTime.tryParse(iso ?? '');
+    if (parsed == null) return '—';
+    return RdvFormats.time(parsed.toLocal(), locale);
+  }
+}
+
+/// Sélecteur de date en feuille modale, à la Cupertino.
+///
+/// Un `showDatePicker` Material imposerait la locale MaterialLocalizations en
+/// plus de la nôtre ; la feuille repart de nos propres libellés et garde le
+/// sélecteur dans le style de l'application.
+class _DatePickerSheet extends StatelessWidget {
+  const _DatePickerSheet({
+    required this.initial,
+    required this.firstDate,
+    required this.lastDate,
+    required this.title,
+  });
+
+  final DateTime initial;
+  final DateTime firstDate;
+  final DateTime lastDate;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    var selected = initial.isBefore(firstDate)
+        ? firstDate
+        : (initial.isAfter(lastDate) ? lastDate : initial);
+    selected = DateTime(selected.year, selected.month, selected.day);
+
+    return Container(
+      color: scheme.surfaceContainerLow,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(CupertinoIcons.xmark),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 216,
+              child: CupertinoDatePicker(
+                initialDateTime: selected,
+                minimumDate: firstDate,
+                maximumDate: lastDate,
+                mode: CupertinoDatePickerMode.date,
+                onDateTimeChanged: (value) {
+                  selected = DateTime(value.year, value.month, value.day);
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(selected),
+                  child: Text(
+                    MaterialLocalizations.of(context).okButtonLabel,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

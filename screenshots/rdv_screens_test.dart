@@ -23,7 +23,10 @@ import 'package:tonde/features/rdv/data/booking_service_provider.dart';
 import 'package:tonde/features/rdv/data/mock_booking_service.dart';
 import 'package:tonde/features/rdv/data/mock_slot_service.dart';
 import 'package:tonde/features/rdv/data/slot_service_provider.dart';
+import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
+import 'package:tonde/features/rdv/domain/entities/slot.dart';
+import 'package:tonde/features/rdv/domain/slot_service.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
@@ -32,6 +35,12 @@ import '../test/helpers/fakes.dart';
 
 const _phone = Size(390, 844);
 const _ratio = 2.0;
+
+/// Horloge figée des captures : un jeudi de décembre, pendant les heures
+/// d'agence. Les rendez-vous factices restent ainsi plausibles (journée,
+/// 09 h 30) et la date affichée ne dépend pas du jour où on relance le
+/// workflow.
+final DateTime _fixedNow = DateTime(2026, 12, 17, 9, 30);
 
 /// Compte connecté rattachée à une organisation : le flux RDV nécessite une
 /// organisation pour charger agences, services et créneaux.
@@ -42,7 +51,102 @@ const _user = User(
   organization: 'org-horizon',
 );
 
-List<Override> _overrides({ThemeMode theme = ThemeMode.light}) => [
+/// Services fictifs de remplacement pour les états spécifiques (vide,
+/// erreur réseau, jour sans créneau). Ce sont des fixtures de capture, pas
+/// de la logique de production.
+class _EmptyBookingService implements BookingService {
+  @override
+  Future<List<Booking>> myBookings(String organizationId) async => [];
+
+  @override
+  Future<Booking> book({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+  }) async =>
+      throw const BookingConflictException('Aucune réservation');
+
+  @override
+  Future<void> cancel(String organizationId, String bookingId,
+      {String? reason}) async {}
+}
+
+class _FailingBookingService implements BookingService {
+  @override
+  Future<List<Booking>> myBookings(String organizationId) async =>
+      throw Exception('Erreur réseau');
+
+  @override
+  Future<Booking> book({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+  }) async =>
+      throw Exception('Erreur réseau');
+
+  @override
+  Future<void> cancel(String organizationId, String bookingId,
+      {String? reason}) async {}
+}
+
+class _FailingSlotService implements SlotService {
+  @override
+  Future<List<Slot>> availableSlots({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime date,
+  }) async =>
+      throw Exception('Erreur réseau');
+}
+
+/// Un seul créneau, déjà complet.
+class _FullSlotService implements SlotService {
+  @override
+  Future<List<Slot>> availableSlots({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime date,
+  }) async {
+    final day = DateTime(date.year, date.month, date.day, 9, 30);
+    return [
+      Slot(
+        id: 'slot-full',
+        agencyId: agencyId,
+        serviceId: serviceId,
+        startAt: day.toIso8601String(),
+        durationMinutes: 30,
+        capacity: 2,
+        status: SlotStatus.open,
+        remaining: 0,
+        available: false,
+      ),
+    ];
+  }
+}
+
+/// Aucun créneau ce jour.
+class _NoSlotService implements SlotService {
+  @override
+  Future<List<Slot>> availableSlots({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime date,
+  }) async =>
+      const [];
+}
+
+List<Override> _overrides({
+  ThemeMode theme = ThemeMode.light,
+  BookingService? bookingService,
+  SlotService? slotService,
+}) => [
   appConfigProvider.overrideWithValue(
     AppConfig.parse(
       environmentName: 'dev',
@@ -58,9 +162,12 @@ List<Override> _overrides({ThemeMode theme = ThemeMode.light}) => [
   ),
   authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
   // États fictifs du code (lot B) : les mêmes mocks que l'application de démo.
-  slotServiceProvider.overrideWithValue(MockSlotService(latency: Duration.zero)),
+  slotServiceProvider.overrideWithValue(
+    slotService ?? MockSlotService(latency: Duration.zero),
+  ),
   bookingServiceProvider.overrideWithValue(
-    MockBookingService(latency: Duration.zero),
+    bookingService ??
+        MockBookingService(latency: Duration.zero, clock: () => _fixedNow),
   ),
   localeProvider.overrideWith(_FrenchLocale.new),
   themeModeProvider.overrideWith(() => _FixedTheme(theme)),
@@ -93,6 +200,34 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Fait défiler la page jusqu'à rendre une section visible.
+///
+/// La page est une `ListView` paresseuse : sans défilement, les étapes sous
+/// la ligne de flottaison n'apparaissent pas dans la capture.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await _settle(tester);
+}
+
+/// Fait défiler jusqu'à un bouton puis le tape.
+///
+/// La page est une `ListView` paresseuse : un bouton sous la ligne de
+/// flottaison n'existe pas tant qu'on n'a pas défilé.
+Future<void> _revealAndTap(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await _settle(tester);
+  await tester.tap(finder);
+  await _settle(tester);
+}
+
 Future<void> _shot(WidgetTester tester, String name) async {
   await expectLater(
     find.byType(MaterialApp).first,
@@ -116,7 +251,11 @@ Future<void> _pumpApp(
         darkTheme: AppTheme.dark,
         themeMode: theme,
         locale: const Locale('fr'),
+        // Sans `supportedLocales`, MaterialApp retombe sur en_US et les
+        // libellés de l'application s'affichent en anglais dans les captures.
+        supportedLocales: appSupportedLocales,
         localizationsDelegates: appLocalizationsDelegates,
+        debugShowCheckedModeBanner: false,
         home: home,
       ),
     ),
@@ -129,7 +268,10 @@ Booking _booking({
   required BookingStatus status,
   String? cancelledAt,
 }) {
-  final now = DateTime.now().toUtc();
+  // Un jour ouvré à 09 h 30, comme dans les données fictives du dépôt.
+  final start = status == BookingStatus.cancelled
+      ? DateTime(2026, 12, 15, 10, 0)
+      : DateTime(2026, 12, 18, 9, 30);
   return Booking(
     id: 'rdv-demo-${status.serverValue}',
     organizationId: 'org-horizon',
@@ -138,15 +280,13 @@ Booking _booking({
     slotId: 'slot-demo-1',
     status: status,
     visitorLabel: 'Aline Niyonsaba',
-    slotStartAt: status == BookingStatus.cancelled
-        ? now.subtract(const Duration(days: 1, hours: 2)).toIso8601String()
-        : now.add(const Duration(days: 1, hours: 3)).toIso8601String(),
+    slotStartAt: start.toIso8601String(),
     slotDurationMinutes: 30,
     reminderSentAt: status == BookingStatus.confirmed
-        ? now.subtract(const Duration(hours: 1)).toIso8601String()
+        ? DateTime(2026, 12, 17, 8, 0).toIso8601String()
         : null,
     cancelledAt: cancelledAt,
-    createdAt: now.subtract(const Duration(days: 2)).toIso8601String(),
+    createdAt: DateTime(2026, 12, 16, 14, 0).toIso8601String(),
   );
 }
 
@@ -160,7 +300,9 @@ Booking _booking({
 /// On déclenche l'appel, puis on pumpe pour laisser l'horloge avancer.
 Future<void> _driveFlow(
   WidgetTester tester, {
+  bool upToAgency = false,
   bool upToService = false,
+  bool upToSlot = false,
 }) async {
   final container = ProviderScope.containerOf(
     tester.element(find.byType(NewBookingPage)),
@@ -178,12 +320,32 @@ Future<void> _driveFlow(
     await _settle(tester);
   }
 
-  if (upToService) return;
+  if (upToAgency) return;
 
   state = container.read(bookingFlowControllerProvider);
   if (state.services.isNotEmpty) {
-    flow.selectServiceAndDate(state.services.first);
+    flow.selectService(state.services.first);
     await _settle(tester);
+  }
+
+  if (upToService) return;
+
+  state = container.read(bookingFlowControllerProvider);
+  if (state.selectedDate == null) {
+    // Le service ne charge rien : il faut ensuite choisir une date.
+    flow.selectDate(DateTime(2026, 12, 18));
+    await _settle(tester);
+  }
+
+  if (upToSlot) {
+    final st = container.read(bookingFlowControllerProvider);
+    for (final slot in st.slots) {
+      if (slot.available) {
+        flow.selectSlot(slot);
+        await _settle(tester);
+        break;
+      }
+    }
   }
 }
 
@@ -212,16 +374,112 @@ void main() {
     await _shot(tester, 'rdv_list_dark');
   });
 
+  testWidgets('rdv onglet rendez-vous vide', (tester) async {
+    await _pumpApp(
+      tester,
+      const RendezvousTab(),
+      overrides: _overrides(bookingService: _EmptyBookingService()),
+    );
+    await _shot(tester, 'rdv_list_empty');
+  });
+
+  testWidgets('rdv onglet rendez-vous historique', (tester) async {
+    await _pumpApp(tester, const RendezvousTab());
+    // Bascule sur l'onglet Historique : le rendez-vous passé y apparaît.
+    await tester.tap(find.text('Historique'));
+    await _settle(tester);
+    await _shot(tester, 'rdv_list_history');
+  });
+
+  testWidgets('rdv onglet rendez-vous erreur', (tester) async {
+    await _pumpApp(
+      tester,
+      const RendezvousTab(),
+      overrides: _overrides(bookingService: _FailingBookingService()),
+    );
+    await _shot(tester, 'rdv_list_error');
+  });
+
   testWidgets('rdv nouveau rendez-vous agences', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
-    await _driveFlow(tester, upToService: true);
+    await _driveFlow(tester, upToAgency: true);
     await _shot(tester, 'new_booking_agencies');
+  });
+
+  testWidgets('rdv nouveau rendez-vous services', (tester) async {
+    await _pumpApp(tester, const NewBookingPage());
+    await _driveFlow(tester, upToService: true);
+    await _reveal(tester, find.text('Ouverture de compte'));
+    await _shot(tester, 'new_booking_services');
   });
 
   testWidgets('rdv nouveau rendez-vous créneaux', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester);
+    await _reveal(tester, find.text('09:00'));
     await _shot(tester, 'new_booking_slots');
+  });
+
+  testWidgets('rdv nouveau rendez-vous créneaux sombre', (tester) async {
+    await _pumpApp(tester, const NewBookingPage(), theme: ThemeMode.dark);
+    await _driveFlow(tester);
+    await _reveal(tester, find.text('09:00'));
+    await _shot(tester, 'new_booking_slots_dark');
+  });
+
+  testWidgets('rdv créneau complet', (tester) async {
+    await _pumpApp(
+      tester,
+      const NewBookingPage(),
+      overrides: _overrides(slotService: _FullSlotService()),
+    );
+    await _driveFlow(tester);
+    await _reveal(tester, find.text('Complet'));
+    await _shot(tester, 'new_booking_slot_full');
+  });
+
+  testWidgets('rdv aucun créneau ce jour', (tester) async {
+    await _pumpApp(
+      tester,
+      const NewBookingPage(),
+      overrides: _overrides(slotService: _NoSlotService()),
+    );
+    await _driveFlow(tester);
+    await _reveal(
+      tester,
+      find.text('Aucun créneau ce jour. Essayez une autre date.'),
+    );
+    await _shot(tester, 'new_booking_no_slot');
+  });
+
+  testWidgets('rdv erreur réseau des créneaux', (tester) async {
+    await _pumpApp(
+      tester,
+      const NewBookingPage(),
+      overrides: _overrides(slotService: _FailingSlotService()),
+    );
+    await _driveFlow(tester);
+    await _reveal(
+      tester,
+      find.text('Vérifiez votre connexion puis réessayez.'),
+    );
+    await _shot(tester, 'new_booking_slots_error');
+  });
+
+  testWidgets('rdv récapitulatif', (tester) async {
+    await _pumpApp(tester, const NewBookingPage());
+    await _driveFlow(tester, upToSlot: true);
+    // Le bouton « Continuer » ouvre le récapitulatif.
+    await _revealAndTap(tester, find.text('Continuer'));
+    await _shot(tester, 'new_booking_review');
+  });
+
+  testWidgets('rdv confirmation', (tester) async {
+    await _pumpApp(tester, const NewBookingPage());
+    await _driveFlow(tester, upToSlot: true);
+    await _revealAndTap(tester, find.text('Continuer'));
+    await _revealAndTap(tester, find.text('Confirmer le rendez-vous'));
+    await _shot(tester, 'new_booking_success');
   });
 
   testWidgets('rdv détail confirmé', (tester) async {
@@ -238,7 +496,7 @@ void main() {
       BookingDetailPage(
         booking: _booking(
           status: BookingStatus.cancelled,
-          cancelledAt: DateTime.now().toUtc().toIso8601String(),
+          cancelledAt: DateTime(2026, 12, 16, 16, 0).toIso8601String(),
         ),
       ),
     );

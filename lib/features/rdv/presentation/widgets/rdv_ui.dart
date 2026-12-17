@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
@@ -11,6 +13,59 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 /// Refonte UI/UX lot B : icônes Cupertino (pas les icônes Material par
 /// défaut), badges de statut teintés, cartes au style sobre et moderne,
 /// lisibles en clair et en sombre.
+
+/// Formats de date et d'heure du lot Rendez-vous & créneaux.
+///
+/// La locale est passée explicitement : `DateFormat` ne lit pas la locale du
+/// contexte, et sans elle les jours et mois resteraient en anglais dans une
+/// application pourtant localisée en français.
+abstract final class RdvFormats {
+  /// Heure au format 24 h, « 09:30 ».
+  static String time(DateTime value, Locale locale) =>
+      _dateFormat('HH:mm', locale).format(value);
+
+  /// Jour complet, « jeudi 18 décembre ».
+  static String day(DateTime value, Locale locale) =>
+      _dateFormat('EEEE d MMMM', locale).format(value);
+
+  /// Jour court, « 18 déc. ».
+  static String dayShort(DateTime value, Locale locale) =>
+      _dateFormat('d MMM', locale).format(value);
+
+  /// Date et heure, « jeudi 18 décembre, 09:30 ».
+  static String full(DateTime value, Locale locale) =>
+      _dateFormat('EEEE d MMMM, HH:mm', locale).format(value);
+
+  /// Date seule, « 18 décembre 2026 ».
+  static String dateOnly(DateTime value, Locale locale) =>
+      _dateFormat('d MMMM yyyy', locale).format(value);
+}
+
+bool _dateSymbolsInitialized = false;
+
+/// `intl` ne connaît les symboles de date qu'après initialisation.
+///
+/// Sans cet appel, `DateFormat` lève une `LocaleDataException` dès qu'on lui
+/// passe une locale — y compris dans les tests, qui ne passent pas par
+/// `main()`. L'initialisation est synchrone et idempotente, faite une fois.
+void _ensureDateSymbols() {
+  if (_dateSymbolsInitialized) return;
+  initializeDateFormatting();
+  _dateSymbolsInitialized = true;
+}
+
+/// Construit un `DateFormat` pour la locale demandée, sans jamais casser
+/// l'affichage : une locale sans symboles chargés (le Kirundi, absent
+/// d'`intl`) retombe sur la locale d'`intl` par défaut plutôt que de
+/// propager l'`ArgumentError` jusqu'à l'écran.
+DateFormat _dateFormat(String pattern, Locale locale) {
+  _ensureDateSymbols();
+  try {
+    return DateFormat(pattern, locale.toString());
+  } on ArgumentError {
+    return DateFormat(pattern);
+  }
+}
 
 abstract final class RdvStatus {
   /// Icône du statut (Cupertino, pas Material par défaut).
@@ -80,12 +135,13 @@ class RdvCard extends StatelessWidget {
 class RdvTapCard extends StatelessWidget {
   const RdvTapCard({
     super.key,
-    required this.onTap,
+    this.onTap,
     required this.child,
     this.onLongPress,
   });
 
-  final VoidCallback onTap;
+  /// Action au tap ; nul = carte non interactive (créneau indisponible).
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Widget child;
 

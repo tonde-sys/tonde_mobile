@@ -242,3 +242,15 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
 - Tests : `test/features/rdv/rdv_ui_test.dart` (nouveau), `new_booking_page_test.dart` et `booking_detail_page_test.dart` mis à jour. Les goldens `screenshots/rdv_screens_test.dart` doivent être régénérés (`flutter test screenshots --update-goldens`) : le détail, la liste et les cartes de créneau ont changé de forme.
 - Hors périmètre : les **tâches 8 et 9** de `docs/LOT-B-WEB-ARCHITECTURE.md` (web admin créneaux + réservations) vivent dans `tonde-web` / le backend — pas dans ce dépôt mobile.
 - Date : 2026-12-16. Approbateur : porteur produit.
+
+### Lot B V2 : parcours de réservation en six étapes, formats localisés
+
+- Contexte : le brief `BRIEF_ARENA_REDESIGN_RDV_CRENEAUX_V2.md` demande un parcours complet agence → service → date → créneau → récapitulatif → confirmation, des états vides/erreurs/indisponibilité maîtrisés, des dates et heures localisées en français (24 h), et des goldens déterministes inspectés visuellement. La PR #19 livrait l'ossature ; ce complément ferme le parcours.
+- Décision mobile :
+  - **Récapitulatif explicite** : choisir un créneau ne fait que l'activer ; le bouton « Continuer » ouvre le récapitulatif, qui reprend agence, adresse, service, date, horaire et durée avant la confirmation. La réservation n'est créée qu'au dernier geste.
+  - **Formats localisés** : `RdvFormats` (`rdv_ui.dart`) concentre `HH:mm`, `EEEE d MMMM`, `d MMM`, `EEEE d MMMM, HH:mm` et `d MMMM yyyy`, avec la locale passée en paramètre — plus aucun `DateFormat` dispersé dans les pages. `intl` n'ayant pas de symboles pour le Kirundi (`rn`), une locale sans symboles retombe sur la locale d'`intl` par défaut au lieu de propager `ArgumentError` ; les symboles sont initialisés une fois au premier format.
+  - **Erreur réseau des créneaux** : un échec de chargement survenu après coup s'affiche dans l'étape (`_SlotErrorHint`) plutôt que de laisser une liste vide.
+  - **Accusé adapté au statut** : un rendez-vous `pending` affiche « Demande envoyée » et non « Réservation confirmée ».
+  - **L10n** : 23 clés ajoutées (`rdvStepDate`, `rdvChooseDateHint`, `rdvContinue`, `rdvChooseSlotHint`, `rdvSummaryDate`, `rdvSummaryAddress`, `rdvBack`, `rdvConfirmTitle`, `rdvConfirmSummary`, `rdvConfirmBook`, `rdvHistoryTab`, `rdvUpcomingTab`, `rdvEmptyHistoryTitle`, `rdvEmptyHistoryMessage`, `rdvErrorTitle`, `rdvSlotDuration`, `rdvSummaryAgency`, `rdvSummaryService`, `rdvSummarySlot`, `rdvErrorHint`, `rdvEmptyHistoryAction`, `rdvBookingPendingTitle`, `rdvBookingPendingBody`), 4 retirées (`rdvUpcoming`, `rdvPast`, `rdvBook`, `rdvViewBookings`) — 574 clés par locale, écrites à la main au format exact de `gen-l10n` (le bac à sable n'a pas le SDK Flutter).
+  - **Tests** : 17 goldens déterministes (horloge figée, fixtures de remplacement) dans `screenshots/rdv_screens_test.dart` ; les tests widgets défilent jusqu'aux étapes sous la ligne de flottaison (`ListView` paresseuse) et passent par « Continuer ».
+- Date : 2026-12-16. Approbateur : porteur produit.

@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
@@ -15,17 +15,29 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 /// Onglet Rendez-vous : mes rendez-vous réservés via le lot B.
 ///
 /// L'onglet remplace l'historique Notifications : au lieu de lister ce que
-/// l'application a raté, il centralise ce que l'usager a réservé. Les
-/// rendez-vous à venir sont groupés au-dessus des passés ; chaque carte
-/// affiche l'horaire du créneau et le statut, et se retire par balayage
-/// pour annuler la réservation.
-class RendezvousTab extends ConsumerWidget {
+/// l'application a raté, il centralise ce que l'usager a réservé. Deux
+/// onglets — « À venir » et « Historique » — séparent les rendez-vous actifs
+/// des passés ; chaque carte affiche l'horaire du créneau et le statut, et
+/// se retire par balayage pour annuler la réservation.
+class RendezvousTab extends ConsumerStatefulWidget {
   const RendezvousTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RendezvousTab> createState() => _RendezvousTabState();
+}
+
+enum _RdvTab { upcoming, history }
+
+class _RendezvousTabState extends ConsumerState<RendezvousTab> {
+  _RdvTab _tab = _RdvTab.upcoming;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(bookingsControllerProvider);
+    final upcoming = state.upcoming;
+    final past = state.past;
+    final hasAny = state.bookings.isNotEmpty;
 
     return SafeArea(
       child: Padding(
@@ -69,16 +81,33 @@ class RendezvousTab extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (hasAny)
+              Row(
+                children: [
+                  Expanded(
+                    child: _TabSwitch(
+                      labels: [l10n.rdvUpcomingTab, l10n.rdvHistoryTab],
+                      index: _tab == _RdvTab.upcoming ? 0 : 1,
+                      onChanged: (i) => setState(
+                        () => _tab =
+                            i == 0 ? _RdvTab.upcoming : _RdvTab.history,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 12),
             Expanded(
-              child: state.error != null && state.bookings.isEmpty
+              child: state.error != null && !hasAny
                   ? _ErrorState(
                       message: state.error!,
-                      onRetry: () =>
-                          ref.read(bookingsControllerProvider.notifier).refresh(),
+                      onRetry: () => ref
+                          .read(bookingsControllerProvider.notifier)
+                          .refresh(),
                     )
                   : state.isLoading
                       ? const _LoadingState()
-                      : state.bookings.isEmpty
+                      : !hasAny
                           ? _EmptyState(
                               onNewBooking: () => Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -86,59 +115,37 @@ class RendezvousTab extends ConsumerWidget {
                                 ),
                               ),
                             )
-                          : ListView(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              children: [
-                                if (state.upcoming.isNotEmpty)
-                                  _Section(
-                                    label: l10n.rdvUpcoming,
-                                    children: [
-                                      for (final booking in state.upcoming)
-                                        _RdvTile(
-                                          booking: booking,
-                                          onCancel: () => _cancel(
-                                            context,
-                                            ref,
-                                            booking,
-                                          ),
-                                          onOpen: () => Navigator.of(context)
-                                              .push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  BookingDetailPage(
-                                                    booking: booking,
-                                                  ),
-                                            ),
-                                          ),
+                          : _tab == _RdvTab.upcoming
+                              ? (upcoming.isEmpty
+                                  ? _EmptyState(
+                                      onNewBooking: () =>
+                                          Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NewBookingPage(),
                                         ),
-                                    ],
-                                  ),
-                                if (state.past.isNotEmpty)
-                                  _Section(
-                                    label: l10n.rdvPast,
-                                    children: [
-                                      for (final booking in state.past)
-                                        _RdvTile(
-                                          booking: booking,
-                                          onCancel: () => _cancel(
-                                            context,
-                                            ref,
-                                            booking,
-                                          ),
-                                          onOpen: () => Navigator.of(context)
-                                              .push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  BookingDetailPage(
-                                                    booking: booking,
-                                                  ),
-                                            ),
-                                          ),
+                                      ),
+                                    )
+                                  : _RdvList(
+                                      bookings: upcoming,
+                                      onCancel: (booking) =>
+                                          _cancel(context, ref, booking),
+                                    ))
+                              : (past.isEmpty
+                                  ? _EmptyHistoryState(
+                                      onNewBooking: () =>
+                                          Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NewBookingPage(),
                                         ),
-                                    ],
-                                  ),
-                              ],
-                            ),
+                                      ),
+                                    )
+                                  : _RdvList(
+                                      bookings: past,
+                                      onCancel: (booking) =>
+                                          _cancel(context, ref, booking),
+                                    )),
             ),
           ],
         ),
@@ -147,22 +154,89 @@ class RendezvousTab extends ConsumerWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.children});
+/// Commutateur À venir / Historique.
+class _TabSwitch extends StatelessWidget {
+  const _TabSwitch({
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
 
-  final String label;
-  final List<Widget> children;
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 8),
-        RdvSectionLabel(label),
-        const SizedBox(height: 8),
-        ...children,
-      ],
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(TondeRadius.md),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: TondeMotion.fast,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: i == index ? scheme.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(TondeRadius.sm),
+                  ),
+                  child: Text(
+                    labels[i],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: i == index
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Liste de cartes de rendez-vous, avec ouverture en détail.
+class _RdvList extends StatelessWidget {
+  const _RdvList({
+    required this.bookings,
+    required this.onCancel,
+  });
+
+  final List<Booking> bookings;
+  final Future<bool> Function(Booking) onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 8),
+      itemCount: bookings.length,
+      itemBuilder: (context, i) {
+        final booking = bookings[i];
+        return _RdvTile(
+          booking: booking,
+          onCancel: () => onCancel(booking),
+          onOpen: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BookingDetailPage(booking: booking),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -268,6 +342,51 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
+/// Historique vide : le visiteur n'a pas encore de rendez-vous passé.
+class _EmptyHistoryState extends StatelessWidget {
+  const _EmptyHistoryState({required this.onNewBooking});
+
+  final VoidCallback onNewBooking;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RdvIconChip(
+            icon: CupertinoIcons.clock,
+            color: scheme.onSurfaceVariant,
+            size: 64,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.rdvEmptyHistoryTitle,
+            textAlign: TextAlign.center,
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.rdvEmptyHistoryMessage,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onNewBooking,
+            icon: const Icon(CupertinoIcons.plus, size: 18),
+            label: Text(l10n.rdvEmptyHistoryAction),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Carte d'un rendez-vous : horaire du créneau, statut, annulation au balayage.
 class _RdvTile extends StatelessWidget {
   const _RdvTile({
@@ -286,7 +405,8 @@ class _RdvTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final time = _formatTime(booking.slotStartAt);
+    final locale = Localizations.localeOf(context);
+    final time = _formatTime(booking.slotStartAt, locale);
     final canCancel = booking.status.isActive;
 
     final card = Tooltip(
@@ -316,7 +436,7 @@ class _RdvTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${l10n.rdvSlotLabel} · '
-                      '${_formatDay(booking.slotStartAt, l10n)}',
+                      '${_formatDay(booking.slotStartAt, l10n, locale)}',
                       style: text.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -369,14 +489,14 @@ class _RdvTile extends StatelessWidget {
     );
   }
 
-  String _formatTime(String? iso) {
+  String _formatTime(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('HH:mm').format(parsed.toLocal());
+    return RdvFormats.time(parsed.toLocal(), locale);
   }
 
   /// Jour du rendez-vous : « Aujourd'hui », « Demain », sinon la date.
-  String _formatDay(String? iso, AppLocalizations l10n) {
+  String _formatDay(String? iso, AppLocalizations l10n, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
     final now = DateTime.now();
@@ -384,7 +504,7 @@ class _RdvTile extends StatelessWidget {
     final day = DateTime(parsed.year, parsed.month, parsed.day);
     if (day == today) return l10n.rdvToday;
     if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-    return DateFormat('d MMM').format(parsed.toLocal());
+    return RdvFormats.dayShort(parsed.toLocal(), locale);
   }
 }
 

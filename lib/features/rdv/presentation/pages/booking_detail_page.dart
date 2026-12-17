@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
@@ -24,7 +23,8 @@ class BookingDetailPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final time = _formatDateTime(booking.slotStartAt);
+    final locale = Localizations.localeOf(context);
+    final time = _formatDateTime(booking.slotStartAt, locale);
     final status = booking.status;
     final canCancel = booking.status.isActive;
 
@@ -89,7 +89,7 @@ class BookingDetailPage extends ConsumerWidget {
                       FadeSlideIn(
                         order: 1,
                         child: RdvCard(
-                          child: _bookingFacts(context, booking),
+                          child: _bookingFacts(context, booking, locale),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -117,16 +117,16 @@ class BookingDetailPage extends ConsumerWidget {
     );
   }
 
-  String _formatDateTime(String? iso) {
+  String _formatDateTime(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('EEEE d MMM, HH:mm').format(parsed.toLocal());
+    return RdvFormats.full(parsed.toLocal(), locale);
   }
 
-  String _formatDate(String? iso) {
+  String _formatDate(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('d MMM yyyy').format(parsed.toLocal());
+    return RdvFormats.dateOnly(parsed.toLocal(), locale);
   }
 
   /// Annulation en deux temps : confirmation, puis retour.
@@ -175,7 +175,7 @@ class BookingDetailPage extends ConsumerWidget {
   }
 
   /// Faits du rendez-vous : horaire, durée, visiteur, rappel, annulation.
-  Widget _bookingFacts(BuildContext context, Booking booking) {
+  Widget _bookingFacts(BuildContext context, Booking booking, Locale locale) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final duration = booking.slotDurationMinutes;
@@ -191,7 +191,7 @@ class BookingDetailPage extends ConsumerWidget {
         RdvInfoLine(
           icon: CupertinoIcons.clock,
           label: l10n.rdvSlotLabel,
-          value: _formatDateTime(booking.slotStartAt),
+          value: _formatDateTime(booking.slotStartAt, locale),
         ),
         if (duration != null) ...[
           const SizedBox(height: 8),
@@ -214,7 +214,7 @@ class BookingDetailPage extends ConsumerWidget {
           RdvInfoLine(
             icon: CupertinoIcons.bell,
             label: l10n.rdvReminderSent,
-            value: _formatDateTime(reminder),
+            value: _formatDateTime(reminder, locale),
           ),
         ],
         if (cancelled != null) ...[
@@ -223,7 +223,7 @@ class BookingDetailPage extends ConsumerWidget {
             icon: CupertinoIcons.xmark_circle,
             color: scheme.error,
             label: l10n.rdvCancelledOn,
-            value: _formatDate(cancelled),
+            value: _formatDate(cancelled, locale),
           ),
         ],
         if (created != null) ...[
@@ -231,7 +231,7 @@ class BookingDetailPage extends ConsumerWidget {
           RdvInfoLine(
             icon: CupertinoIcons.calendar,
             label: l10n.rdvCreatedOn,
-            value: _formatDate(created),
+            value: _formatDate(created, locale),
           ),
         ],
       ],
