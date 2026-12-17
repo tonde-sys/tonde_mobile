@@ -15,6 +15,7 @@ import 'package:tonde/features/rdv/data/mock_slot_service.dart';
 import 'package:tonde/features/rdv/data/slot_service_provider.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
+import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
 
@@ -157,9 +158,16 @@ Future<void> _goToSlot(
   await tester.tap(find.text('Choisir une date'));
   await tester.pumpAndSettle();
   // Le calendrier mensuel s'ouvre : on choisit un jour ouvré puis on valide.
+  // Le bouton « Continuer » du calendrier est distingué de celui de l'étape 4,
+  // resté dans l'arbre sous la route poussée.
   await tester.tap(find.text('18'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Continuer'));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(BookingCalendarPage),
+      matching: find.text('Continuer'),
+    ),
+  );
   await tester.pumpAndSettle();
   await _scrollToSlots(tester);
 }

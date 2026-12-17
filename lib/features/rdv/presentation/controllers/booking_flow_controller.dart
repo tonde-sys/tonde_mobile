@@ -351,6 +351,7 @@ class BookingFlowController extends Notifier<BookingFlowState> {
       rethrow;
     }
   }
+}
 
 /// Compare deux horaires ISO 8601. Le tri lexicographique suffit pour un
 /// `ISO 8601` homogène ; si l'un des deux ne se parse pas, on retombe sur la

@@ -138,12 +138,22 @@ void main() {
   ) async {
     await _pumpCalendar(tester);
 
+    // `find.byTooltip` remonte au widget `Tooltip`, pas au bouton : on
+    // remonte donc à l'`IconButton` qui le porte.
     final previous = tester.widget<IconButton>(
-      find.byTooltip('Mois précédent'),
+      find.ancestor(
+        of: find.byTooltip('Mois précédent'),
+        matching: find.byType(IconButton),
+      ),
     );
     expect(previous.onPressed, isNull);
 
-    final next = tester.widget<IconButton>(find.byTooltip('Mois suivant'));
+    final next = tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byTooltip('Mois suivant'),
+        matching: find.byType(IconButton),
+      ),
+    );
     expect(next.onPressed, isNotNull);
   });
 
