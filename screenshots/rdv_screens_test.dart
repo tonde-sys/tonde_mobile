@@ -200,6 +200,21 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Fait défiler jusqu'à un bouton puis le tape.
+///
+/// La page est une `ListView` paresseuse : un bouton sous la ligne de
+/// flottaison n'existe pas tant qu'on n'a pas défilé.
+Future<void> _revealAndTap(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await _settle(tester);
+  await tester.tap(finder);
+  await _settle(tester);
+}
+
 Future<void> _shot(WidgetTester tester, String name) async {
   await expectLater(
     find.byType(MaterialApp).first,
@@ -427,18 +442,15 @@ void main() {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester, upToSlot: true);
     // Le bouton « Continuer » ouvre le récapitulatif.
-    await tester.tap(find.text('Continuer'));
-    await _settle(tester);
+    await _revealAndTap(tester, find.text('Continuer'));
     await _shot(tester, 'new_booking_review');
   });
 
   testWidgets('rdv confirmation', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester, upToSlot: true);
-    await tester.tap(find.text('Continuer'));
-    await _settle(tester);
-    await tester.tap(find.text('Confirmer le rendez-vous'));
-    await _settle(tester);
+    await _revealAndTap(tester, find.text('Continuer'));
+    await _revealAndTap(tester, find.text('Confirmer le rendez-vous'));
     await _shot(tester, 'new_booking_success');
   });
 
