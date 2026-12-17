@@ -108,12 +108,13 @@ class RdvCard extends StatelessWidget {
 class RdvTapCard extends StatelessWidget {
   const RdvTapCard({
     super.key,
-    required this.onTap,
+    this.onTap,
     required this.child,
     this.onLongPress,
   });
 
-  final VoidCallback onTap;
+  /// Action au tap ; nul = carte non interactive (créneau indisponible).
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Widget child;
 

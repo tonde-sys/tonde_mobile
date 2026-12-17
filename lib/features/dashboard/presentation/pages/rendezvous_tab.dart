@@ -405,7 +405,8 @@ class _RdvTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final time = _formatTime(booking.slotStartAt);
+    final locale = Localizations.localeOf(context);
+    final time = _formatTime(booking.slotStartAt, locale);
     final canCancel = booking.status.isActive;
 
     final card = Tooltip(
@@ -435,7 +436,7 @@ class _RdvTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${l10n.rdvSlotLabel} · '
-                      '${_formatDay(booking.slotStartAt, l10n)}',
+                      '${_formatDay(booking.slotStartAt, l10n, locale)}',
                       style: text.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -488,17 +489,14 @@ class _RdvTile extends StatelessWidget {
     );
   }
 
-  String _formatTime(String? iso) {
+  String _formatTime(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return RdvFormats.time(
-      parsed.toLocal(),
-      Localizations.localeOf(context),
-    );
+    return RdvFormats.time(parsed.toLocal(), locale);
   }
 
   /// Jour du rendez-vous : « Aujourd'hui », « Demain », sinon la date.
-  String _formatDay(String? iso, AppLocalizations l10n) {
+  String _formatDay(String? iso, AppLocalizations l10n, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
     final now = DateTime.now();
@@ -506,10 +504,7 @@ class _RdvTile extends StatelessWidget {
     final day = DateTime(parsed.year, parsed.month, parsed.day);
     if (day == today) return l10n.rdvToday;
     if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-    return RdvFormats.dayShort(
-      parsed.toLocal(),
-      Localizations.localeOf(context),
-    );
+    return RdvFormats.dayShort(parsed.toLocal(), locale);
   }
 }
 

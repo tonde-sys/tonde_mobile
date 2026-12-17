@@ -85,6 +85,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   /// à l'onglet Rendez-vous où le nouveau rendez-vous apparaît.
   Future<void> _showSuccess(Booking booking) async {
     final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
     final scheme = Theme.of(context).colorScheme;
     await showDialog<void>(
       context: context,
@@ -107,10 +108,10 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
               body: booking.status == BookingStatus.pending
                   ? '${l10n.rdvBookingPendingBody}\n\n'
                       '${l10n.rdvSlotLabel} : '
-                      '${_formatSlotStart(booking.slotStartAt)}'
+                      '${_formatSlotStart(booking.slotStartAt, locale)}'
                   : '${l10n.rdvBookingConfirmedBody}\n\n'
                       '${l10n.rdvSlotLabel} : '
-                      '${_formatSlotStart(booking.slotStartAt)}',
+                      '${_formatSlotStart(booking.slotStartAt, locale)}',
               onClose: () => Navigator.of(context).pop(),
             ),
           ),
@@ -120,10 +121,10 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  String _formatSlotStart(String? iso) {
+  String _formatSlotStart(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return RdvFormats.full(parsed.toLocal(), Localizations.localeOf(context));
+    return RdvFormats.full(parsed.toLocal(), locale);
   }
 
   void _showError(String message) {
@@ -284,7 +285,7 @@ String _dayLabel(DateTime? date, AppLocalizations l10n, Locale locale) {
   final day = DateTime(date.year, date.month, date.day);
   if (day == today) return l10n.rdvToday;
   if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-  return RdvFormats.dayShort(date, Localizations.localeOf(context));
+  return RdvFormats.dayShort(date, locale);
 }
 
 /// En-tête d'étape avec son numéro.
@@ -614,7 +615,10 @@ class _SlotCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final time = _formatTime(slot.startAt);
+    final time = _formatTime(
+      slot.startAt,
+      Localizations.localeOf(context),
+    );
     final closed = slot.status == SlotStatus.closed;
     final unavailable = !slot.available;
     final accent = closed || slot.isFull
@@ -624,6 +628,7 @@ class _SlotCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: RdvTapCard(
+        // Un créneau indisponible reste affiché mais n'est pas tapable.
         onTap: unavailable ? null : onSelect,
         child: RdvCard(
           padding: const EdgeInsets.all(14),
@@ -699,13 +704,10 @@ class _SlotCard extends StatelessWidget {
   }
 
 
-  String _formatTime(String? iso) {
+  String _formatTime(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return RdvFormats.time(
-      parsed.toLocal(),
-      Localizations.localeOf(context),
-    );
+    return RdvFormats.time(parsed.toLocal(), locale);
   }
 }
 
@@ -1006,7 +1008,10 @@ class _ReviewPane extends StatelessWidget {
               RdvInfoLine(
                 icon: CupertinoIcons.clock,
                 label: l10n.rdvSummarySlot,
-                value: _formatTime(slot.startAt),
+                value: _formatTime(
+                  slot.startAt,
+                  Localizations.localeOf(context),
+                ),
               ),
               const SizedBox(height: 10),
               RdvInfoLine(
@@ -1049,13 +1054,10 @@ class _ReviewPane extends StatelessWidget {
     );
   }
 
-  String _formatTime(String? iso) {
+  String _formatTime(String? iso, Locale locale) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return RdvFormats.time(
-      parsed.toLocal(),
-      Localizations.localeOf(context),
-    );
+    return RdvFormats.time(parsed.toLocal(), locale);
   }
 }
 
