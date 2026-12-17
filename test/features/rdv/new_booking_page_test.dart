@@ -83,20 +83,24 @@ class _LoadingHost extends ConsumerWidget {
   }
 }
 
-/// Fait défiler la page jusqu'à l'étape 3 (créneaux).
+/// Fait défiler la `ListView` de la page jusqu'à rendre un texte visible.
 ///
 /// La page est une `ListView` paresseuse : sur une surface de téléphone
-/// (390×844), la section des créneaux est sous la ligne de flottaison et n'est
-/// pas construite tant qu'on n'a pas défilé. Sans ce défilement, les tests
+/// (390×844), les étapes suivantes la ligne de flottaison ne sont pas
+/// construites tant qu'on n'a pas défilé. Sans ce défilement, les tests
 /// cherchent des widgets qui n'existent pas encore dans l'arbre.
-Future<void> _scrollToSlots(WidgetTester tester) async {
+Future<void> _scrollToText(WidgetTester tester, String label) async {
   await tester.scrollUntilVisible(
-    find.text('09:00'),
+    find.text(label),
     200,
     scrollable: find.byType(Scrollable).first,
   );
   await tester.pumpAndSettle();
 }
+
+/// Fait défiler la page jusqu'à l'étape 4 (créneaux).
+Future<void> _scrollToSlots(WidgetTester tester) =>
+    _scrollToText(tester, '09:00');
 
 /// Parcours jusqu'au choix du créneau : agence → service → date → créneau.
 Future<void> _goToSlot(WidgetTester tester) async {
@@ -105,7 +109,9 @@ Future<void> _goToSlot(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Ouverture de compte'));
   await tester.pumpAndSettle();
-  // Choisir une date pour charger les créneaux.
+  // Choisir une date pour charger les créneaux (étape 3 sous la ligne de
+  // flottaison une fois le service sélectionné).
+  await _scrollToText(tester, 'Choisir une date');
   await tester.tap(find.text('Choisir une date'));
   await tester.pumpAndSettle();
   // La feuille Cupertino ouvre sur le jour courant : on valide directement.
@@ -131,11 +137,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // Étape 5 : le récapitulatif reprend les quatre choix.
+    await _scrollToText(tester, 'Récapitulatif');
     expect(find.text('Récapitulatif'), findsOneWidget);
     expect(find.text('Agence Bujumbura Centre'), findsOneWidget);
     expect(find.text('Ouverture de compte'), findsOneWidget);
 
     // Étape 6 : la confirmation crée le rendez-vous.
+    await _scrollToText(tester, 'Confirmer le rendez-vous');
     await tester.tap(find.text('Confirmer le rendez-vous'));
     await tester.pumpAndSettle();
 
@@ -152,6 +160,7 @@ void main() {
       (WidgetTester tester) async {
     await _goToSlot(tester);
 
+    await _scrollToText(tester, 'Complet');
     expect(find.textContaining('30 min'), findsWidgets);
     expect(find.text('Fermé'), findsNothing);
     // Le créneau complet n'ouvre pas le récapitulatif.
