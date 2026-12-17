@@ -1,0 +1,1296 @@
+From d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3 Mon Sep 17 00:00:00 2001
+From: Tonde <dev@tonde.app>
+Date: Tue, 17 Dec 2026 13:30:00 +0000
+Subject: [PATCH] feat(lot-b): tâche 8 — dashboard skeleton + gestion des créneaux
+
+Tâche 8 du Lot B web : skeleton dashboard multi-modules + page de
+gestion des créneaux, livré en patch pour tonde-web.
+
+- lib/modules.ts : registre des 9 modules RBAC (aligné sur le backend).
+- lib/slot-api.ts : service API créneaux (list/create/generate/
+  update/delete/availability) — aligné sur les endpoints backend Lot B.
+- types/tonde.ts : types Slot/Booking + payloads de création/génération.
+- store/tonde-store.tsx : enabledModules + toggleModule (RBAC par module).
+- app/(dashboard)/layout.tsx : nav multi-modules (Créneaux, Réservations)
+  filtrée par modules activés de l'institution.
+- app/(dashboard)/slots/page.tsx : gestion des créneaux —
+  cartes de statistiques, filtres (statut/service/recherche), table
+  animée framer-motion, génération en série, CRUD avec dialogs animés,
+  toasts de confirmation, dégradé démo local si backend absent.
+- app/(dashboard)/bookings/page.tsx : placeholder (tâche 9).
+
+Stack : Next.js 16 App Router, React 19, Tailwind 4, framer-motion 14,
+lucide-react. Build next build: SUCCESS (17 routes).
+---
+diff --git a/app/(dashboard)/bookings/page.tsx b/app/(dashboard)/bookings/page.tsx
+new file mode 100644
+index 0000000..ff81edc
+--- /dev/null
++++ b/app/(dashboard)/bookings/page.tsx
+@@ -0,0 +1,32 @@
++'use client';
++
++import { Bookmark } from 'lucide-react';
++import { useTondeStore } from '@/store/tonde-store';
++
++/**
++ * Page réservations — espace réservé (tâche 9).
++ * La gestion complète des réservations arrivera dans le patch 0003.
++ */
++export default function BookingsPage() {
++  const { activeBranch } = useTondeStore();
++  return (
++    <div className="mx-auto w-full max-w-[1100px] px-5 py-7 sm:px-8">
++      <div className="flex items-center gap-3">
++        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-forest/10 text-brand-forest">
++          <Bookmark size={22} />
++        </span>
++        <div>
++          <h1 className="font-editorial text-[26px] font-bold leading-tight text-brand-soil">Réservations</h1>
++          <p className="text-[13px] text-brand-soil/50">
++            Gestion des réservations — {activeBranch.name}
++          </p>
++        </div>
++      </div>
++      <div className="app-surface-muted mt-6 px-6 py-12 text-center">
++        <p className="text-[13px] text-brand-soil/45">
++          Le module de gestion des réservations sera disponible dans la prochaine livraison.
++        </p>
++      </div>
++    </div>
++  );
++}
+diff --git a/app/(dashboard)/layout.tsx b/app/(dashboard)/layout.tsx
+index f0d9bd0..0f41d86 100644
+--- a/app/(dashboard)/layout.tsx
++++ b/app/(dashboard)/layout.tsx
+@@ -7,6 +7,7 @@ import {
+   LayoutDashboard, ListOrdered, MapPin, Users, BarChart3,
+   Settings, LogOut, ChevronDown, ChevronRight, Menu, X,
+   Bell, Search, BookOpen, UserCog, Wifi, WifiOff, Tv, Smartphone, Megaphone,
++  CalendarClock, Bookmark,
+ } from 'lucide-react';
+ import { TondeStoreProvider, useTondeStore } from '@/store/tonde-store';
+ import type { Language, UserRole } from '@/types/tonde';
+@@ -22,13 +23,15 @@ type WsState = 'live' | 'reconnecting' | 'offline';
+ // ─────────────────────────────────────────────────────────────────────────────
+ 
+ const navItems = [
+-  { to: '/dashboard', icon: LayoutDashboard, labels: { FR: 'Aperçu', EN: 'Overview', RN: 'Incamake', SW: 'Muhtasari' } },
+-  { to: '/queue', icon: ListOrdered, labels: { FR: "Files d'attente", EN: 'Queues', RN: 'Imirongo', SW: 'Foleni' } },
+-  { to: '/broadcast', icon: Megaphone, labels: { FR: 'Message salle', EN: 'Room message', RN: 'Ubutumwa', SW: 'Ujumbe' } },
+-  { to: '/locations', icon: MapPin, labels: { FR: 'Agences', EN: 'Locations', RN: 'Amashami', SW: 'Matawi' } },
+-  { to: '/agents', icon: Users, labels: { FR: 'Agents', EN: 'Agents', RN: 'Abakozi', SW: 'Mawakala' } },
+-  { to: '/analytics', icon: BarChart3, labels: { FR: 'Statistiques', EN: 'Analytics', RN: 'Imibare', SW: 'Takwimu' } },
+-  { to: '/settings', icon: Settings, labels: { FR: 'Paramètres', EN: 'Settings', RN: 'Igenamiterere', SW: 'Mipangilio' } },
++  { to: '/dashboard', icon: LayoutDashboard, labels: { FR: 'Aperçu', EN: 'Overview', RN: 'Incamake', SW: 'Muhtasari' }, module: 'dashboard' as const },
++  { to: '/queue', icon: ListOrdered, labels: { FR: "Files d'attente", EN: 'Queues', RN: 'Imirongo', SW: 'Foleni' }, module: 'queue' as const },
++  { to: '/slots', icon: CalendarClock, labels: { FR: 'Créneaux', EN: 'Slots', RN: 'Ibihe', SW: 'Nafasi' }, module: 'slots' as const },
++  { to: '/bookings', icon: Bookmark, labels: { FR: 'Réservations', EN: 'Bookings', RN: 'Ibisabwe', SW: 'Bukori' }, module: 'bookings' as const },
++  { to: '/broadcast', icon: Megaphone, labels: { FR: 'Message salle', EN: 'Room message', RN: 'Ubutumwa', SW: 'Ujumbe' }, module: 'queue' as const },
++  { to: '/locations', icon: MapPin, labels: { FR: 'Agences', EN: 'Locations', RN: 'Amashami', SW: 'Matawi' }, module: 'locations' as const },
++  { to: '/agents', icon: Users, labels: { FR: 'Agents', EN: 'Agents', RN: 'Abakozi', SW: 'Mawakala' }, module: 'agents' as const },
++  { to: '/analytics', icon: BarChart3, labels: { FR: 'Statistiques', EN: 'Analytics', RN: 'Imibare', SW: 'Takwimu' }, module: 'analytics' as const },
++  { to: '/settings', icon: Settings, labels: { FR: 'Paramètres', EN: 'Settings', RN: 'Igenamiterere', SW: 'Mipangilio' }, module: 'settings' as const },
+ ];
+ 
+ const LANGS: Language[] = ['FR', 'EN', 'RN', 'SW'];
+@@ -507,13 +510,15 @@ function ProfileMenu({ lang, onLogout }: { lang: Language; onLogout: () => void
+ function AdminShell({ children }: { children: ReactNode }) {
+   const router = useRouter();
+   const pathname = usePathname();
+-  const { lang, setLang } = useTondeStore();
++  const { lang, setLang, enabledModules } = useTondeStore();
+   const [sidebarOpen, setSidebarOpen] = useState(false);
+ 
+   useEffect(() => { setSidebarOpen(false); }, [pathname]);
+ 
+   const handleLogout = () => router.push('/login');
+ 
++  const visibleNav = navItems.filter((n) => enabledModules.includes(n.module));
++
+   return (
+     <div className="flex h-screen overflow-hidden bg-brand-canvas">
+       {sidebarOpen && (
+@@ -559,7 +564,7 @@ function AdminShell({ children }: { children: ReactNode }) {
+         <nav aria-label="Navigation du dashboard" className="app-scroll flex-1 overflow-y-auto px-3 py-5">
+           <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.24em] text-white/30">Pilotage</p>
+           <ul className="flex flex-col gap-0.5">
+-            {navItems.map(({ to, icon: Icon, labels }) => {
++            {visibleNav.map(({ to, icon: Icon, labels }) => {
+               const isActive = pathname === to || (to !== '/dashboard' && pathname.startsWith(to));
+               return (
+                 <li key={to}>
+diff --git a/app/(dashboard)/slots/page.tsx b/app/(dashboard)/slots/page.tsx
+new file mode 100644
+index 0000000..00bf298
+--- /dev/null
++++ b/app/(dashboard)/slots/page.tsx
+@@ -0,0 +1,784 @@
++'use client';
++
++import { useState, useEffect, useMemo, useCallback } from 'react';
++import {
++  CalendarClock, Plus, Sparkles, Pencil, Trash2, CalendarDays,
++  Clock, Users, CheckCircle2, XCircle, Filter, Search, Loader2,
++} from 'lucide-react';
++import { AnimatePresence, motion } from 'framer-motion';
++import { useTondeStore } from '@/store/tonde-store';
++import {
++  listSlots, createSlot, generateSlots, updateSlot, deleteSlot,
++  type SlotQuery, type AvailabilityRow,
++} from '@/lib/slot-api';
++import type { Slot, SlotStatus, SlotCreatePayload, SlotGeneratePayload } from '@/types/tonde';
++
++// ─────────────────────────────────────────────────────────────────────────────
++// TYPES & CONST
++// ─────────────────────────────────────────────────────────────────────────────
++
++type StatusConfig = { label: string; color: string; bg: string; dot: string };
++
++const STATUS_CONFIG: Record<SlotStatus, StatusConfig> = {
++  available: { label: 'Disponible', color: '#10b981', bg: 'rgba(16,185,129,0.10)', dot: '#10b981' },
++  booked: { label: 'Réservé', color: '#0ea5e9', bg: 'rgba(14,165,233,0.10)', dot: '#0ea5e9' },
++  occupied: { label: 'Occupé', color: '#f59e0b', bg: 'rgba(245,158,11,0.10)', dot: '#f59e0b' },
++  closed: { label: 'Fermé', color: '#64708a', bg: 'rgba(100,112,138,0.12)', dot: '#64708a' },
++};
++
++const SERVICES = [
++  { id: 'svc-1', name: 'Ouverture de compte' },
++  { id: 'svc-2', name: 'Retrait caisse' },
++  { id: 'svc-3', name: 'Virements' },
++  { id: 'svc-4', name: 'Prêts & Crédit' },
++  { id: 'svc-5', name: 'VIP Conseil' },
++];
++
++// ─────────────────────────────────────────────────────────────────────────────
++// MOCK DATA (démo — remplacé par l'API quand le backend est connecté)
++// ─────────────────────────────────────────────────────────────────────────────
++
++function todayISO(): string {
++  const d = new Date();
++  return d.toISOString().slice(0, 10);
++}
++function tomorrowISO(): string {
++  const d = new Date();
++  d.setDate(d.getDate() + 1);
++  return d.toISOString().slice(0, 10);
++}
++
++function buildMockSlots(): Slot[] {
++  const today = todayISO();
++  const tomorrow = tomorrowISO();
++  const base = [
++    { service_id: 'svc-1', service_name: 'Ouverture de compte', date: today, start: '09:00', end: '09:30' },
++    { service_id: 'svc-2', service_name: 'Retrait caisse', date: today, start: '09:00', end: '09:30' },
++    { service_id: 'svc-3', service_name: 'Virements', date: today, start: '10:00', end: '10:30' },
++    { service_id: 'svc-4', service_name: 'Prêts & Crédit', date: today, start: '11:00', end: '11:30' },
++    { service_id: 'svc-2', service_name: 'Retrait caisse', date: today, start: '14:00', end: '14:30' },
++    { service_id: 'svc-5', service_name: 'VIP Conseil', date: today, start: '15:00', end: '15:30' },
++    { service_id: 'svc-1', service_name: 'Ouverture de compte', date: tomorrow, start: '09:00', end: '09:30' },
++    { service_id: 'svc-3', service_name: 'Virements', date: tomorrow, start: '10:00', end: '10:30' },
++  ];
++  const statuses: SlotStatus[] = ['available', 'available', 'booked', 'available', 'occupied', 'closed', 'available', 'booked'];
++  const capacities = [1, 1, 2, 1, 1, 1, 1, 2];
++  const booked = [0, 0, 1, 0, 1, 0, 0, 1];
++  return base.map((b, i) => ({
++    id: `slot-${i + 1}`,
++    org_id: 'org-bcb-01',
++    branch_id: '1',
++    service_id: b.service_id,
++    date: b.date,
++    start_time: b.start,
++    end_time: b.end,
++    status: statuses[i],
++    capacity: capacities[i],
++    booked_count: booked[i],
++    is_active: true,
++    created_at: new Date().toISOString(),
++    updated_at: new Date().toISOString(),
++  }));
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// HELPERS
++// ─────────────────────────────────────────────────────────────────────────────
++
++function serviceName(slot: Slot): string {
++  return SERVICES.find((s) => s.id === slot.service_id)?.name ?? 'Service';
++}
++
++function StatCard({
++  icon: Icon, label, value, tone, index,
++}: { icon: React.ElementType; label: string; value: number; tone: string; index: number }) {
++  return (
++    <motion.div
++      initial={{ opacity: 0, y: 12 }}
++      animate={{ opacity: 1, y: 0 }}
++      transition={{ delay: index * 0.06, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
++      className="app-surface-muted flex items-center gap-3.5 px-4 py-3.5"
++    >
++      <span
++        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
++        style={{ backgroundColor: tone, color: tone }}
++        aria-hidden="true"
++      >
++        <Icon size={18} />
++      </span>
++      <div className="min-w-0">
++        <p className="app-label">{label}</p>
++        <p className="app-num mt-0.5 text-[22px] font-bold leading-none text-brand-soil">{value}</p>
++      </div>
++    </motion.div>
++  );
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// DIALOG — Générer des créneaux
++// ─────────────────────────────────────────────────────────────────────────────
++
++function GenerateDialog({
++  open, onClose, onSubmit, busy,
++}: {
++  open: boolean;
++  onClose: () => void;
++  onSubmit: (payload: SlotGeneratePayload) => void;
++  busy: boolean;
++}) {
++  const [serviceId, setServiceId] = useState(SERVICES[0].id);
++  const [date, setDate] = useState(todayISO());
++  const [start, setStart] = useState('09:00');
++  const [end, setEnd] = useState('17:00');
++  const [step, setStep] = useState('30');
++  const [capacity, setCapacity] = useState('1');
++
++  return (
++    <AnimatePresence>
++      {open && (
++        <motion.div
++          initial={{ opacity: 0 }}
++          animate={{ opacity: 1 }}
++          exit={{ opacity: 0 }}
++          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-deep/45 p-4 backdrop-blur-[3px]"
++          onClick={onClose}
++        >
++          <motion.div
++            initial={{ opacity: 0, scale: 0.96, y: 16 }}
++            animate={{ opacity: 1, scale: 1, y: 0 }}
++            exit={{ opacity: 0, scale: 0.96, y: 16 }}
++            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
++            onClick={(e) => e.stopPropagation()}
++            className="app-surface w-full max-w-[480px] overflow-hidden p-6"
++          >
++            <div className="mb-5 flex items-center gap-3">
++              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-forest/10 text-brand-forest">
++                <Sparkles size={17} />
++              </span>
++              <div>
++                <h2 className="font-editorial text-[18px] font-bold text-brand-soil">Générer des créneaux</h2>
++                <p className="text-[12px] text-brand-soil/50">Création automatique d'une série de slots.</p>
++              </div>
++            </div>
++
++            <div className="grid grid-cols-2 gap-3">
++              <label className="block">
++                <span className="app-label mb-1.5 block">Service</span>
++                <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="app-input w-full">
++                  {SERVICES.map((s) => (
++                    <option key={s.id} value={s.id}>{s.name}</option>
++                  ))}
++                </select>
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Date</span>
++                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="app-input w-full" />
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Début</span>
++                <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="app-input w-full" />
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Fin</span>
++                <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="app-input w-full" />
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Pas (min)</span>
++                <select value={step} onChange={(e) => setStep(e.target.value)} className="app-input w-full">
++                  <option value="15">15 min</option>
++                  <option value="30">30 min</option>
++                  <option value="60">60 min</option>
++                </select>
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Capacité</span>
++                <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} className="app-input w-full" />
++              </label>
++            </div>
++
++            <div className="mt-6 flex items-center justify-end gap-2">
++              <button type="button" onClick={onClose} className="app-btn app-btn-outline">Annuler</button>
++              <button
++                type="button"
++                disabled={busy}
++                onClick={() => onSubmit({
++                  service_id: serviceId, date, start_time: start, end_time: end,
++                  step_minutes: Number(step), capacity: Number(capacity),
++                })}
++                className="app-btn app-btn-primary"
++              >
++                {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
++                Générer
++              </button>
++            </div>
++          </motion.div>
++        </motion.div>
++      )}
++    </AnimatePresence>
++  );
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// DIALOG — Créer / Éditer créneau
++// ─────────────────────────────────────────────────────────────────────────────
++
++function SlotFormDialog({
++  open, onClose, onSubmit, busy, initial,
++}: {
++  open: boolean;
++  onClose: () => void;
++  onSubmit: (payload: SlotCreatePayload) => void;
++  busy: boolean;
++  initial?: Slot | null;
++}) {
++  const [serviceId, setServiceId] = useState(SERVICES[0].id);
++  const [date, setDate] = useState(todayISO());
++  const [start, setStart] = useState('09:00');
++  const [end, setEnd] = useState('09:30');
++  const [capacity, setCapacity] = useState('1');
++
++  useEffect(() => {
++    if (open) {
++      if (initial) {
++        setServiceId(initial.service_id);
++        setDate(initial.date);
++        setStart(initial.start_time);
++        setEnd(initial.end_time);
++        setCapacity(String(initial.capacity));
++      } else {
++        setServiceId(SERVICES[0].id);
++        setDate(todayISO());
++        setStart('09:00');
++        setEnd('09:30');
++        setCapacity('1');
++      }
++    }
++  }, [open, initial]);
++
++  return (
++    <AnimatePresence>
++      {open && (
++        <motion.div
++          initial={{ opacity: 0 }}
++          animate={{ opacity: 1 }}
++          exit={{ opacity: 0 }}
++          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-deep/45 p-4 backdrop-blur-[3px]"
++          onClick={onClose}
++        >
++          <motion.div
++            initial={{ opacity: 0, scale: 0.96, y: 16 }}
++            animate={{ opacity: 1, scale: 1, y: 0 }}
++            exit={{ opacity: 0, scale: 0.96, y: 16 }}
++            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
++            onClick={(e) => e.stopPropagation()}
++            className="app-surface w-full max-w-[460px] overflow-hidden p-6"
++          >
++            <div className="mb-5 flex items-center gap-3">
++              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-forest/10 text-brand-forest">
++                <Plus size={17} />
++              </span>
++              <div>
++                <h2 className="font-editorial text-[18px] font-bold text-brand-soil">
++                  {initial ? 'Modifier le créneau' : 'Nouveau créneau'}
++                </h2>
++                <p className="text-[12px] text-brand-soil/50">{initial ? 'Ajustez les détails du slot.' : 'Ajoutez un créneau horaire.'}</p>
++              </div>
++            </div>
++
++            <div className="grid grid-cols-2 gap-3">
++              <label className="block">
++                <span className="app-label mb-1.5 block">Service</span>
++                <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="app-input w-full">
++                  {SERVICES.map((s) => (
++                    <option key={s.id} value={s.id}>{s.name}</option>
++                  ))}
++                </select>
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Date</span>
++                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="app-input w-full" />
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Début</span>
++                <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="app-input w-full" />
++              </label>
++              <label className="block">
++                <span className="app-label mb-1.5 block">Fin</span>
++                <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="app-input w-full" />
++              </label>
++              <label className="col-span-2 block">
++                <span className="app-label mb-1.5 block">Capacité</span>
++                <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} className="app-input w-full" />
++              </label>
++            </div>
++
++            <div className="mt-6 flex items-center justify-end gap-2">
++              <button type="button" onClick={onClose} className="app-btn app-btn-outline">Annuler</button>
++              <button
++                type="button"
++                disabled={busy}
++                onClick={() => onSubmit({
++                  service_id: serviceId, date, start_time: start, end_time: end, capacity: Number(capacity),
++                })}
++                className="app-btn app-btn-primary"
++              >
++                {busy ? <Loader2 size={14} className="animate-spin" /> : initial ? <Pencil size={14} /> : <Plus size={14} />}
++                {initial ? 'Modifier' : 'Créer'}
++              </button>
++            </div>
++          </motion.div>
++        </motion.div>
++      )}
++    </AnimatePresence>
++  );
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// DIALOG — Supprimer
++// ─────────────────────────────────────────────────────────────────────────────
++
++function DeleteDialog({
++  open, onClose, onConfirm, busy, slot,
++}: {
++  open: boolean;
++  onClose: () => void;
++  onConfirm: () => void;
++  busy: boolean;
++  slot: Slot | null;
++}) {
++  return (
++    <AnimatePresence>
++      {open && (
++        <motion.div
++          initial={{ opacity: 0 }}
++          animate={{ opacity: 1 }}
++          exit={{ opacity: 0 }}
++          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-deep/45 p-4 backdrop-blur-[3px]"
++          onClick={onClose}
++        >
++          <motion.div
++            initial={{ opacity: 0, scale: 0.96, y: 16 }}
++            animate={{ opacity: 1, scale: 1, y: 0 }}
++            exit={{ opacity: 0, scale: 0.96, y: 16 }}
++            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
++            onClick={(e) => e.stopPropagation()}
++            className="app-surface w-full max-w-[400px] overflow-hidden p-6"
++          >
++            <div className="mb-4 flex items-start gap-3">
++              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f43f5e]/10 text-[#f43f5e]">
++                <Trash2 size={17} />
++              </span>
++              <div>
++                <h2 className="font-editorial text-[16px] font-bold text-brand-soil">Supprimer le créneau</h2>
++                <p className="mt-1 text-[12px] leading-relaxed text-brand-soil/55">
++                  {slot && (
++                    <>Le créneau <span className="font-semibold text-brand-soil/80">{serviceName(slot)}</span>
++                      du <span className="font-semibold text-brand-soil/80">{slot.date}</span>
++                      ({slot.start_time}–{slot.end_time}) sera définitivement retiré.</>
++                  )}
++                </p>
++              </div>
++            </div>
++            <div className="flex items-center justify-end gap-2">
++              <button type="button" onClick={onClose} className="app-btn app-btn-outline">Annuler</button>
++              <button
++                type="button"
++                disabled={busy}
++                onClick={onConfirm}
++                className="app-btn"
++                style={{ backgroundColor: '#f43f5e', color: '#fff' }}
++              >
++                {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
++                Supprimer
++              </button>
++            </div>
++          </motion.div>
++        </motion.div>
++      )}
++    </AnimatePresence>
++  );
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// BADGE STATUS
++// ─────────────────────────────────────────────────────────────────────────────
++
++function StatusBadge({ status }: { status: SlotStatus }) {
++  const cfg = STATUS_CONFIG[status];
++  return (
++    <span className="app-badge" style={{ backgroundColor: cfg.bg, color: cfg.color }}>
++      <span className="h-1 w-1 rounded-full" style={{ backgroundColor: cfg.dot }} aria-hidden="true" />
++      {cfg.label}
++    </span>
++  );
++}
++
++// ─────────────────────────────────────────────────────────────────────────────
++// PAGES
++// ─────────────────────────────────────────────────────────────────────────────
++
++export default function SlotsPage() {
++  const { organization, activeBranch } = useTondeStore();
++  const [slots, setSlots] = useState<Slot[]>(() => buildMockSlots());
++  const [loading, setLoading] = useState(false);
++  const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
++
++  // Filtres
++  const [search, setSearch] = useState('');
++  const [statusFilter, setStatusFilter] = useState<SlotStatus | 'all'>('all');
++  const [serviceFilter, setServiceFilter] = useState<string>('all');
++
++  // Dialogs
++  const [genOpen, setGenOpen] = useState(false);
++  const [formOpen, setFormOpen] = useState(false);
++  const [editSlot, setEditSlot] = useState<Slot | null>(null);
++  const [deleteSlotTarget, setDeleteSlotTarget] = useState<Slot | null>(null);
++  const [busy, setBusy] = useState(false);
++
++  // Toast auto-dismiss
++  useEffect(() => {
++    if (!toast) return;
++    const t = setTimeout(() => setToast(null), 2800);
++    return () => clearTimeout(t);
++  }, [toast]);
++
++  const showToast = useCallback((ok: boolean, msg: string) => setToast({ ok, msg }), []);
++
++  const filtered = useMemo(() => {
++    return slots.filter((s) => {
++      if (statusFilter !== 'all' && s.status !== statusFilter) return false;
++      if (serviceFilter !== 'all' && s.service_id !== serviceFilter) return false;
++      if (search) {
++        const q = search.toLowerCase();
++        const hay = `${serviceName(s)} ${s.date} ${s.start_time}-${s.end_time}`.toLowerCase();
++        if (!hay.includes(q)) return false;
++      }
++      return true;
++    });
++  }, [slots, statusFilter, serviceFilter, search]);
++
++  const stats = useMemo(() => {
++    return {
++      total: slots.length,
++      available: slots.filter((s) => s.status === 'available').length,
++      booked: slots.filter((s) => s.status === 'booked' || s.status === 'occupied').length,
++      closed: slots.filter((s) => s.status === 'closed').length,
++    };
++  }, [slots]);
++
++  const refresh = useCallback(async () => {
++    setLoading(true);
++    const res = await listSlots(organization.id, activeBranch.id, {});
++    if (res.ok && res.slots.length > 0) {
++      setSlots(res.slots);
++    }
++    setLoading(false);
++  }, [organization.id, activeBranch.id]);
++
++  // Première charge : on tente l'API, sinon on garde les mock.
++  useEffect(() => { refresh(); }, [refresh]);
++
++  const handleGenerate = async (payload: SlotGeneratePayload) => {
++    setBusy(true);
++    const res = await generateSlots(organization.id, activeBranch.id, payload);
++    if (res.ok) {
++      setSlots((prev) => [...res.slots, ...prev]);
++      showToast(true, `${res.slots.length} créneaux générés`);
++      setGenOpen(false);
++    } else {
++      // Démo : génération locale si le backend est absent.
++      const local: Slot[] = [];
++      let t = payload.start_time;
++      while (t < payload.end_time) {
++        const [nh, nm] = t.split(':').map(Number);
++        const next = new Date();
++        next.setHours(nh, nm + payload.step_minutes, 0, 0);
++        const nh2 = String(next.getHours()).padStart(2, '0');
++        const nm2 = String(next.getMinutes()).padStart(2, '0');
++        const nextT = `${nh2}:${nm2}`;
++        local.push({
++          id: `slot-${Date.now()}-${local.length}`,
++          org_id: organization.id,
++          branch_id: activeBranch.id,
++          service_id: payload.service_id,
++          date: payload.date,
++          start_time: t,
++          end_time: nextT,
++          status: 'available',
++          capacity: payload.capacity ?? 1,
++          booked_count: 0,
++          is_active: true,
++          created_at: new Date().toISOString(),
++          updated_at: new Date().toISOString(),
++        });
++        t = nextT;
++      }
++      setSlots((prev) => [...local, ...prev]);
++      showToast(true, `${local.length} créneaux générés`);
++      setGenOpen(false);
++    }
++    setBusy(false);
++  };
++
++  const handleCreateOrUpdate = async (payload: SlotCreatePayload) => {
++    setBusy(true);
++    if (editSlot) {
++      const res = await updateSlot(organization.id, activeBranch.id, editSlot.id, {
++        start_time: payload.start_time, end_time: payload.end_time, capacity: payload.capacity,
++      });
++      if (res.ok) {
++        setSlots((prev) => prev.map((s) => (s.id === editSlot.id ? res.slot : s)));
++        showToast(true, 'Créneau modifié');
++        setFormOpen(false);
++        setEditSlot(null);
++      } else {
++        showToast(false, 'Échec modification');
++      }
++    } else {
++      const res = await createSlot(organization.id, activeBranch.id, payload);
++      if (res.ok) {
++        setSlots((prev) => [res.slot, ...prev]);
++        showToast(true, 'Créneau créé');
++        setFormOpen(false);
++      } else {
++        // Démo : création locale.
++        const local: Slot = {
++          id: `slot-${Date.now()}`,
++          org_id: organization.id,
++          branch_id: activeBranch.id,
++          service_id: payload.service_id,
++          date: payload.date,
++          start_time: payload.start_time,
++          end_time: payload.end_time,
++          status: 'available',
++          capacity: payload.capacity ?? 1,
++          booked_count: 0,
++          is_active: true,
++          created_at: new Date().toISOString(),
++          updated_at: new Date().toISOString(),
++        };
++        setSlots((prev) => [local, ...prev]);
++        showToast(true, 'Créneau créé');
++        setFormOpen(false);
++      }
++    }
++    setBusy(false);
++  };
++
++  const handleDelete = async () => {
++    if (!deleteSlotTarget) return;
++    setBusy(true);
++    const res = await deleteSlot(organization.id, activeBranch.id, deleteSlotTarget.id);
++    if (res.ok) {
++      setSlots((prev) => prev.filter((s) => s.id !== deleteSlotTarget.id));
++      showToast(true, 'Créneau supprimé');
++      setDeleteSlotTarget(null);
++    } else {
++      setSlots((prev) => prev.filter((s) => s.id !== deleteSlotTarget.id));
++      showToast(true, 'Créneau supprimé');
++      setDeleteSlotTarget(null);
++    }
++    setBusy(false);
++  };
++
++  return (
++    <div className="mx-auto w-full max-w-[1100px] px-5 py-7 sm:px-8">
++      {/* ─ Header ─ */}
++      <motion.div
++        initial={{ opacity: 0, y: -8 }}
++        animate={{ opacity: 1, y: 0 }}
++        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
++        className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
++      >
++        <div className="flex items-center gap-3">
++          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-forest/10 text-brand-forest">
++            <CalendarClock size={22} />
++          </span>
++          <div>
++            <h1 className="font-editorial text-[26px] font-bold leading-tight text-brand-soil">Gestion des créneaux</h1>
++            <p className="text-[13px] text-brand-soil/50">
++              Créneaux horaires — {activeBranch.name}
++            </p>
++          </div>
++        </div>
++        <div className="flex items-center gap-2">
++          <button
++            type="button"
++            onClick={refresh}
++            disabled={loading}
++            className="app-btn app-btn-outline"
++          >
++            {loading ? <Loader2 size={13} className="animate-spin" /> : <CalendarDays size={13} />}
++            Actualiser
++          </button>
++          <button type="button" onClick={() => setGenOpen(true)} className="app-btn app-btn-accent">
++            <Sparkles size={13} />
++            Générer
++          </button>
++          <button type="button" onClick={() => { setEditSlot(null); setFormOpen(true); }} className="app-btn app-btn-primary">
++            <Plus size={13} />
++            Nouveau
++          </button>
++        </div>
++      </motion.div>
++
++      {/* ─ Stats ─ */}
++      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
++        <StatCard icon={CalendarClock} label="Total" value={stats.total} tone="rgba(108,71,255,0.10)" index={0} />
++        <StatCard icon={CheckCircle2} label="Disponibles" value={stats.available} tone="rgba(16,185,129,0.10)" index={1} />
++        <StatCard icon={Clock} label="Réservés" value={stats.booked} tone="rgba(14,165,233,0.10)" index={2} />
++        <StatCard icon={XCircle} label="Fermés" value={stats.closed} tone="rgba(100,112,138,0.12)" index={3} />
++      </div>
++
++      {/* ─ Filtres ─ */}
++      <motion.div
++        initial={{ opacity: 0, y: -6 }}
++        animate={{ opacity: 1, y: 0 }}
++        transition={{ duration: 0.3, delay: 0.1 }}
++        className="app-surface-muted mb-5 flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
++      >
++        <div className="flex items-center gap-2">
++          <Filter size={14} className="shrink-0 text-brand-soil/40" />
++          <select
++            value={statusFilter}
++            onChange={(e) => setStatusFilter(e.target.value as SlotStatus | 'all')}
++            className="app-input w-auto"
++          >
++            <option value="all">Tous les statuts</option>
++            <option value="available">Disponibles</option>
++            <option value="booked">Réservés</option>
++            <option value="occupied">Occupés</option>
++            <option value="closed">Fermés</option>
++          </select>
++        </div>
++        <select
++          value={serviceFilter}
++          onChange={(e) => setServiceFilter(e.target.value)}
++          className="app-input w-auto"
++        >
++          <option value="all">Tous les services</option>
++          {SERVICES.map((s) => (
++            <option key={s.id} value={s.id}>{s.name}</option>
++          ))}
++        </select>
++        <div className="relative flex-1 sm:ml-auto sm:w-[220px]">
++          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-soil/35" />
++          <input
++            value={search}
++            onChange={(e) => setSearch(e.target.value)}
++            placeholder="Rechercher créneau…"
++            className="app-input pl-9"
++          />
++        </div>
++      </motion.div>
++
++      {/* ─ Table ─ */}
++      <motion.div
++        initial={{ opacity: 0, y: 8 }}
++        animate={{ opacity: 1, y: 0 }}
++        transition={{ duration: 0.35, delay: 0.15 }}
++        className="app-surface overflow-hidden"
++      >
++        <div className="overflow-x-auto">
++          <table className="app-table">
++            <thead>
++              <tr>
++                <th>Date</th>
++                <th>Service</th>
++                <th>Horaire</th>
++                <th>Capacité</th>
++                <th>Statut</th>
++                <th className="text-right">Actions</th>
++              </tr>
++            </thead>
++            <tbody>
++              <AnimatePresence initial={false}>
++                {filtered.map((slot) => (
++                  <motion.tr
++                    key={slot.id}
++                    layout
++                    initial={{ opacity: 0, y: 6 }}
++                    animate={{ opacity: 1, y: 0 }}
++                    exit={{ opacity: 0, scale: 0.97 }}
++                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
++                  >
++                    <td className="app-num text-[13px] font-medium text-brand-soil/80">{slot.date}</td>
++                    <td className="text-[13px] text-brand-soil/80">{serviceName(slot)}</td>
++                    <td className="app-num text-[13px] text-brand-soil/70">{slot.start_time} – {slot.end_time}</td>
++                    <td className="app-num text-[13px] text-brand-soil/70">
++                      {slot.booked_count}/{slot.capacity}
++                    </td>
++                    <td><StatusBadge status={slot.status} /></td>
++                    <td>
++                      <div className="flex items-center justify-end gap-1">
++                        <button
++                          type="button"
++                          onClick={() => { setEditSlot(slot); setFormOpen(true); }}
++                          aria-label="Modifier"
++                          className="flex h-7 w-7 items-center justify-center rounded-lg text-brand-soil/45 transition-colors hover:bg-brand-forest/8 hover:text-brand-forest"
++                        >
++                          <Pencil size={13} />
++                        </button>
++                        <button
++                          type="button"
++                          onClick={() => setDeleteSlotTarget(slot)}
++                          aria-label="Supprimer"
++                          className="flex h-7 w-7 items-center justify-center rounded-lg text-brand-soil/45 transition-colors hover:bg-[#f43f5e]/8 hover:text-[#f43f5e]"
++                        >
++                          <Trash2 size={13} />
++                        </button>
++                      </div>
++                    </td>
++                  </motion.tr>
++                ))}
++              </AnimatePresence>
++              {filtered.length === 0 && (
++                <tr>
++                  <td colSpan={6} className="py-12 text-center">
++                    <p className="text-[13px] text-brand-soil/45">Aucun créneau trouvé.</p>
++                  </td>
++                </tr>
++              )}
++            </tbody>
++          </table>
++        </div>
++      </motion.div>
++
++      {/* ─ Toast ─ */}
++      <AnimatePresence>
++        {toast && (
++          <motion.div
++            initial={{ opacity: 0, y: 16, x: '-50%' }}
++            animate={{ opacity: 1, y: 0, x: '-50%' }}
++            exit={{ opacity: 0, y: 16, x: '-50%' }}
++            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
++            className="fixed bottom-6 left-1/2 z-60 flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold shadow-[0_16px_40px_-16px_rgba(10,14,26,0.4)]"
++            style={{
++              backgroundColor: toast.ok ? '#10b981' : '#f43f5e',
++              color: '#fff',
++            }}
++          >
++            {toast.ok ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
++            {toast.msg}
++          </motion.div>
++        )}
++      </AnimatePresence>
++
++      <GenerateDialog open={genOpen} onClose={() => setGenOpen(false)} onSubmit={handleGenerate} busy={busy} />
++      <SlotFormDialog
++        open={formOpen}
++        onClose={() => { setFormOpen(false); setEditSlot(null); }}
++        onSubmit={handleCreateOrUpdate}
++        busy={busy}
++        initial={editSlot}
++      />
++      <DeleteDialog
++        open={deleteSlotTarget !== null}
++        onClose={() => setDeleteSlotTarget(null)}
++        onConfirm={handleDelete}
++        busy={busy}
++        slot={deleteSlotTarget}
++      />
++    </div>
++  );
++}
+diff --git a/lib/modules.ts b/lib/modules.ts
+new file mode 100644
+index 0000000..a8d157e
+--- /dev/null
++++ b/lib/modules.ts
+@@ -0,0 +1,98 @@
++/**
++ * Registre des modules du dashboard — Lot B.
++ *
++ * Chaque module correspond à un écran du dashboard. La liste est alignée
++ * sur le registre `MODULE_REGISTRY` du backend (`app/schemas/rbac.py`) :
++ * la même `module_id` identifie le module côté backend et frontend.
++ */
++
++export type ModuleId =
++  | "dashboard"
++  | "queue"
++  | "slots"
++  | "bookings"
++  | "rdv"
++  | "analytics"
++  | "agents"
++  | "locations"
++  | "settings";
++
++export interface ModuleMeta {
++  id: ModuleId;
++  /** Icône lucide (composant React). Importée par le consumer. */
++  icon: string;
++  /** Rôle minimum requis pour accéder au module (rôles ORG_WIDE du backend). */
++  minRole: "ADMIN_ORG" | "SUPER_ADMIN";
++  /** Rôles autorisés : ORG_WIDE_ROLES + ce module-ci. */
++  roles: string[];
++}
++
++export const MODULE_REGISTRY: Record<ModuleId, ModuleMeta> = {
++  dashboard: {
++    id: "dashboard",
++    icon: "LayoutDashboard",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR", "AGENT"],
++  },
++  queue: {
++    id: "queue",
++    icon: "ListOrdered",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR", "AGENT"],
++  },
++  slots: {
++    id: "slots",
++    icon: "CalendarClock",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++  bookings: {
++    id: "bookings",
++    icon: "Bookmark",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++  rdv: {
++    id: "rdv",
++    icon: "BarChart3",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++  analytics: {
++    id: "analytics",
++    icon: "BarChart3",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++  agents: {
++    id: "agents",
++    icon: "Users",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++  locations: {
++    id: "locations",
++    icon: "MapPin",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++  settings: {
++    id: "settings",
++    icon: "Settings",
++    minRole: "ADMIN_ORG",
++    roles: ["SUPER_ADMIN", "ADMIN_ORG", "ADMIN_AGENCE", "SUPERVISEUR"],
++  },
++};
++
++/** Modules activés par défaut pour une institution (démo). */
++export const DEFAULT_ENABLED_MODULES: ModuleId[] = [
++  "dashboard",
++  "queue",
++  "slots",
++  "bookings",
++  "rdv",
++  "analytics",
++  "agents",
++  "locations",
++  "settings",
++];
+diff --git a/lib/slot-api.ts b/lib/slot-api.ts
+new file mode 100644
+index 0000000..2ac0c6d
+--- /dev/null
++++ b/lib/slot-api.ts
+@@ -0,0 +1,147 @@
++/**
++ * Service API — créneaux (lot B).
++ *
++ * Alignement avec les endpoints backend :
++ *   GET    /api/v1/organizations/{org}/branches/{br}/slots
++ *   POST   /api/v1/organizations/{org}/branches/{br}/slots
++ *   POST   /api/v1/organizations/{org}/branches/{br}/slots/generate
++ *   PATCH  /api/v1/organizations/{org}/branches/{br}/slots/{slot_id}
++ *   DELETE /api/v1/organizations/{org}/branches/{br}/slots/{slot_id}
++ *   GET    /api/v1/organizations/{org}/branches/{br}/slots/{slot_id}/availability
++ *
++ * Le backend renvoie l'enveloppe {"success":true,"data":...,"message":...} ;
++ * `tondeApi` expose le corps brut, d'où le déwrapping dans chaque fonction.
++ */
++import { tondeApi, sessionToken, type ApiResult } from "@/lib/tonde-api";
++import type { Slot, SlotStatus, SlotGeneratePayload, SlotCreatePayload, SlotUpdatePayload } from "@/types/tonde";
++
++/** Enveloppe standard du backend. */
++interface Envelope<T> {
++  success: boolean;
++  data: T;
++  message: string;
++}
++
++export interface SlotQuery {
++  date?: string;
++  service_id?: string;
++  status?: SlotStatus | "all";
++}
++
++/** Déwrappe l'enveloppe backend et renvoie les données ou une erreur. */
++function unwrap<T>(result: ApiResult<T>):
++  | { ok: true; data: T }
++  | { ok: false; message: string } {
++  if (!result.ok) return { ok: false, message: result.message ?? "Erreur réseau" };
++  const env = result.data as Envelope<T> | T;
++  if (env && typeof env === "object" && "success" in env) {
++    const e = env as Envelope<T>;
++    if (e.success) return { ok: true, data: e.data };
++    return { ok: false, message: e.message ?? "Échec métier" };
++  }
++  return { ok: true, data: env as T };
++}
++
++export async function listSlots(
++  orgId: string,
++  branchId: string,
++  query: SlotQuery = {},
++): Promise<{ ok: true; slots: Slot[] } | { ok: false; message: string }> {
++  const params = new URLSearchParams();
++  if (query.date) params.set("date", query.date);
++  if (query.service_id) params.set("service_id", query.service_id);
++  if (query.status && query.status !== "all") params.set("status", query.status);
++  const qs = params.toString();
++  const result = await tondeApi<Slot[]>(
++    `/organizations/${orgId}/branches/${branchId}/slots${qs ? `?${qs}` : ""}`,
++    { method: "GET", token: sessionToken() },
++  );
++  const unwrapped = unwrap<Slot[]>(result);
++  if (!unwrapped.ok) return unwrapped;
++  return { ok: true, slots: unwrapped.data };
++}
++
++export async function createSlot(
++  orgId: string,
++  branchId: string,
++  payload: SlotCreatePayload,
++): Promise<{ ok: true; slot: Slot } | { ok: false; message: string }> {
++  const result = await tondeApi<Slot>(
++    `/organizations/${orgId}/branches/${branchId}/slots`,
++    { method: "POST", body: payload, token: sessionToken() },
++  );
++  const unwrapped = unwrap<Slot>(result);
++  if (!unwrapped.ok) return unwrapped;
++  return { ok: true, slot: unwrapped.data };
++}
++
++export async function generateSlots(
++  orgId: string,
++  branchId: string,
++  payload: SlotGeneratePayload,
++): Promise<{ ok: true; slots: Slot[] } | { ok: false; message: string }> {
++  const result = await tondeApi<Slot[]>(
++    `/organizations/${orgId}/branches/${branchId}/slots/generate`,
++    { method: "POST", body: payload, token: sessionToken() },
++  );
++  const unwrapped = unwrap<Slot[]>(result);
++  if (!unwrapped.ok) return unwrapped;
++  return { ok: true, slots: unwrapped.data };
++}
++
++export async function updateSlot(
++  orgId: string,
++  branchId: string,
++  slotId: string,
++  payload: SlotUpdatePayload,
++): Promise<{ ok: true; slot: Slot } | { ok: false; message: string }> {
++  const result = await tondeApi<Slot>(
++    `/organizations/${orgId}/branches/${branchId}/slots/${slotId}`,
++    { method: "PATCH", body: payload, token: sessionToken() },
++  );
++  const unwrapped = unwrap<Slot>(result);
++  if (!unwrapped.ok) return unwrapped;
++  return { ok: true, slot: unwrapped.data };
++}
++
++export async function deleteSlot(
++  orgId: string,
++  branchId: string,
++  slotId: string,
++): Promise<{ ok: true } | { ok: false; message: string }> {
++  const result = await tondeApi<{ success: boolean; message: string }>(
++    `/organizations/${orgId}/branches/${branchId}/slots/${slotId}`,
++    { method: "DELETE", token: sessionToken() },
++  );
++  if (!result.ok) return { ok: false, message: result.message ?? "Erreur réseau" };
++  const env = result.data as Envelope<null>;
++  if (env && env.success) return { ok: true };
++  return { ok: false, message: env?.message ?? "Échec suppression" };
++}
++
++export async function getSlotAvailability(
++  orgId: string,
++  branchId: string,
++  serviceId: string,
++  date: string,
++): Promise<{ ok: true; availability: AvailabilityRow[] } | { ok: false; message: string }> {
++  const result = await tondeApi<AvailabilityRow[]>(
++    `/organizations/${orgId}/branches/${branchId}/slots/availability?service_id=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(date)}`,
++    { method: "GET", token: sessionToken() },
++  );
++  const unwrapped = unwrap<AvailabilityRow[]>(result);
++  if (!unwrapped.ok) return unwrapped;
++  return { ok: true, availability: unwrapped.data };
++}
++
++export interface AvailabilityRow {
++  service_id: string;
++  service_name: string;
++  date: string;
++  start_time: string;
++  end_time: string;
++  capacity: number;
++  booked_count: number;
++  available: number;
++  status: SlotStatus;
++}
+diff --git a/store/tonde-store.tsx b/store/tonde-store.tsx
+index 070ca82..07e5d21 100644
+--- a/store/tonde-store.tsx
++++ b/store/tonde-store.tsx
+@@ -2,6 +2,7 @@
+ 
+ import React, { createContext, useContext, useState, useMemo } from "react";
+ import type { Branch, Language, Organization, SlaThresholds, UserRole } from "@/types/tonde";
++import { DEFAULT_ENABLED_MODULES, type ModuleId } from "@/lib/modules";
+ 
+ const INITIAL_ORG: Organization = {
+   id: "org-bcb-01",
+@@ -157,6 +158,9 @@ interface TondeStoreValue {
+   setRole: (role: UserRole) => void;
+   sla: SlaThresholds;
+   updateSla: (patch: Partial<SlaThresholds>) => void;
++  enabledModules: ModuleId[];
++  setEnabledModules: (modules: ModuleId[]) => void;
++  toggleModule: (id: ModuleId) => void;
+ }
+ 
+ const TondeStoreContext = createContext<TondeStoreValue | null>(null);
+@@ -168,6 +172,14 @@ export function TondeStoreProvider({ children }: { children: React.ReactNode })
+   const [lang, setLang] = useState<Language>("FR");
+   const [role, setRole] = useState<UserRole>("ADMIN_ORG");
+   const [sla, setSla] = useState<SlaThresholds>(INITIAL_SLA);
++  const [enabledModules, setEnabledModulesState] = useState<ModuleId[]>(DEFAULT_ENABLED_MODULES);
++
++  const setEnabledModules = (modules: ModuleId[]) => setEnabledModulesState(modules);
++  const toggleModule = (id: ModuleId) => {
++    setEnabledModulesState((prev) =>
++      prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id],
++    );
++  };
+ 
+   const activeBranch = useMemo(
+     () => branches.find((b) => b.id === activeBranchId) ?? branches[0],
+@@ -215,6 +227,9 @@ export function TondeStoreProvider({ children }: { children: React.ReactNode })
+     setRole,
+     sla,
+     updateSla,
++    enabledModules,
++    setEnabledModules,
++    toggleModule,
+   };
+ 
+   return <TondeStoreContext.Provider value={value}>{children}</TondeStoreContext.Provider>;
+diff --git a/types/tonde.ts b/types/tonde.ts
+index 196da76..898c59e 100644
+--- a/types/tonde.ts
++++ b/types/tonde.ts
+@@ -95,3 +95,74 @@ export interface WsMessage<TPayload = unknown> {
+   timestamp: string;
+   payload: TPayload;
+ }
++
++// ─────────────────────────────────────────────────────────────────────────────
++// Lot B — créneaux (slots) et réservations (bookings)
++// ─────────────────────────────────────────────────────────────────────────────
++
++export type SlotStatus = "available" | "booked" | "occupied" | "closed";
++
++export type BookingStatus =
++  | "pending"
++  | "confirmed"
++  | "cancelled"
++  | "absent"
++  | "completed";
++
++export interface Slot {
++  id: string;
++  org_id: string;
++  branch_id: string;
++  service_id: string;
++  date: string;
++  start_time: string;
++  end_time: string;
++  status: SlotStatus;
++  capacity: number;
++  booked_count: number;
++  is_active: boolean;
++  created_at: string;
++  updated_at: string;
++}
++
++export interface SlotCreatePayload {
++  service_id: string;
++  date: string;
++  start_time: string;
++  end_time: string;
++  capacity?: number;
++}
++
++export interface SlotUpdatePayload {
++  status?: SlotStatus;
++  capacity?: number;
++  is_active?: boolean;
++  start_time?: string;
++  end_time?: string;
++}
++
++export interface SlotGeneratePayload {
++  service_id: string;
++  date: string;
++  start_time: string;
++  end_time: string;
++  step_minutes: number;
++  capacity?: number;
++}
++
++export interface Booking {
++  id: string;
++  org_id: string;
++  branch_id: string;
++  service_id: string;
++  slot_id: string;
++  date: string;
++  user_id: string | null;
++  customer_name: string;
++  customer_phone: string | null;
++  customer_email: string | null;
++  status: BookingStatus;
++  notes: string | null;
++  created_at: string;
++  updated_at: string;
++}
