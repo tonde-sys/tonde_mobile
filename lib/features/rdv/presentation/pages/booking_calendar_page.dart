@@ -40,24 +40,12 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
     final initial = widget.initialDate ?? now;
     _month = DateTime(initial.year, initial.month);
     _selected = initial;
-    // Chargement hors du build : un provider ne se modifie jamais pendant la
-    // phase de construction.
-    Future.microtask(() {
-      if (!mounted) return;
-      ref
-          .read(bookingFlowControllerProvider.notifier)
-          .loadAvailableDates(_month);
-    });
   }
 
   void _changeMonth(int delta) {
+    // Le chargement du nouveau mois est déclenché par `build`, qui observe le
+    // mois affiché — un provider ne se modifie jamais pendant la construction.
     setState(() => _month = DateTime(_month.year, _month.month + delta));
-    Future.microtask(() {
-      if (!mounted) return;
-      ref
-          .read(bookingFlowControllerProvider.notifier)
-          .loadAvailableDates(_month);
-    });
   }
 
   void _select(DateTime day) {
@@ -79,6 +67,23 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
     final monthStart = DateTime(_month.year, _month.month);
     final monthEnd = DateTime(_month.year, _month.month + 1, 0);
     final bounds = state.availabilityMonth == monthStart;
+
+    // Le calendrier peut être ouvert avant que l'agence et le service soient
+    // connus (étapes 1 et 2 non franchies) : la disponibilité du mois n'a pas
+    // pu être chargée à l'ouverture. Dès que le contexte est disponible, on la
+    // déclenche — hors du build, comme partout dans ce projet.
+    if (state.hasAgency &&
+        state.hasService &&
+        !bounds &&
+        !state.isLoadingAvailability &&
+        state.availabilityError == null) {
+      Future.microtask(() {
+        if (!mounted) return;
+        ref
+            .read(bookingFlowControllerProvider.notifier)
+            .loadAvailableDates(monthStart);
+      });
+    }
 
     return Scaffold(
       backgroundColor: scheme.surface,
