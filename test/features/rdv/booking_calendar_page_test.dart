@@ -176,9 +176,8 @@ void main() {
     await _pumpCalendar(tester, slotService: _NoDateSlotService());
 
     expect(find.text('Aucune date disponible ce mois-ci.'), findsWidgets);
-    // La grille reste affichée, neutralisée : aucune case n'est sélectionnable.
-    expect(dayTap(tester, '18'), isNull);
-    expect(dayTap(tester, '17'), isNull);
+    // La grille laisse place à l'état : la date choisie reste celle du jour.
+    expect(find.text('18'), findsNothing);
     expect(find.textContaining('jeudi 17 décembre'), findsOneWidget);
   });
 }
