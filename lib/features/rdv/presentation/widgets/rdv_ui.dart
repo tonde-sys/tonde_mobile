@@ -55,13 +55,14 @@ void _ensureDateSymbols() {
 }
 
 /// Construit un `DateFormat` pour la locale demandée, sans jamais casser
-/// l'affichage : une locale sans symboles chargés retombe sur la locale
-/// d'`intl` par défaut.
+/// l'affichage : une locale sans symboles chargés (le Kirundi, absent
+/// d'`intl`) retombe sur la locale d'`intl` par défaut plutôt que de
+/// propager l'`ArgumentError` jusqu'à l'écran.
 DateFormat _dateFormat(String pattern, Locale locale) {
   _ensureDateSymbols();
   try {
     return DateFormat(pattern, locale.toString());
-  } on Exception {
+  } on ArgumentError {
     return DateFormat(pattern);
   }
 }
