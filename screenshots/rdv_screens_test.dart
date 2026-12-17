@@ -200,6 +200,25 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Héberge l'onglet Rendez-vous comme dans l'application.
+///
+/// `RendezvousTab` est un **corps d'onglet** : il n'a pas de `Scaffold`, c'est
+/// `DashboardShell` qui peint le fond. Pomper l'onglet seul donne une capture
+/// transparente, replaquée en noir à la relecture (titre sombre sur noir,
+/// onglets illisibles). On le pose donc sur le même `Scaffold` que la coquille.
+Future<void> _pumpTab(
+  WidgetTester tester, {
+  ThemeMode theme = ThemeMode.light,
+  List<Override>? overrides,
+}) {
+  return _pumpApp(
+    tester,
+    const Scaffold(body: RendezvousTab()),
+    overrides: overrides,
+    theme: theme,
+  );
+}
+
 /// Fait défiler la page jusqu'à rendre une section visible.
 ///
 /// La page est une `ListView` paresseuse : sans défilement, les étapes sous
@@ -361,30 +380,25 @@ void main() {
   });
 
   testWidgets('rdv onglet rendez-vous', (tester) async {
-    await _pumpApp(tester, const RendezvousTab());
+    await _pumpTab(tester);
     await _shot(tester, 'rdv_list');
   });
 
   testWidgets('rdv onglet rendez-vous sombre', (tester) async {
-    await _pumpApp(
-      tester,
-      const RendezvousTab(),
-      theme: ThemeMode.dark,
-    );
+    await _pumpTab(tester, theme: ThemeMode.dark);
     await _shot(tester, 'rdv_list_dark');
   });
 
   testWidgets('rdv onglet rendez-vous vide', (tester) async {
-    await _pumpApp(
+    await _pumpTab(
       tester,
-      const RendezvousTab(),
       overrides: _overrides(bookingService: _EmptyBookingService()),
     );
     await _shot(tester, 'rdv_list_empty');
   });
 
   testWidgets('rdv onglet rendez-vous historique', (tester) async {
-    await _pumpApp(tester, const RendezvousTab());
+    await _pumpTab(tester);
     // Bascule sur l'onglet Historique : le rendez-vous passé y apparaît.
     await tester.tap(find.text('Historique'));
     await _settle(tester);
@@ -392,9 +406,8 @@ void main() {
   });
 
   testWidgets('rdv onglet rendez-vous erreur', (tester) async {
-    await _pumpApp(
+    await _pumpTab(
       tester,
-      const RendezvousTab(),
       overrides: _overrides(bookingService: _FailingBookingService()),
     );
     await _shot(tester, 'rdv_list_error');
