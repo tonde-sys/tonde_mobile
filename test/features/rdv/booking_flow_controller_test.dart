@@ -41,6 +41,15 @@ class FakeSlotService implements SlotService {
     lastDate = date;
     return slots;
   }
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async =>
+      const <DateTime>{};
 }
 
 /// Service de réservations fictif : enregistre les appels, peut lever un
@@ -201,6 +210,52 @@ void main() {
       expect(state.slots, hasLength(1));
       expect(slotService.availableSlotsCalls, equals(1));
       expect(slotService.lastDate, equals(date));
+    });
+
+    test('les créneaux sont triés par horaire croissant', () async {
+      final date = DateTime(2026, 12, 20);
+      Slot at(int hour) => Slot(
+        id: 's-$hour',
+        agencyId: 'ag-1',
+        serviceId: 'sv-1',
+        startAt: DateTime(
+          date.year,
+          date.month,
+          date.day,
+          hour,
+        ).toIso8601String(),
+        durationMinutes: 30,
+        capacity: 2,
+        status: SlotStatus.open,
+        remaining: 2,
+        available: true,
+      );
+      // La source renvoie la journée dans le désordre : c'est le contrôleur
+      // qui garantit la lecture chronologique.
+      final slotService = FakeSlotService(slots: [at(11), at(9), at(10)]);
+      final container = _container(slotService: slotService);
+      await container.read(authControllerProvider.future);
+      final controller = container.read(bookingFlowControllerProvider.notifier);
+      await controller.loadAgencies();
+      final agency = container
+          .read(bookingFlowControllerProvider)
+          .agencies
+          .first;
+      await controller.selectAgency(agency);
+      final service = container
+          .read(bookingFlowControllerProvider)
+          .services
+          .first;
+      controller.selectService(service);
+
+      await controller.selectDate(date);
+
+      final ids = container
+          .read(bookingFlowControllerProvider)
+          .slots
+          .map((s) => s.id)
+          .toList();
+      expect(ids, equals(['s-9', 's-10', 's-11']));
     });
 
     test('choisir un service réinitialise la date et les créneaux', () async {

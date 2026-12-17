@@ -71,3 +71,7 @@ dist/
 # Sorties de build Gradle locales (regenerables)
 android/build/
 android/app/build/
+
+# Planche de travail (audit des goldens), régénérée à la demande
+# dans le bac à sable — jamais committée.
+docs/images/rdv-mobile/goldens/audit-contact-sheet.png

@@ -3543,6 +3543,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Adresse'**
   String get rdvSummaryAddress;
+
+  /// Texte du calendrier de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Date choisie'**
+  String get rdvCalendarSelectedLabel;
+
+  /// Texte du calendrier de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible'**
+  String get rdvCalendarLegendAvailable;
+
+  /// Texte du calendrier de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermé'**
+  String get rdvCalendarLegendClosed;
+
+  /// Texte du calendrier de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponibilité non communiquée'**
+  String get rdvCalendarLegendUnknown;
+
+  /// Texte du calendrier de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune date disponible ce mois-ci.'**
+  String get rdvCalendarEmptyMonth;
 }
 
 class _AppLocalizationsDelegate

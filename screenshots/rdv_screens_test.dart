@@ -28,6 +28,7 @@ import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/domain/slot_service.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
+import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 
@@ -102,6 +103,15 @@ class _FailingSlotService implements SlotService {
     required DateTime date,
   }) async =>
       throw Exception('Erreur réseau');
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async =>
+      throw Exception('Erreur réseau');
 }
 
 /// Un seul créneau, déjà complet.
@@ -128,6 +138,15 @@ class _FullSlotService implements SlotService {
       ),
     ];
   }
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async =>
+      const <DateTime>{};
 }
 
 /// Aucun créneau ce jour.
@@ -140,6 +159,14 @@ class _NoSlotService implements SlotService {
     required DateTime date,
   }) async =>
       const [];
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async => const <DateTime>{};
 }
 
 List<Override> _overrides({
@@ -147,6 +174,9 @@ List<Override> _overrides({
   BookingService? bookingService,
   SlotService? slotService,
 }) => [
+  // Horloge figée : le calendrier ouvre sur le mois de la capture, pas sur
+  // celui de la date d'exécution du workflow.
+  rdvClockProvider.overrideWithValue(() => _fixedNow),
   appConfigProvider.overrideWithValue(
     AppConfig.parse(
       environmentName: 'dev',
@@ -198,6 +228,25 @@ Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Héberge l'onglet Rendez-vous comme dans l'application.
+///
+/// `RendezvousTab` est un **corps d'onglet** : il n'a pas de `Scaffold`, c'est
+/// `DashboardShell` qui peint le fond. Pomper l'onglet seul donne une capture
+/// transparente, replaquée en noir à la relecture (titre sombre sur noir,
+/// onglets illisibles). On le pose donc sur le même `Scaffold` que la coquille.
+Future<void> _pumpTab(
+  WidgetTester tester, {
+  ThemeMode theme = ThemeMode.light,
+  List<Override>? overrides,
+}) {
+  return _pumpApp(
+    tester,
+    const Scaffold(body: RendezvousTab()),
+    overrides: overrides,
+    theme: theme,
+  );
 }
 
 /// Fait défiler la page jusqu'à rendre une section visible.
@@ -361,30 +410,25 @@ void main() {
   });
 
   testWidgets('rdv onglet rendez-vous', (tester) async {
-    await _pumpApp(tester, const RendezvousTab());
+    await _pumpTab(tester);
     await _shot(tester, 'rdv_list');
   });
 
   testWidgets('rdv onglet rendez-vous sombre', (tester) async {
-    await _pumpApp(
-      tester,
-      const RendezvousTab(),
-      theme: ThemeMode.dark,
-    );
+    await _pumpTab(tester, theme: ThemeMode.dark);
     await _shot(tester, 'rdv_list_dark');
   });
 
   testWidgets('rdv onglet rendez-vous vide', (tester) async {
-    await _pumpApp(
+    await _pumpTab(
       tester,
-      const RendezvousTab(),
       overrides: _overrides(bookingService: _EmptyBookingService()),
     );
     await _shot(tester, 'rdv_list_empty');
   });
 
   testWidgets('rdv onglet rendez-vous historique', (tester) async {
-    await _pumpApp(tester, const RendezvousTab());
+    await _pumpTab(tester);
     // Bascule sur l'onglet Historique : le rendez-vous passé y apparaît.
     await tester.tap(find.text('Historique'));
     await _settle(tester);
@@ -392,9 +436,8 @@ void main() {
   });
 
   testWidgets('rdv onglet rendez-vous erreur', (tester) async {
-    await _pumpApp(
+    await _pumpTab(
       tester,
-      const RendezvousTab(),
       overrides: _overrides(bookingService: _FailingBookingService()),
     );
     await _shot(tester, 'rdv_list_error');
@@ -418,6 +461,20 @@ void main() {
     await _driveFlow(tester);
     await _reveal(tester, find.text('09:00'));
     await _shot(tester, 'new_booking_slots');
+  });
+
+  testWidgets('rdv calendrier de date', (tester) async {
+    await _pumpApp(tester, const NewBookingPage());
+    await _driveFlow(tester, upToService: true);
+    await _revealAndTap(tester, find.text('Choisir une date'));
+    await _shot(tester, 'new_booking_calendar');
+  });
+
+  testWidgets('rdv calendrier de date sombre', (tester) async {
+    await _pumpApp(tester, const NewBookingPage(), theme: ThemeMode.dark);
+    await _driveFlow(tester, upToService: true);
+    await _revealAndTap(tester, find.text('Choisir une date'));
+    await _shot(tester, 'new_booking_calendar_dark');
   });
 
   testWidgets('rdv nouveau rendez-vous créneaux sombre', (tester) async {

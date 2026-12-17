@@ -24,4 +24,21 @@ abstract class SlotService {
     required String serviceId,
     required DateTime date,
   });
+
+  /// Jours du mois proposant au moins un créneau **publié** pour ce service.
+  ///
+  /// Renvoie `null` quand l'information n'est pas disponible : le client
+  /// distant ne connaît pas encore la réponse, il ne doit pas être confondu
+  /// avec un mois réellement vide (`const {}`).
+  ///
+  /// **Bloqueur backend** : aucune route n'expose cette information. Le
+  /// listing (`availableSlots`) est journalier — interroger un mois entier
+  /// reviendrait à un appel par jour. L'interface est prête ; le contrat
+  /// manquant est documenté dans `docs/LOT-B-BACKLOG-STATUS.md`.
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  });
 }

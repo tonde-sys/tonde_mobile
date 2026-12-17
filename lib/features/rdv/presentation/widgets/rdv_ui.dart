@@ -39,6 +39,14 @@ abstract final class RdvFormats {
   /// Date seule, « 18 décembre 2026 ».
   static String dateOnly(DateTime value, Locale locale) =>
       _dateFormat('d MMMM yyyy', locale).format(value);
+
+  /// Mois et année, « décembre 2026 ».
+  static String month(DateTime value, Locale locale) =>
+      _dateFormat('MMMM yyyy', locale).format(value);
+
+  /// Jour de semaine court, « lun. ».
+  static String weekdayShort(DateTime value, Locale locale) =>
+      _dateFormat('EEE', locale).format(value);
 }
 
 bool _dateSymbolsInitialized = false;

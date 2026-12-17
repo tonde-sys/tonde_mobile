@@ -40,6 +40,11 @@ class BookingFlowState {
     this.isLoadingSlots = false,
     this.isBooking = false,
     this.error,
+    this.availableDays = const <int>{},
+    this.availabilityMonth,
+    this.availabilityUnknown = false,
+    this.isLoadingAvailability = false,
+    this.availabilityError,
   });
 
   final List<Agency> agencies;
@@ -56,6 +61,18 @@ class BookingFlowState {
   final bool isLoadingSlots;
   final bool isBooking;
   final String? error;
+
+  /// Jours du mois affiché par le calendrier qui ont au moins un créneau.
+  final Set<int> availableDays;
+
+  /// Mois auquel [availableDays] se rapporte.
+  final DateTime? availabilityMonth;
+
+  /// `true` quand le backend ne communique pas la disponibilité par mois :
+  /// aucun jour n'est grisé, la légende le dit.
+  final bool availabilityUnknown;
+  final bool isLoadingAvailability;
+  final String? availabilityError;
 
   bool get hasAgency => selectedAgency != null;
   bool get hasService => selectedService != null;
@@ -77,6 +94,12 @@ class BookingFlowState {
     bool? isBooking,
     String? error,
     bool clearError = false,
+    Set<int>? availableDays,
+    DateTime? availabilityMonth,
+    bool? availabilityUnknown,
+    bool? isLoadingAvailability,
+    String? availabilityError,
+    bool clearAvailabilityError = false,
   }) {
     return BookingFlowState(
       agencies: agencies ?? this.agencies,
@@ -96,6 +119,15 @@ class BookingFlowState {
       isLoadingSlots: isLoadingSlots ?? this.isLoadingSlots,
       isBooking: isBooking ?? this.isBooking,
       error: clearError ? null : (error ?? this.error),
+      availableDays: availableDays ?? this.availableDays,
+      availabilityMonth: availabilityMonth ?? this.availabilityMonth,
+      availabilityUnknown:
+          availabilityUnknown ?? this.availabilityUnknown,
+      isLoadingAvailability:
+          isLoadingAvailability ?? this.isLoadingAvailability,
+      availabilityError: clearAvailabilityError
+          ? null
+          : (availabilityError ?? this.availabilityError),
     );
   }
 }
@@ -213,14 +245,58 @@ class BookingFlowController extends Notifier<BookingFlowState> {
         serviceId: service.id,
         date: date,
       );
+      // Le contrat ne garantit pas l'ordre de la réponse : la journée se
+      // lit dans l'ordre horaire, quel que soit le service de listing.
+      // Seuls les créneaux **publiés** sont proposés — l'endpoint visiteur
+      // n'expose que des créneaux ouverts ou fermés, jamais un brouillon.
+      final published = slots.toList()
+        ..sort((a, b) => _compareStart(a.startAt, b.startAt));
       state = state.copyWith(
-        slots: slots,
+        slots: published,
         isLoadingSlots: false,
       );
     } on Object catch (e) {
       state = state.copyWith(
         isLoadingSlots: false,
         error: e.toString(),
+      );
+    }
+  }
+
+  /// Charge les jours disponibles du mois affiché par le calendrier.
+  ///
+  /// `null` côté service = information non communiquée : on conserve alors
+  /// tous les jours futurs sélectionnables, sans pastille.
+  Future<void> loadAvailableDates(DateTime month) async {
+    final org = await _currentOrgId();
+    final agency = state.selectedAgency;
+    final service = state.selectedService;
+    if (org == null || agency == null || service == null) return;
+    state = state.copyWith(
+      availableDays: const <int>{},
+      availabilityMonth: null,
+      isLoadingAvailability: true,
+      clearAvailabilityError: true,
+    );
+    try {
+      final days = await _slotService.availableDates(
+        organizationId: org,
+        agencyId: agency.id,
+        serviceId: service.id,
+        month: month,
+      );
+      state = state.copyWith(
+        availabilityMonth: DateTime(month.year, month.month),
+        availableDays: days == null
+            ? const <int>{}
+            : days.map((d) => d.day).toSet(),
+        availabilityUnknown: days == null,
+        isLoadingAvailability: false,
+      );
+    } on Object catch (e) {
+      state = state.copyWith(
+        isLoadingAvailability: false,
+        availabilityError: e.toString(),
       );
     }
   }
@@ -275,4 +351,14 @@ class BookingFlowController extends Notifier<BookingFlowState> {
       rethrow;
     }
   }
+}
+
+/// Compare deux horaires ISO 8601. Le tri lexicographique suffit pour un
+/// `ISO 8601` homogène ; si l'un des deux ne se parse pas, on retombe sur la
+/// comparaison des chaînes plutôt que de perdre la liste.
+int _compareStart(String? a, String? b) {
+  final aStart = DateTime.tryParse(a ?? '');
+  final bStart = DateTime.tryParse(b ?? '');
+  if (aStart != null && bStart != null) return aStart.compareTo(bStart);
+  return (a ?? '').compareTo(b ?? '');
 }

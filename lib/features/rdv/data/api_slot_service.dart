@@ -36,6 +36,21 @@ final class ApiSlotService implements SlotService {
         .map((e) => slotFromBackend(e as Map<String, dynamic>))
         .toList(growable: false);
   }
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async {
+    // BLOQUEUR CONTRAT : aucune route ne liste les jours disponibles d'un
+    // mois — le listing est journalier (`slots?date=`). Plutôt que d'inventer
+    // un endpoint ou d'appeler le mois jour par jour, on déclare l'information
+    // « non communiquée » : la carte reste utilisable et n'affiche aucune
+    // pastille tant que le backend n'expose pas la disponibilité par mois.
+    return null;
+  }
 }
 
 /// Construit un [Slot] depuis la réponse serveur.

@@ -2053,5 +2053,15 @@
   "rdvBookingPendingBody": "Votre demande est en attente de confirmation par l'agence. Vous la retrouverez dans l'onglet Rendez-vous.",
   "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
   "rdvSummaryAddress": "Adresse",
-  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."}
+  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvCalendarSelectedLabel": "Date choisie",
+  "@rdvCalendarSelectedLabel": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarLegendAvailable": "Disponible",
+  "@rdvCalendarLegendAvailable": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarLegendClosed": "Fermé",
+  "@rdvCalendarLegendClosed": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarLegendUnknown": "Disponibilité non communiquée",
+  "@rdvCalendarLegendUnknown": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarEmptyMonth": "Aucune date disponible ce mois-ci.",
+  "@rdvCalendarEmptyMonth": {"description": "Texte du calendrier de réservation (lot B)."}
 }

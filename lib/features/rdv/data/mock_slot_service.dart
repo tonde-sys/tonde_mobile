@@ -53,4 +53,25 @@ final class MockSlotService implements SlotService {
       );
     });
   }
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async {
+    await _wait();
+    // Démo : le service publie du lundi au vendredi. Les dates passées restent
+    // listées mais sont désactivées par la carte.
+    final days = <DateTime>{};
+    for (var day = DateTime(month.year, month.month, 1);
+        day.month == month.month;
+        day = day.add(const Duration(days: 1))) {
+      if (day.weekday <= DateTime.friday) {
+        days.add(DateTime(day.year, day.month, day.day));
+      }
+    }
+    return days;
+  }
 }

@@ -1981,4 +1981,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rdvSummaryAddress => 'Adresse';
+
+  @override
+  String get rdvCalendarSelectedLabel => 'Date choisie';
+
+  @override
+  String get rdvCalendarLegendAvailable => 'Disponible';
+
+  @override
+  String get rdvCalendarLegendClosed => 'Fermé';
+
+  @override
+  String get rdvCalendarLegendUnknown => 'Disponibilité non communiquée';
+
+  @override
+  String get rdvCalendarEmptyMonth => 'Aucune date disponible ce mois-ci.';
 }
