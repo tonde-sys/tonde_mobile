@@ -132,8 +132,11 @@ void main() {
     expect(find.text('09:00'), findsWidgets);
     expect(find.text('Complet'), findsOneWidget);
 
-    // Choisir le créneau n'ouvre pas encore la réservation.
+    // Choisir le créneau ne réserve pas : il active « Continuer ».
     await tester.tap(find.text('09:00').first);
+    await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Continuer');
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
 
     // Étape 5 : le récapitulatif reprend les quatre choix.
@@ -185,11 +188,16 @@ void main() {
     await _goToSlot(tester);
     await tester.tap(find.text('09:00').first);
     await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Continuer');
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
     expect(find.text('Récapitulatif'), findsOneWidget);
 
     await tester.tap(find.text('Retour'));
     await tester.pumpAndSettle();
     expect(find.text('Récapitulatif'), findsNothing);
+    // Retour à la liste des créneaux, remontée au début de la page.
+    await _scrollToText(tester, '09:00');
     expect(find.text('09:00'), findsWidgets);
   });
 

@@ -522,7 +522,8 @@ class _DatePickerField extends StatelessWidget {
 }
 
 /// Liste des créneaux du jour (étape 4). Choisir un créneau ne réserve pas :
-/// il ouvre le récapitulatif, dernière étape avant la confirmation.
+/// il active « Continuer », qui ouvre le récapitulatif — dernière étape avant
+/// la confirmation.
 class _SlotList extends StatelessWidget {
   const _SlotList({
     required this.state,
