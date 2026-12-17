@@ -298,7 +298,12 @@ class _MonthGrid extends StatelessWidget {
       for (var day = 1; day <= daysInMonth; day++)
         DateTime(month.year, month.month, day),
     ];
-    final rows = (cells.length / 7).ceil();
+    // La dernière ligne est complétée par des cases vides : chaque rangée de
+    // la grille a exactement sept colonnes, y compris la dernière.
+    while (cells.length % 7 != 0) {
+      cells.add(null);
+    }
+    final rows = cells.length ~/ 7;
 
     return Column(
       children: [
