@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
@@ -120,13 +119,19 @@ class BookingDetailPage extends ConsumerWidget {
   String _formatDateTime(String? iso) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('EEEE d MMM, HH:mm').format(parsed.toLocal());
+    return RdvFormats.full(
+      parsed.toLocal(),
+      Localizations.localeOf(context),
+    );
   }
 
   String _formatDate(String? iso) {
     final parsed = DateTime.tryParse(iso ?? '');
     if (parsed == null) return '—';
-    return DateFormat('d MMM yyyy').format(parsed.toLocal());
+    return RdvFormats.dateOnly(
+      parsed.toLocal(),
+      Localizations.localeOf(context),
+    );
   }
 
   /// Annulation en deux temps : confirmation, puis retour.

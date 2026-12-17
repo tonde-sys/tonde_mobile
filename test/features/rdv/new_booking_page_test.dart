@@ -98,82 +98,90 @@ Future<void> _scrollToSlots(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Parcours jusqu'au choix du créneau : agence → service → date → créneau.
+Future<void> _goToSlot(WidgetTester tester) async {
+  await _pumpPage(tester);
+  await tester.tap(find.text('Agence Bujumbura Centre'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Ouverture de compte'));
+  await tester.pumpAndSettle();
+  // Choisir une date pour charger les créneaux.
+  await tester.tap(find.text('Choisir une date'));
+  await tester.pumpAndSettle();
+  // La feuille Cupertino ouvre sur le jour courant : on valide directement.
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  await _scrollToSlots(tester);
+}
+
 void main() {
   setUp(usePhoneSurfaceForEachTest);
 
-  testWidgets('le flux complet : agences → services → créneaux → confirmation',
+  testWidgets(
+      'le flux complet : agence → service → date → créneau → récapitulatif → confirmation',
       (WidgetTester tester) async {
-    await _pumpPage(tester);
+    await _goToSlot(tester);
 
-    // Étape 1 : agences chargées.
-    expect(find.text('Agence Bujumbura Centre'), findsOneWidget);
-
-    // Sélection de la première agence.
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-
-    // Étape 2 : services de l'agence.
-    expect(find.text('Ouverture de compte'), findsOneWidget);
-
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
-
-    // Étape 3 : créneaux du jour (sous la ligne de flottaison sur téléphone).
-    await _scrollToSlots(tester);
+    // Étape 4 : le créneau de 09 h 00 est proposé, le complet est signalé.
     expect(find.text('09:00'), findsWidgets);
-    // Le créneau complet est signalé.
     expect(find.text('Complet'), findsOneWidget);
 
-    // Réservation d'un créneau disponible (le premier).
-    await tester.tap(find.widgetWithText(FilledButton, 'Réserver').first);
+    // Choisir le créneau n'ouvre pas encore la réservation.
+    await tester.tap(find.text('09:00').first);
     await tester.pumpAndSettle();
 
-    // Confirmation : l'accusé rappelle le créneau réservé (le service fictif
-    // date le rendez-vous de sa propre horloge, pas de 09:00).
+    // Étape 5 : le récapitulatif reprend les quatre choix.
+    expect(find.text('Récapitulatif'), findsOneWidget);
+    expect(find.text('Agence Bujumbura Centre'), findsOneWidget);
+    expect(find.text('Ouverture de compte'), findsOneWidget);
+
+    // Étape 6 : la confirmation crée le rendez-vous.
+    await tester.tap(find.text('Confirmer le rendez-vous'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Réservation confirmée'), findsOneWidget);
     expect(find.textContaining('Créneau :'), findsOneWidget);
     expect(find.text('OK'), findsOneWidget);
 
-    // Fermeture de l'accusé : retour à l'écran de réservation.
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Réservation confirmée'), findsNothing);
   });
 
-  testWidgets('un créneau complet affiche la durée mais reste bloqué',
+  testWidgets('un créneau complet reste affiché mais non sélectionnable',
       (WidgetTester tester) async {
-    await _pumpPage(tester);
+    await _goToSlot(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
-    await _scrollToSlots(tester);
-
-    // La carte de créneau porte sa durée, y compris pour le créneau complet.
-    expect(find.text('30 min'), findsWidgets);
+    expect(find.textContaining('30 min'), findsWidgets);
     expect(find.text('Fermé'), findsNothing);
+    // Le créneau complet n'ouvre pas le récapitulatif.
+    await tester.tap(find.text('Complet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Récapitulatif'), findsNothing);
   });
 
-  testWidgets('un créneau complet n\'est pas réservable',
+  testWidgets(
+      'la confirmation reste inactive tant qu\'aucun créneau n\'est choisi',
       (WidgetTester tester) async {
-    await _pumpPage(tester);
+    await _goToSlot(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
-
-    // Les créneaux sont sous la ligne de flottaison : il faut défiler.
-    await _scrollToSlots(tester);
-
-    // Le bouton du créneau complet porte « Complet » et est désactivé.
-    final fullButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Complet'),
+    final continueButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Continuer'),
     );
-    expect(fullButton.enabled, isFalse);
-    // Les deux autres restent réservables.
-    expect(find.widgetWithText(FilledButton, 'Réserver'), findsNWidgets(2));
+    expect(continueButton.enabled, isFalse);
+  });
+
+  testWidgets('revenir au choix du créneau depuis le récapitulatif',
+      (WidgetTester tester) async {
+    await _goToSlot(tester);
+    await tester.tap(find.text('09:00').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Récapitulatif'), findsOneWidget);
+
+    await tester.tap(find.text('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Récapitulatif'), findsNothing);
+    expect(find.text('09:00'), findsWidgets);
   });
 
   testWidgets('affiche l\'état vide sans agence', (WidgetTester tester) async {

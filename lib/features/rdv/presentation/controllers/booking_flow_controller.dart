@@ -34,6 +34,7 @@ class BookingFlowState {
     this.selectedService,
     this.slots = const <Slot>[],
     this.selectedDate,
+    this.selectedSlot,
     this.isLoadingAgencies = false,
     this.isLoadingServices = false,
     this.isLoadingSlots = false,
@@ -47,6 +48,9 @@ class BookingFlowState {
   final AgencyService? selectedService;
   final List<Slot> slots;
   final DateTime? selectedDate;
+
+  /// Créneau choisi par le visiteur, en attente de confirmation.
+  final Slot? selectedSlot;
   final bool isLoadingAgencies;
   final bool isLoadingServices;
   final bool isLoadingSlots;
@@ -65,6 +69,8 @@ class BookingFlowState {
     bool clearSelectedService = false,
     List<Slot>? slots,
     DateTime? selectedDate,
+    Slot? selectedSlot,
+    bool clearSelectedSlot = false,
     bool? isLoadingAgencies,
     bool? isLoadingServices,
     bool? isLoadingSlots,
@@ -83,6 +89,8 @@ class BookingFlowState {
           : (selectedService ?? this.selectedService),
       slots: slots ?? this.slots,
       selectedDate: selectedDate ?? this.selectedDate,
+      selectedSlot:
+          clearSelectedSlot ? null : (selectedSlot ?? this.selectedSlot),
       isLoadingAgencies: isLoadingAgencies ?? this.isLoadingAgencies,
       isLoadingServices: isLoadingServices ?? this.isLoadingServices,
       isLoadingSlots: isLoadingSlots ?? this.isLoadingSlots,
@@ -173,19 +181,29 @@ class BookingFlowController extends Notifier<BookingFlowState> {
     }
   }
 
-  /// Sélectionne un service et charge les créneaux du jour [date].
-  Future<void> selectServiceAndDate(
-    AgencyService service, {
-    DateTime? date,
-  }) async {
-    final org = await _currentOrgId();
-    final agency = state.selectedAgency;
-    if (org == null || agency == null) return;
-    final selectedDate = date ?? state.selectedDate ?? DateTime.now();
+  /// Choisit le service de l'agence. Les créneaux ne sont chargés qu'une
+  /// fois la date choisie : c'est le parcours agence → service → date →
+  /// créneau.
+  void selectService(AgencyService service) {
     state = state.copyWith(
       selectedService: service,
-      selectedDate: selectedDate,
+      selectedDate: null,
+      slots: const <Slot>[],
+      clearSelectedSlot: true,
+      clearError: true,
+    );
+  }
+
+  /// Choisit le jour et charge les créneaux du service pour ce jour.
+  Future<void> selectDate(DateTime date) async {
+    final org = await _currentOrgId();
+    final agency = state.selectedAgency;
+    final service = state.selectedService;
+    if (org == null || agency == null || service == null) return;
+    state = state.copyWith(
+      selectedDate: date,
       isLoadingSlots: true,
+      clearSelectedSlot: true,
       clearError: true,
     );
     try {
@@ -193,7 +211,7 @@ class BookingFlowController extends Notifier<BookingFlowState> {
         organizationId: org,
         agencyId: agency.id,
         serviceId: service.id,
-        date: selectedDate,
+        date: date,
       );
       state = state.copyWith(
         slots: slots,
@@ -205,6 +223,15 @@ class BookingFlowController extends Notifier<BookingFlowState> {
         error: e.toString(),
       );
     }
+  }
+
+  /// Retient un créneau sans réserver : la réservation n'est créée qu'à
+  /// l'étape de confirmation.
+  void selectSlot(Slot slot) {
+    state = state.copyWith(
+      selectedSlot: slot,
+      clearError: true,
+    );
   }
 
   /// Réserve le créneau [slot]. Lève [BookingConflictException] si refusé.
@@ -236,6 +263,7 @@ class BookingFlowController extends Notifier<BookingFlowState> {
       state = state.copyWith(
         isBooking: false,
         clearSelectedService: true,
+        clearSelectedSlot: true,
         slots: const <Slot>[],
       );
       return booking;

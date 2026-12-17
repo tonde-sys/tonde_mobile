@@ -616,18 +616,6 @@ abstract class AppLocalizations {
   /// **'Réessayer'**
   String get rdvRetry;
 
-  /// Section des rendez-vous à venir dans l'onglet Rendez-vous.
-  ///
-  /// In fr, this message translates to:
-  /// **'À venir'**
-  String get rdvUpcoming;
-
-  /// Section des rendez-vous passés dans l'onglet Rendez-vous.
-  ///
-  /// In fr, this message translates to:
-  /// **'Passés'**
-  String get rdvPast;
-
   /// Action d'annulation d'un rendez-vous réservé.
   ///
   /// In fr, this message translates to:
@@ -3271,20 +3259,8 @@ abstract class AppLocalizations {
   /// Texte du flux de réservation (lot B).
   ///
   /// In fr, this message translates to:
-  /// **'Complet'**
-  String get rdvSlotFull;
-
-  /// Texte du flux de réservation (lot B).
-  ///
-  /// In fr, this message translates to:
   /// **'Places restantes'**
   String get rdvSlotRemaining;
-
-  /// Texte du flux de réservation (lot B).
-  ///
-  /// In fr, this message translates to:
-  /// **'Réserver'**
-  String get rdvBook;
 
   /// Texte du flux de réservation (lot B).
   ///
@@ -3297,12 +3273,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.'**
   String get rdvBookingConfirmedBody;
-
-  /// Texte du flux de réservation (lot B).
-  ///
-  /// In fr, this message translates to:
-  /// **'Voir mes rendez-vous'**
-  String get rdvViewBookings;
 
   /// Texte du flux de réservation (lot B).
   ///
@@ -3465,4 +3435,141 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',
   );
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Date'**
+  String get rdvStepDate;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez d’abord une date pour voir les créneaux.'**
+  String get rdvChooseDateHint;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get rdvContinue;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un créneau pour continuer.'**
+  String get rdvChooseSlotHint;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Date'**
+  String get rdvSummaryDate;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get rdvBack;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Récapitulatif'**
+  String get rdvConfirmTitle;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez les détails avant de confirmer.'**
+  String get rdvConfirmSummary;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer le rendez-vous'**
+  String get rdvConfirmBook;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique'**
+  String get rdvHistoryTab;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get rdvUpcomingTab;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun rendez-vous passé'**
+  String get rdvEmptyHistoryTitle;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos rendez-vous terminés ou annulés apparaîtront ici.'**
+  String get rdvEmptyHistoryMessage;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger'**
+  String get rdvErrorTitle;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Durée'**
+  String get rdvSlotDuration;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Agence'**
+  String get rdvSummaryAgency;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Service'**
+  String get rdvSummaryService;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneau'**
+  String get rdvSummarySlot;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez votre connexion puis réessayez.'**
+  String get rdvErrorHint;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle réservation'**
+  String get rdvEmptyHistoryAction;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Complet'**
+  String get rdvSlotFull;
+  /// Accusé de réservation selon le statut renvoyé par le backend (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande envoyée'**
+  String get rdvBookingPendingTitle;
+
+  /// Accusé de réservation selon le statut renvoyé par le backend (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.'**
+  String get rdvBookingPendingBody;
+
 }

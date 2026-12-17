@@ -299,12 +299,6 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvRetry => 'Vizwa';
 
   @override
-  String get rdvUpcoming => 'Biteze';
-
-  @override
-  String get rdvPast => 'Vuzwe';
-
-  @override
   String get rdvCancel => 'Gukuraho gahunda';
 
   @override
@@ -1827,13 +1821,7 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvNoSlots => 'Aucun créneau ce jour. Essayez une autre date.';
 
   @override
-  String get rdvSlotFull => 'Complet';
-
-  @override
   String get rdvSlotRemaining => 'Places restantes';
-
-  @override
-  String get rdvBook => 'Réserver';
 
   @override
   String get rdvBookingConfirmed => 'Réservation confirmée';
@@ -1841,9 +1829,6 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get rdvBookingConfirmedBody =>
       'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.';
-
-  @override
-  String get rdvViewBookings => 'Voir mes rendez-vous';
 
   @override
   String get rdvBookingFailed => 'Échec de la réservation';
@@ -1909,4 +1894,72 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get rdvUpcomingNotice =>
       'Ihinda ryawe ryemejwe. Uzohagera ku kibanza ku gihe cyawo.';
+  @override
+  String get rdvStepDate => 'Italiki';
+
+  @override
+  String get rdvChooseDateHint => 'Hitamo italiki mbere kugira ube ibice.';
+
+  @override
+  String get rdvContinue => 'Komeza';
+
+  @override
+  String get rdvChooseSlotHint => 'Hitamo igice kugira wakomeze.';
+
+  @override
+  String get rdvSummaryDate => 'Italiki';
+
+  @override
+  String get rdvBack => 'Subira';
+
+  @override
+  String get rdvConfirmTitle => 'Incamake';
+
+  @override
+  String get rdvConfirmSummary => 'Emeza ibintu vyose mbere yo kwemeza.';
+
+  @override
+  String get rdvConfirmBook => 'Emeza gahunda';
+
+  @override
+  String get rdvHistoryTab => 'Amateka';
+
+  @override
+  String get rdvUpcomingTab => 'Bizokurikira';
+
+  @override
+  String get rdvEmptyHistoryTitle => 'Nta gahunda ya kera';
+
+  @override
+  String get rdvEmptyHistoryMessage => 'Amaderange yarangiye cangwa yahagarirwe azokurikira hano.';
+
+  @override
+  String get rdvErrorTitle => 'Ntibishobora gukwa';
+
+  @override
+  String get rdvSlotDuration => 'Igihe';
+
+  @override
+  String get rdvSummaryAgency => 'Ikaranti';
+
+  @override
+  String get rdvSummaryService => 'Serivisi';
+
+  @override
+  String get rdvSummarySlot => 'Igice';
+
+  @override
+  String get rdvErrorHint => 'Emeza umuzi wawe hanyuma wonge kugerageze.';
+
+  @override
+  String get rdvEmptyHistoryAction => 'Gahunda nshasha';
+
+  @override
+  String get rdvSlotFull => 'Byuzuye';
+  @override
+  String get rdvBookingPendingTitle => 'Icisabo cyoherejwe';
+
+  @override
+  String get rdvBookingPendingBody => 'Icisabo cawe birindiriwe kwemezwa n\'ikaranti. Ucazongana muri ruhande rw\'amaderange.';
+
 }

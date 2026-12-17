@@ -298,12 +298,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rdvRetry => 'Réessayer';
 
   @override
-  String get rdvUpcoming => 'À venir';
-
-  @override
-  String get rdvPast => 'Passés';
-
-  @override
   String get rdvCancel => 'Annuler le rendez-vous';
 
   @override
@@ -1838,13 +1832,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rdvNoSlots => 'Aucun créneau ce jour. Essayez une autre date.';
 
   @override
-  String get rdvSlotFull => 'Complet';
-
-  @override
   String get rdvSlotRemaining => 'Places restantes';
-
-  @override
-  String get rdvBook => 'Réserver';
 
   @override
   String get rdvBookingConfirmed => 'Réservation confirmée';
@@ -1852,9 +1840,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get rdvBookingConfirmedBody =>
       'Votre rendez-vous est réservé. Vous le retrouverez dans l\'onglet Rendez-vous.';
-
-  @override
-  String get rdvViewBookings => 'Voir mes rendez-vous';
 
   @override
   String get rdvBookingFailed => 'Échec de la réservation';
@@ -1921,4 +1906,72 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get rdvUpcomingNotice =>
       'Votre rendez-vous est confirmé. Présentez-vous à l\'agence à l\'heure du créneau.';
+  @override
+  String get rdvStepDate => 'Date';
+
+  @override
+  String get rdvChooseDateHint => 'Choisissez d’abord une date pour voir les créneaux.';
+
+  @override
+  String get rdvContinue => 'Continuer';
+
+  @override
+  String get rdvChooseSlotHint => 'Choisissez un créneau pour continuer.';
+
+  @override
+  String get rdvSummaryDate => 'Date';
+
+  @override
+  String get rdvBack => 'Retour';
+
+  @override
+  String get rdvConfirmTitle => 'Récapitulatif';
+
+  @override
+  String get rdvConfirmSummary => 'Vérifiez les détails avant de confirmer.';
+
+  @override
+  String get rdvConfirmBook => 'Confirmer le rendez-vous';
+
+  @override
+  String get rdvHistoryTab => 'Historique';
+
+  @override
+  String get rdvUpcomingTab => 'À venir';
+
+  @override
+  String get rdvEmptyHistoryTitle => 'Aucun rendez-vous passé';
+
+  @override
+  String get rdvEmptyHistoryMessage => 'Vos rendez-vous terminés ou annulés apparaîtront ici.';
+
+  @override
+  String get rdvErrorTitle => 'Impossible de charger';
+
+  @override
+  String get rdvSlotDuration => 'Durée';
+
+  @override
+  String get rdvSummaryAgency => 'Agence';
+
+  @override
+  String get rdvSummaryService => 'Service';
+
+  @override
+  String get rdvSummarySlot => 'Créneau';
+
+  @override
+  String get rdvErrorHint => 'Vérifiez votre connexion puis réessayez.';
+
+  @override
+  String get rdvEmptyHistoryAction => 'Nouvelle réservation';
+
+  @override
+  String get rdvSlotFull => 'Complet';
+  @override
+  String get rdvBookingPendingTitle => 'Demande envoyée';
+
+  @override
+  String get rdvBookingPendingBody => 'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.';
+
 }

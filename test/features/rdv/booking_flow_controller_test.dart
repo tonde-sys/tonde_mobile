@@ -161,7 +161,7 @@ void main() {
       expect(container.read(bookingFlowControllerProvider).selectedAgency, isNull);
     });
 
-    test('selectionner un service charge les créneaux du jour demandé',
+    test('choisir un service puis une date charge les créneaux du jour',
         () async {
       final date = DateTime(2026, 12, 20);
       final slots = <Slot>[
@@ -192,7 +192,8 @@ void main() {
           .services
           .first;
 
-      await controller.selectServiceAndDate(service, date: date);
+      controller.selectService(service);
+      await controller.selectDate(date);
 
       final state = container.read(bookingFlowControllerProvider);
       expect(state.selectedService?.id, equals(service.id));
@@ -200,6 +201,66 @@ void main() {
       expect(state.slots, hasLength(1));
       expect(slotService.availableSlotsCalls, equals(1));
       expect(slotService.lastDate, equals(date));
+    });
+
+    test('choisir un service réinitialise la date et les créneaux', () async {
+      final container = _container();
+      await container.read(authControllerProvider.future);
+      final controller = container.read(bookingFlowControllerProvider.notifier);
+      await controller.loadAgencies();
+      final agency = container
+          .read(bookingFlowControllerProvider)
+          .agencies
+          .first;
+      await controller.selectAgency(agency);
+      final service = container
+          .read(bookingFlowControllerProvider)
+          .services
+          .first;
+
+      controller.selectService(service);
+
+      final state = container.read(bookingFlowControllerProvider);
+      expect(state.selectedDate, isNull);
+      expect(state.slots, isEmpty);
+      expect(state.selectedSlot, isNull);
+    });
+
+    test('selectSlot retient le créneau sans réserver', () async {
+      final date = DateTime(2026, 12, 20);
+      final slot = Slot(
+        id: 's1',
+        agencyId: 'ag-1',
+        serviceId: 'sv-1',
+        startAt: date.toIso8601String(),
+        durationMinutes: 30,
+        capacity: 2,
+        status: SlotStatus.open,
+        remaining: 2,
+        available: true,
+      );
+      final container = _container(slotService: FakeSlotService(slots: [slot]));
+      await container.read(authControllerProvider.future);
+      final controller = container.read(bookingFlowControllerProvider.notifier);
+      await controller.loadAgencies();
+      final agency = container
+          .read(bookingFlowControllerProvider)
+          .agencies
+          .first;
+      await controller.selectAgency(agency);
+      final service = container
+          .read(bookingFlowControllerProvider)
+          .services
+          .first;
+      controller.selectService(service);
+      await controller.selectDate(date);
+
+      controller.selectSlot(slot);
+
+      expect(
+        container.read(bookingFlowControllerProvider).selectedSlot?.id,
+        equals('s1'),
+      );
     });
   });
 
@@ -235,7 +296,8 @@ void main() {
           .read(bookingFlowControllerProvider)
           .services
           .first;
-      await controller.selectServiceAndDate(service, date: date);
+      controller.selectService(service);
+      await controller.selectDate(date);
 
       final booking = await controller.book(slot);
 
@@ -284,7 +346,8 @@ void main() {
           .read(bookingFlowControllerProvider)
           .services
           .first;
-      await controller.selectServiceAndDate(service, date: date);
+      controller.selectService(service);
+      await controller.selectDate(date);
 
       await expectLater(
         controller.book(slot),

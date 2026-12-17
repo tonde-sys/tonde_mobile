@@ -84,8 +84,6 @@
   "tabRendezvous": "Ibikubiyemo",
   "rdvRefresh": "Kongera",
   "rdvRetry": "Vizwa",
-  "rdvUpcoming": "Biteze",
-  "rdvPast": "Vuzwe",
   "rdvCancel": "Gukuraho gahunda",
   "rdvSlotLabel": "Igihe",
   "rdvEmptyTitle": "Nta gahunda",
@@ -1096,16 +1094,8 @@
   "@rdvNoSlots": {
     "description": "Texte du flux de réservation (lot B)."
   },
-  "rdvSlotFull": "Complet",
-  "@rdvSlotFull": {
-    "description": "Texte du flux de réservation (lot B)."
-  },
   "rdvSlotRemaining": "Places restantes",
   "@rdvSlotRemaining": {
-    "description": "Texte du flux de réservation (lot B)."
-  },
-  "rdvBook": "Réserver",
-  "@rdvBook": {
     "description": "Texte du flux de réservation (lot B)."
   },
   "rdvBookingConfirmed": "Réservation confirmée",
@@ -1114,10 +1104,6 @@
   },
   "rdvBookingConfirmedBody": "Votre rendez-vous est réservé. Vous le retrouverez dans l'onglet Rendez-vous.",
   "@rdvBookingConfirmedBody": {
-    "description": "Texte du flux de réservation (lot B)."
-  },
-  "rdvViewBookings": "Voir mes rendez-vous",
-  "@rdvViewBookings": {
     "description": "Texte du flux de réservation (lot B)."
   },
   "rdvBookingFailed": "Échec de la réservation",
@@ -1167,5 +1153,51 @@
   "rdvClosedNotice": "Iri gahinda ryarangiye. Ntushobora kuyihosha.",
   "@rdvClosedNotice": {"description": "Texte du flux de réservation (lot B)."},
   "rdvUpcomingNotice": "Ihinda ryawe ryemejwe. Uzohagera ku kibanza ku gihe cyawo.",
-  "@rdvUpcomingNotice": {"description": "Texte du flux de réservation (lot B)."}
+  "@rdvUpcomingNotice": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvStepDate": "Italiki",
+  "@rdvStepDate": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvChooseDateHint": "Hitamo italiki mbere kugira ube ibice.",
+  "@rdvChooseDateHint": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvContinue": "Komeza",
+  "@rdvContinue": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvChooseSlotHint": "Hitamo igice kugira wakomeze.",
+  "@rdvChooseSlotHint": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvSummaryDate": "Italiki",
+  "@rdvSummaryDate": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvBack": "Subira",
+  "@rdvBack": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvConfirmTitle": "Incamake",
+  "@rdvConfirmTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvConfirmSummary": "Emeza ibintu vyose mbere yo kwemeza.",
+  "@rdvConfirmSummary": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvConfirmBook": "Emeza gahunda",
+  "@rdvConfirmBook": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvHistoryTab": "Amateka",
+  "@rdvHistoryTab": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvUpcomingTab": "Bizokurikira",
+  "@rdvUpcomingTab": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvEmptyHistoryTitle": "Nta gahunda ya kera",
+  "@rdvEmptyHistoryTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvEmptyHistoryMessage": "Amaderange yarangiye cangwa yahagarirwe azokurikira hano.",
+  "@rdvEmptyHistoryMessage": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvErrorTitle": "Ntibishobora gukwa",
+  "@rdvErrorTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvSlotDuration": "Igihe",
+  "@rdvSlotDuration": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvSummaryAgency": "Ikaranti",
+  "@rdvSummaryAgency": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvSummaryService": "Serivisi",
+  "@rdvSummaryService": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvSummarySlot": "Igice",
+  "@rdvSummarySlot": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvErrorHint": "Emeza umuzi wawe hanyuma wonge kugerageze.",
+  "@rdvErrorHint": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvEmptyHistoryAction": "Gahunda nshasha",
+  "@rdvEmptyHistoryAction": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvSlotFull": "Byuzuye",
+  "@rdvSlotFull": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvBookingPendingTitle": "Icisabo cyoherejwe",
+  "@rdvBookingPendingTitle": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
+  "rdvBookingPendingBody": "Icisabo cawe birindiriwe kwemezwa n'ikaranti. Ucazongana muri ruhande rw'amaderange.",
+  "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."}
 }

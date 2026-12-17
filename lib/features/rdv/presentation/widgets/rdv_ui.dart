@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
@@ -11,6 +12,33 @@ import 'package:tonde/l10n/generated/app_localizations.dart';
 /// Refonte UI/UX lot B : icônes Cupertino (pas les icônes Material par
 /// défaut), badges de statut teintés, cartes au style sobre et moderne,
 /// lisibles en clair et en sombre.
+
+/// Formats de date et d'heure du lot Rendez-vous & créneaux.
+///
+/// La locale est passée explicitement : `DateFormat` ne lit pas la locale du
+/// contexte, et sans elle les jours et mois resteraient en anglais dans une
+/// application pourtant localisée en français.
+abstract final class RdvFormats {
+  /// Heure au format 24 h, « 09:30 ».
+  static String time(DateTime value, Locale locale) =>
+      DateFormat('HH:mm', locale.toString()).format(value);
+
+  /// Jour complet, « jeudi 18 décembre ».
+  static String day(DateTime value, Locale locale) =>
+      DateFormat('EEEE d MMMM', locale.toString()).format(value);
+
+  /// Jour court, « 18 déc. ».
+  static String dayShort(DateTime value, Locale locale) =>
+      DateFormat('d MMM', locale.toString()).format(value);
+
+  /// Date et heure, « jeudi 18 décembre, 09:30 ».
+  static String full(DateTime value, Locale locale) =>
+      DateFormat('EEEE d MMMM, HH:mm', locale.toString()).format(value);
+
+  /// Date seule, « 18 décembre 2026 ».
+  static String dateOnly(DateTime value, Locale locale) =>
+      DateFormat('d MMMM yyyy', locale.toString()).format(value);
+}
 
 abstract final class RdvStatus {
   /// Icône du statut (Cupertino, pas Material par défaut).
