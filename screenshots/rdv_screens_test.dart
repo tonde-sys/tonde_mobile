@@ -200,6 +200,19 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Fait défiler la page jusqu'à rendre une section visible.
+///
+/// La page est une `ListView` paresseuse : sans défilement, les étapes sous
+/// la ligne de flottaison n'apparaissent pas dans la capture.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await _settle(tester);
+}
+
 /// Fait défiler jusqu'à un bouton puis le tape.
 ///
 /// La page est une `ListView` paresseuse : un bouton sous la ligne de
@@ -393,18 +406,21 @@ void main() {
   testWidgets('rdv nouveau rendez-vous services', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester, upToService: true);
+    await _reveal(tester, find.text('Ouverture de compte'));
     await _shot(tester, 'new_booking_services');
   });
 
   testWidgets('rdv nouveau rendez-vous créneaux', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester);
+    await _reveal(tester, find.text('09:00'));
     await _shot(tester, 'new_booking_slots');
   });
 
   testWidgets('rdv nouveau rendez-vous créneaux sombre', (tester) async {
     await _pumpApp(tester, const NewBookingPage(), theme: ThemeMode.dark);
     await _driveFlow(tester);
+    await _reveal(tester, find.text('09:00'));
     await _shot(tester, 'new_booking_slots_dark');
   });
 
@@ -415,6 +431,7 @@ void main() {
       overrides: _overrides(slotService: _FullSlotService()),
     );
     await _driveFlow(tester);
+    await _reveal(tester, find.text('Complet'));
     await _shot(tester, 'new_booking_slot_full');
   });
 
@@ -425,6 +442,10 @@ void main() {
       overrides: _overrides(slotService: _NoSlotService()),
     );
     await _driveFlow(tester);
+    await _reveal(
+      tester,
+      find.text('Aucun créneau ce jour. Essayez une autre date.'),
+    );
     await _shot(tester, 'new_booking_no_slot');
   });
 
@@ -435,6 +456,10 @@ void main() {
       overrides: _overrides(slotService: _FailingSlotService()),
     );
     await _driveFlow(tester);
+    await _reveal(
+      tester,
+      find.text('Vérifiez votre connexion puis réessayez.'),
+    );
     await _shot(tester, 'new_booking_slots_error');
   });
 
