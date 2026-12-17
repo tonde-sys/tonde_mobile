@@ -28,8 +28,6 @@ class BookingCalendarPage extends ConsumerStatefulWidget {
 }
 
 class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
-  static const _firstWeekday = DateTime.monday;
-
   late DateTime _month;
   DateTime? _selected;
 
@@ -506,22 +504,22 @@ class _CalendarSkeleton extends StatelessWidget {
         const SkeletonBox(height: 20, width: 200),
         const SizedBox(height: 16),
         for (var row = 0; row < 5; row++)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 3),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
-              children: [
+              children: const [
                 Expanded(
                   child: SkeletonBox(height: 48, radius: TondeRadius.sm),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: SkeletonBox(height: 48, radius: TondeRadius.sm),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: SkeletonBox(height: 48, radius: TondeRadius.sm),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: SkeletonBox(height: 48, radius: TondeRadius.sm),
                 ),

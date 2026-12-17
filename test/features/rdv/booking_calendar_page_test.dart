@@ -11,6 +11,7 @@ import 'package:tonde/features/rdv/data/booking_service_provider.dart';
 import 'package:tonde/features/rdv/data/mock_booking_service.dart';
 import 'package:tonde/features/rdv/data/mock_slot_service.dart';
 import 'package:tonde/features/rdv/data/slot_service_provider.dart';
+import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/domain/slot_service.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
