@@ -1201,5 +1201,15 @@
   "rdvBookingPendingBody": "Icisabo cawe birindiriwe kwemezwa n'ikaranti. Ucazongana muri ruhande rw'amaderange.",
   "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
   "rdvSummaryAddress": "Aderesi",
-  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."}
+  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."},
+  "rdvCalendarSelectedLabel": "Italiki washimwe",
+  "@rdvCalendarSelectedLabel": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarLegendAvailable": "Birahari",
+  "@rdvCalendarLegendAvailable": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarLegendClosed": "Birafunze",
+  "@rdvCalendarLegendClosed": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarLegendUnknown": "Ibirabonetse ntibizwi",
+  "@rdvCalendarLegendUnknown": {"description": "Texte du calendrier de réservation (lot B)."},
+  "rdvCalendarEmptyMonth": "Nta italiki irabonetse muri uku kwezi",
+  "@rdvCalendarEmptyMonth": {"description": "Texte du calendrier de réservation (lot B)."}
 }

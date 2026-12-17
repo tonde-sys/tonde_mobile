@@ -102,6 +102,15 @@ class _FailingSlotService implements SlotService {
     required DateTime date,
   }) async =>
       throw Exception('Erreur réseau');
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async =>
+      throw Exception('Erreur réseau');
 }
 
 /// Un seul créneau, déjà complet.
@@ -128,6 +137,15 @@ class _FullSlotService implements SlotService {
       ),
     ];
   }
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async =>
+      const <DateTime>{};
 }
 
 /// Aucun créneau ce jour.
@@ -140,6 +158,14 @@ class _NoSlotService implements SlotService {
     required DateTime date,
   }) async =>
       const [];
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async => const <DateTime>{};
 }
 
 List<Override> _overrides({

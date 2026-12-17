@@ -1964,4 +1964,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdvSummaryAddress => 'Address';
+
+  @override
+  String get rdvCalendarSelectedLabel => 'Selected date';
+  @override
+  String get rdvCalendarLegendAvailable => 'Available';
+  @override
+  String get rdvCalendarLegendClosed => 'Closed';
+  @override
+  String get rdvCalendarLegendUnknown => 'Availability not provided';
+  @override
+  String get rdvCalendarEmptyMonth => 'No date available this month.';
 }

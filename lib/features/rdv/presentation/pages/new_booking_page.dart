@@ -12,6 +12,7 @@ import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
+import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -49,16 +50,11 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   }
 
   Future<void> _pickDate(DateTime initial) async {
-    final l10n = AppLocalizations.of(context);
-    final now = DateTime.now();
-    final first = DateTime(now.year, now.month, now.day);
-    final picked = await showCupertinoModalPopup<DateTime>(
-      context: context,
-      builder: (context) => _DatePickerSheet(
-        initial: initial,
-        firstDate: first,
-        lastDate: first.add(const Duration(days: 60)),
-        title: l10n.rdvPickDate,
+    // Écran de calendrier pleine page : il montre le mois et les jours qui ont
+    // un créneau, au lieu du sélecteur `CupertinoDatePicker` précédent.
+    final picked = await Navigator.of(context).push<DateTime>(
+      MaterialPageRoute(
+        builder: (_) => BookingCalendarPage(initialDate: initial),
       ),
     );
     if (picked == null || !mounted) return;
@@ -1077,86 +1073,3 @@ class _ReviewPane extends StatelessWidget {
   }
 }
 
-/// Sélecteur de date en feuille modale, à la Cupertino.
-///
-/// Un `showDatePicker` Material imposerait la locale MaterialLocalizations en
-/// plus de la nôtre ; la feuille repart de nos propres libellés et garde le
-/// sélecteur dans le style de l'application.
-class _DatePickerSheet extends StatelessWidget {
-  const _DatePickerSheet({
-    required this.initial,
-    required this.firstDate,
-    required this.lastDate,
-    required this.title,
-  });
-
-  final DateTime initial;
-  final DateTime firstDate;
-  final DateTime lastDate;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    var selected = initial.isBefore(firstDate)
-        ? firstDate
-        : (initial.isAfter(lastDate) ? lastDate : initial);
-    selected = DateTime(selected.year, selected.month, selected.day);
-
-    return Container(
-      color: scheme.surfaceContainerLow,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(CupertinoIcons.xmark),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 216,
-              child: CupertinoDatePicker(
-                initialDateTime: selected,
-                minimumDate: firstDate,
-                maximumDate: lastDate,
-                mode: CupertinoDatePickerMode.date,
-                onDateTimeChanged: (value) {
-                  selected = DateTime(value.year, value.month, value.day);
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(selected),
-                  child: Text(
-                    MaterialLocalizations.of(context).okButtonLabel,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

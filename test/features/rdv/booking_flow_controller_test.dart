@@ -41,6 +41,15 @@ class FakeSlotService implements SlotService {
     lastDate = date;
     return slots;
   }
+
+  @override
+  Future<Set<DateTime>?> availableDates({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required DateTime month,
+  }) async =>
+      const <DateTime>{};
 }
 
 /// Service de réservations fictif : enregistre les appels, peut lever un
