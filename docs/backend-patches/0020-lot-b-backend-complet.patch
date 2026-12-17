@@ -1,13 +1,13 @@
-From a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0 Mon Sep 17 00:00:00 2001
+From a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1 Mon Sep 17 00:00:00 2001
 From: Tonde <dev@tonde.app>
-Date: Tue, 17 Dec 2026 12:00:00 +0000
+Date: Tue, 17 Dec 2026 12:10:00 +0000
 Subject: [PATCH] feat(lot-b): backend complet — slots, bookings, rdv, RBAC
 
 Code Lot B backend complet, généré directement à partir du code réel de
 tonde-backend (garanti d'appliquer proprement sur main).
 
-- Modèles : Slot/Booking (créneaux/réservations), OrgModule,
-  UserModulePermission.
+- Modèles : Slot/Booking (créneaux/réservations, Booking.date dénormalisé
+  pour les filtres), OrgModule, UserModulePermission.
 - Schémas : slot, booking, rbac (registre des 9 modules du dashboard).
 - Services : SlotService, BookingService, RbacService.
 - Routers : slots, bookings, rdv (stats), rbac.
@@ -16,7 +16,8 @@ tonde-backend (garanti d'appliquer proprement sur main).
     cancel, actions (confirm/absent/complete/remind), mine.
   - Stats RDV : totaux par statut + taux de complétion.
   - RBAC : modules institution, permissions par module, CRUD utilisateurs.
-- Migrations Alembic 028 (slots/bookings) + 029 (rbac).
+- Migrations Alembic 028 (slots/bookings, avec colonne date) +
+  029 (rbac).
 - Wiring : app/main.py + app/models/__init__.py.
 - Tests : test_lot_b_rbac.py.
 
@@ -136,10 +137,10 @@ index 0000000..09baae5
 +        return f"<OrgModule {self.org_id} | {self.module_id} | enabled={self.enabled}>"
 diff --git a/app/models/slot.py b/app/models/slot.py
 new file mode 100644
-index 0000000..a3bfe16
+index 0000000..c8b48cf
 --- /dev/null
 +++ b/app/models/slot.py
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,124 @@
 +"""
 +Modèles Lot B — Slots (crénéaux) et Bookings (réservations).
 +
@@ -242,6 +243,7 @@ index 0000000..a3bfe16
 +    slot_id: Mapped[str] = mapped_column(
 +        String(36), ForeignKey("slots.id", ondelete="CASCADE"), index=True
 +    )
++    date: Mapped[date] = mapped_column(Date)   # date du créneau réservé (dénormalisée pour les filtres)
 +    user_id: Mapped[str | None] = mapped_column(
 +        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
 +    )
@@ -991,10 +993,10 @@ index 0000000..90d88d9
 +    created_at: datetime
 diff --git a/app/services/booking_service.py b/app/services/booking_service.py
 new file mode 100644
-index 0000000..f4d3cb6
+index 0000000..321bc44
 --- /dev/null
 +++ b/app/services/booking_service.py
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,136 @@
 +"""
 +Service Bookings — Logique métier des réservations (Lot B).
 +
@@ -1043,6 +1045,7 @@ index 0000000..f4d3cb6
 +            branch_id=branch_id,
 +            service_id=service_id,
 +            slot_id=slot_id,
++            date=slot.date,
 +            user_id=user_id,
 +            customer_name=data.customer_name,
 +            customer_phone=data.customer_phone,
@@ -1455,10 +1458,10 @@ index 0000000..092f943
 +        }
 diff --git a/migrations/versions/028_slots_and_bookings.py b/migrations/versions/028_slots_and_bookings.py
 new file mode 100644
-index 0000000..9cd839d
+index 0000000..8bc1153
 --- /dev/null
 +++ b/migrations/versions/028_slots_and_bookings.py
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,76 @@
 +"""
 +Lot B : tables Slots et Bookings (créneaux et réservations).
 +
@@ -1510,6 +1513,7 @@ index 0000000..9cd839d
 +        sa.Column("branch_id", sa.String(36), sa.ForeignKey("branches.id", ondelete="CASCADE"), nullable=False),
 +        sa.Column("service_id", sa.String(36), sa.ForeignKey("services.id", ondelete="CASCADE"), nullable=False),
 +        sa.Column("slot_id", sa.String(36), sa.ForeignKey("slots.id", ondelete="CASCADE"), nullable=False),
++        sa.Column("date", sa.Date(), nullable=False),
 +        sa.Column("user_id", sa.String(36), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
 +        sa.Column("customer_name", sa.String(200), nullable=False),
 +        sa.Column("customer_phone", sa.String(20), nullable=True),
