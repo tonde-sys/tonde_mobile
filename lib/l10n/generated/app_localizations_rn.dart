@@ -1821,7 +1821,7 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvNoSlots => 'Aucun créneau ce jour. Essayez une autre date.';
 
   @override
-  String get rdvSlotFull => 'Complet';
+  String get rdvSlotFull => 'Byuzuye';
 
   @override
   String get rdvSlotRemaining => 'Places restantes';
