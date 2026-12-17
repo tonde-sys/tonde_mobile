@@ -1094,6 +1094,8 @@
   "@rdvNoSlots": {
     "description": "Texte du flux de réservation (lot B)."
   },
+  "rdvSlotFull": "Byuzuye",
+  "@rdvSlotFull": {"description": "Texte du flux de réservation (lot B)."},
   "rdvSlotRemaining": "Places restantes",
   "@rdvSlotRemaining": {
     "description": "Texte du flux de réservation (lot B)."
@@ -1194,8 +1196,6 @@
   "@rdvErrorHint": {"description": "Texte du flux de réservation (lot B)."},
   "rdvEmptyHistoryAction": "Gahunda nshasha",
   "@rdvEmptyHistoryAction": {"description": "Texte du flux de réservation (lot B)."},
-  "rdvSlotFull": "Byuzuye",
-  "@rdvSlotFull": {"description": "Texte du flux de réservation (lot B)."},
   "rdvBookingPendingTitle": "Icisabo cyoherejwe",
   "@rdvBookingPendingTitle": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
   "rdvBookingPendingBody": "Icisabo cawe birindiriwe kwemezwa n'ikaranti. Ucazongana muri ruhande rw'amaderange.",
