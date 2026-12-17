@@ -16,9 +16,15 @@ import 'package:tonde/features/rdv/data/slot_service_provider.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
+import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
 
 import '../../helpers/fakes.dart';
 import '../../helpers/screen.dart';
+
+/// Horloge figée des tests : un jeudi de décembre, pendant les heures
+/// d'agence. Le calendrier s'ouvre ainsi sur un mois et un jour ouvré
+/// constants, et les libellés « aujourd'hui » / « demain » sont stables.
+final DateTime _fixedNow = DateTime(2026, 12, 17, 9, 30);
 
 const _user = User(
   id: 'u-rdv-page',
@@ -53,11 +59,14 @@ class _ConflictBookingService implements BookingService {
 }
 
 List<Override> _overrides() => [
+  rdvClockProvider.overrideWithValue(() => _fixedNow),
   organizationRepositoryProvider.overrideWithValue(
     MockOrganizationRepository(latency: Duration.zero),
   ),
   authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
-  slotServiceProvider.overrideWithValue(MockSlotService(latency: Duration.zero)),
+  slotServiceProvider.overrideWithValue(
+    MockSlotService(latency: Duration.zero),
+  ),
   bookingServiceProvider.overrideWithValue(
     MockBookingService(latency: Duration.zero),
   ),
@@ -147,8 +156,10 @@ Future<void> _goToSlot(
   await _scrollToText(tester, 'Choisir une date');
   await tester.tap(find.text('Choisir une date'));
   await tester.pumpAndSettle();
-  // La feuille Cupertino ouvre sur le jour courant : on valide directement.
-  await tester.tap(find.text('OK'));
+  // Le calendrier mensuel s'ouvre : on choisit un jour ouvré puis on valide.
+  await tester.tap(find.text('18'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continuer'));
   await tester.pumpAndSettle();
   await _scrollToSlots(tester);
 }
@@ -237,6 +248,7 @@ void main() {
   testWidgets('un conflit de réservation ramène à la liste des créneaux',
       (WidgetTester tester) async {
     final conflictOverrides = [
+      rdvClockProvider.overrideWithValue(() => _fixedNow),
       organizationRepositoryProvider.overrideWithValue(
         MockOrganizationRepository(latency: Duration.zero),
       ),
@@ -273,11 +285,14 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          rdvClockProvider.overrideWithValue(() => _fixedNow),
           organizationRepositoryProvider.overrideWithValue(
             MockOrganizationRepository(latency: Duration.zero),
           ),
           authServiceProvider.overrideWithValue(FakeAuthService(current: noOrgUser)),
-          slotServiceProvider.overrideWithValue(MockSlotService(latency: Duration.zero)),
+          slotServiceProvider.overrideWithValue(
+    MockSlotService(latency: Duration.zero),
+  ),
           bookingServiceProvider.overrideWithValue(
             MockBookingService(latency: Duration.zero),
           ),

@@ -13,6 +13,7 @@ import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
+import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -41,7 +42,10 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
 
   void _startReview() {
     final slot = ref.read(bookingFlowControllerProvider).selectedSlot;
-    if (slot == null) return;
+    // Le récapitulatif n'est proposé que pour un créneau réellement
+    // réservable : un slot devenu indisponible entre-temps ne doit pas
+    // déboucher sur une confirmation.
+    if (slot == null || !slot.available) return;
     setState(() => _reviewing = true);
   }
 
@@ -156,6 +160,9 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     }
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(bookingFlowControllerProvider);
+    // Horloge injectée : le champ de date et le calendrier s'ouvrent sur le
+    // même jour, y compris dans les captures où le temps est figé.
+    final now = ref.watch(rdvClockProvider)();
 
     // Le récapitulatif remplace la liste tant qu'il est ouvert ; il se
     // referme tout seul après la confirmation.
@@ -195,6 +202,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
                 child: reviewing
                     ? _ReviewPane(
                         state: state,
+                        now: now,
                         onConfirm: () => _book(state.selectedSlot!),
                         onBack: _backToSlots,
                       )
@@ -237,9 +245,9 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
                                       label: l10n.rdvStepDate,
                                       child: _DatePickerField(
                                         date: state.selectedDate,
+                                        now: now,
                                         onTap: () => _pickDate(
-                                          state.selectedDate ??
-                                              DateTime.now(),
+                                          state.selectedDate ?? now,
                                         ),
                                       ),
                                     ),
@@ -276,16 +284,22 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     } else if (state.selectedService != null) {
       ref
           .read(bookingFlowControllerProvider.notifier)
-          .selectDate(state.selectedDate ?? DateTime.now());
+          .selectDate(
+            state.selectedDate ?? ref.read(rdvClockProvider)(),
+          );
     }
   }
 }
 
 /// Libellé du jour sélectionné : « Aujourd'hui » / « Demain » quand c'en est
 /// un, sinon la date complète.
-String _dayLabel(DateTime? date, AppLocalizations l10n, Locale locale) {
+String _dayLabel(
+  DateTime? date,
+  AppLocalizations l10n,
+  Locale locale,
+  DateTime now,
+) {
   if (date == null) return l10n.rdvPickDate;
-  final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(date.year, date.month, date.day);
   if (day == today) return l10n.rdvToday;
@@ -501,9 +515,14 @@ class _ServiceListSkeleton extends StatelessWidget {
 
 /// Champ de date (étape 3) : ouvre le sélecteur.
 class _DatePickerField extends StatelessWidget {
-  const _DatePickerField({required this.date, required this.onTap});
+  const _DatePickerField({
+    required this.date,
+    required this.now,
+    required this.onTap,
+  });
 
   final DateTime? date;
+  final DateTime now;
   final VoidCallback onTap;
 
   @override
@@ -520,8 +539,50 @@ class _DatePickerField extends StatelessWidget {
           ),
         ),
         icon: const Icon(CupertinoIcons.calendar_today, size: 18),
-        label: Text(_dayLabel(date, l10n, Localizations.localeOf(context))),
+        label: Text(
+          _dayLabel(date, l10n, Localizations.localeOf(context), now),
+        ),
       ),
+    );
+  }
+}
+
+/// Rappel du contexte de la journée : date en toutes lettres, puis agence et
+/// service. Le visiteur arrive ici après trois choix ; sans ce rappel, il doit
+/// remonter la page pour vérifier où et quand il réserve.
+class _SlotContextLine extends StatelessWidget {
+  const _SlotContextLine({required this.state, required this.date});
+
+  final BookingFlowState state;
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context);
+    final agency = state.selectedAgency?.name ?? '';
+    final service = state.selectedService?.name ?? '';
+    final where = [agency, service].where((e) => e.isNotEmpty).join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          RdvFormats.day(date, locale),
+          style: text.bodyMedium?.copyWith(
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (where.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            where,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -560,9 +621,14 @@ class _SlotList extends StatelessWidget {
       return _SlotEmptyHint(message: l10n.rdvNoSlots);
     }
     final selected = state.selectedSlot;
+    // Un créneau choisi mais devenu indisponible ne peut pas être confirmé.
+    final canContinue =
+        selected != null && selected.available && !state.isBooking;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _SlotContextLine(state: state, date: date),
+        const SizedBox(height: 12),
         for (final slot in state.slots)
           _SlotCard(
             slot: slot,
@@ -573,10 +639,9 @@ class _SlotList extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: FilledButton(
-            // Tant qu'aucun créneau n'est choisi, le bouton est inactif : la
-            // réservation reste un geste délibéré.
-            onPressed:
-                selected != null && !state.isBooking ? onContinue : null,
+            // Tant qu'aucun créneau réservable n'est choisi, le bouton est
+            // inactif : la réservation reste un geste délibéré.
+            onPressed: canContinue ? onContinue : null,
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
               shape: RoundedRectangleBorder(
@@ -928,11 +993,13 @@ class _ErrorState extends StatelessWidget {
 class _ReviewPane extends StatelessWidget {
   const _ReviewPane({
     required this.state,
+    required this.now,
     required this.onConfirm,
     required this.onBack,
   });
 
   final BookingFlowState state;
+  final DateTime now;
   final VoidCallback onConfirm;
   final VoidCallback onBack;
 
@@ -950,9 +1017,10 @@ class _ReviewPane extends StatelessWidget {
     }
 
     final date = state.selectedDate;
-    final dateLabel = date == null
-        ? '—'
-        : _dayLabel(date, l10n, Localizations.localeOf(context));
+    final dateLabel =
+        date == null
+            ? '—'
+            : _dayLabel(date, l10n, Localizations.localeOf(context), now);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 8),

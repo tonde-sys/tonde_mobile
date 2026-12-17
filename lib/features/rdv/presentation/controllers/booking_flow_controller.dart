@@ -245,8 +245,14 @@ class BookingFlowController extends Notifier<BookingFlowState> {
         serviceId: service.id,
         date: date,
       );
+      // Le contrat ne garantit pas l'ordre de la réponse : la journée se
+      // lit dans l'ordre horaire, quel que soit le service de listing.
+      // Seuls les créneaux **publiés** sont proposés — l'endpoint visiteur
+      // n'expose que des créneaux ouverts ou fermés, jamais un brouillon.
+      final published = slots.toList()
+        ..sort((a, b) => _compareStart(a.startAt, b.startAt));
       state = state.copyWith(
-        slots: slots,
+        slots: published,
         isLoadingSlots: false,
       );
     } on Object catch (e) {
@@ -345,4 +351,13 @@ class BookingFlowController extends Notifier<BookingFlowState> {
       rethrow;
     }
   }
+
+/// Compare deux horaires ISO 8601. Le tri lexicographique suffit pour un
+/// `ISO 8601` homogène ; si l'un des deux ne se parse pas, on retombe sur la
+/// comparaison des chaînes plutôt que de perdre la liste.
+int _compareStart(String? a, String? b) {
+  final aStart = DateTime.tryParse(a ?? '');
+  final bStart = DateTime.tryParse(b ?? '');
+  if (aStart != null && bStart != null) return aStart.compareTo(bStart);
+  return (a ?? '').compareTo(b ?? '');
 }

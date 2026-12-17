@@ -243,6 +243,30 @@ Toute nouvelle décision doit être ajoutée ici avec : contexte, options étudi
 - Hors périmètre : les **tâches 8 et 9** de `docs/LOT-B-WEB-ARCHITECTURE.md` (web admin créneaux + réservations) vivent dans `tonde-web` / le backend — pas dans ce dépôt mobile.
 - Date : 2026-12-16. Approbateur : porteur produit.
 
+### Lot B V2 (complément) : calendrier de date, horloge injectée, créneaux triés
+
+- Contexte : le brief V2 demande un calendrier de sélection de date (mois,
+  jours disponibles, jours fermés et passés, légende), des créneaux publiés
+  triés et un parcours continu calendrier → créneaux → récapitulatif →
+  confirmation. Le sélecteur `CupertinoDatePicker` ne montrait ni le mois ni
+  les jours sans créneau.
+- Décision mobile :
+  - **Calendrier mensuel** (`booking_calendar_page.dart`) : grille lundi →
+    dimanche, pastille sur les jours publiant un créneau, jours passés et mois
+    écoulés verrouillés, navigation de mois, squelette, erreur réseau, mois
+    vide, légende, récap agence + service. La disponibilité par mois n'étant
+    pas exposée par le backend, elle est déclarée « non communiquée »
+    (`availableDates` → `null`) : aucun jour n'est grisé et la légende le dit.
+  - **Horloge injectée** (`rdvClockProvider`) : le calendrier, le champ de
+    date et le récapitulatif lisent le temps via un provider plutôt que
+    `DateTime.now()`, pour des captures et des tests déterministes.
+  - **Créneaux** : tri horaire garanti côté client (le contrat ne le promet
+    pas), contexte agence / service / date en toutes lettres au-dessus de la
+    liste, « Continuer » actif seulement sur un créneau réservable.
+  - **Formats** : `RdvFormats` gagne `month` et `weekdayShort` ; plus aucun
+    `DateFormat` construit directement dans les pages.
+- Date : 2026-12-17. Approbateur : porteur produit.
+
 ### Lot B V2 : parcours de réservation en six étapes, formats localisés
 
 - Contexte : le brief `BRIEF_ARENA_REDESIGN_RDV_CRENEAUX_V2.md` demande un parcours complet agence → service → date → créneau → récapitulatif → confirmation, des états vides/erreurs/indisponibilité maîtrisés, des dates et heures localisées en français (24 h), et des goldens déterministes inspectés visuellement. La PR #19 livrait l'ossature ; ce complément ferme le parcours.

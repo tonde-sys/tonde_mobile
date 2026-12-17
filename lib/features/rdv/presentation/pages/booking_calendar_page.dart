@@ -1,11 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
+import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
@@ -36,7 +36,10 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialDate ?? DateTime.now();
+    // `read` (pas `watch`) : l'état se fige à l'ouverture de la page, et un
+    // provider ne se lit jamais pendant la construction.
+    final now = ref.read(rdvClockProvider)();
+    final initial = widget.initialDate ?? now;
     _month = DateTime(initial.year, initial.month);
     _selected = initial;
     // Chargement hors du build : un provider ne se modifie jamais pendant la
@@ -73,8 +76,8 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
     final agency = state.selectedAgency;
     final service = state.selectedService;
 
-    final today = DateTime.now();
-    final todayDay = DateTime(today.year, today.month, today.day);
+    final now = ref.watch(rdvClockProvider)();
+    final todayDay = DateTime(now.year, now.month, now.day);
     final monthStart = DateTime(_month.year, _month.month);
     final monthEnd = DateTime(_month.year, _month.month + 1, 0);
     final bounds = state.availabilityMonth == monthStart;
@@ -131,8 +134,8 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
               _MonthNavigation(
                 month: _month,
                 locale: locale,
-                onPrevious: _month.year == today.year &&
-                        _month.month == today.month
+                onPrevious: _month.year == now.year &&
+                        _month.month == now.month
                     ? null
                     : () => _changeMonth(-1),
                 onNext: monthEnd.isBefore(todayDay)
@@ -330,7 +333,7 @@ class _MonthGrid extends StatelessWidget {
   String _weekdayLabel(Locale locale, int index) {
     // Lundi + index, ramené sur une date réelle pour le formateur de `intl`.
     final base = DateTime(2026, 1, 5); // lundi
-    return DateFormat('EEE', locale).format(base.add(Duration(days: index)));
+    return RdvFormats.weekdayShort(base.add(Duration(days: index)), locale);
   }
 
   Widget _dayCell(BuildContext context, DateTime? day) {

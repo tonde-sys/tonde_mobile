@@ -28,6 +28,7 @@ import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
 import 'package:tonde/features/rdv/domain/slot_service.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
+import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 
@@ -173,6 +174,9 @@ List<Override> _overrides({
   BookingService? bookingService,
   SlotService? slotService,
 }) => [
+  // Horloge figée : le calendrier ouvre sur le mois de la capture, pas sur
+  // celui de la date d'exécution du workflow.
+  rdvClockProvider.overrideWithValue(() => _fixedNow),
   appConfigProvider.overrideWithValue(
     AppConfig.parse(
       environmentName: 'dev',
@@ -457,6 +461,20 @@ void main() {
     await _driveFlow(tester);
     await _reveal(tester, find.text('09:00'));
     await _shot(tester, 'new_booking_slots');
+  });
+
+  testWidgets('rdv calendrier de date', (tester) async {
+    await _pumpApp(tester, const NewBookingPage());
+    await _driveFlow(tester, upToService: true);
+    await _revealAndTap(tester, find.text('Choisir une date'));
+    await _shot(tester, 'new_booking_calendar');
+  });
+
+  testWidgets('rdv calendrier de date sombre', (tester) async {
+    await _pumpApp(tester, const NewBookingPage(), theme: ThemeMode.dark);
+    await _driveFlow(tester, upToService: true);
+    await _revealAndTap(tester, find.text('Choisir une date'));
+    await _shot(tester, 'new_booking_calendar_dark');
   });
 
   testWidgets('rdv nouveau rendez-vous créneaux sombre', (tester) async {

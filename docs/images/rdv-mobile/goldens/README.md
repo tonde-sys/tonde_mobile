@@ -21,6 +21,8 @@ Elles servent à relire le design écran par écran, sans téléphone.
 | `rdv_list_error.png` | Erreur réseau de la liste |
 | `new_booking_agencies.png` | Étape 1 — choix de l'agence |
 | `new_booking_services.png` | Étape 2 — choix du service |
+| `new_booking_calendar.png` | Étape 3 — calendrier mensuel (thème clair) |
+| `new_booking_calendar_dark.png` | Idem, thème sombre |
 | `new_booking_slots.png` | Étapes 3-4 — date puis créneaux (thème clair) |
 | `new_booking_slots_dark.png` | Idem, thème sombre |
 | `new_booking_slot_full.png` | Créneau complet, non sélectionnable |
@@ -30,6 +32,13 @@ Elles servent à relire le design écran par écran, sans téléphone.
 | `new_booking_success.png` | Étape 6 — accusé de confirmation |
 | `booking_detail_confirmed.png` | Détail d'un rendez-vous confirmé |
 | `booking_detail_cancelled.png` | Détail d'un rendez-vous annulé |
+
+## Transparence
+
+Les cinq captures `rdv_list*.png` ont été régénérées le 2026-12-17 : l'onglet
+Rendez-vous est un **corps d'onglet** (sans `Scaffold`), et la capture directe
+peignait un fond transparent, replaqué en noir à la relecture. Elles sont
+désormais opaques (fond clair `242,242,247`, fond sombre `14,14,18`).
 
 Les images composées `../01.png` … `../04.png` (deux écrans par visuel,
 générées par `../compose_rdv.py`) restent la version « presentation » ; ces
