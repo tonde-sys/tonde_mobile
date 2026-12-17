@@ -358,706 +358,324 @@
   "actionTakeNewTicket": "Take a ticket",
   "actionWait": "Please wait",
   "errRateLimitedSeconds": "Too many attempts. Wait {seconds} seconds.",
-  "@errRateLimitedSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
+  "@errRateLimitedSeconds": {"description": ""},
   "errIncident": "Reference: {id}",
-  "@errIncident": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
+  "@errIncident": {"description": ""},
   "widgetEmptyTitle": "No ticket",
-  "@widgetEmptyTitle": {
-    "description": "Home-screen widget title when no ticket is active."
-  },
+  "@widgetEmptyTitle": {"description": "Home-screen widget title when no ticket is active."},
   "widgetEmptyBody": "Tap to get one",
-  "@widgetEmptyBody": {
-    "description": "Home-screen widget invitation when no ticket is active."
-  },
+  "@widgetEmptyBody": {"description": "Home-screen widget invitation when no ticket is active."},
   "widgetPosition": "Position {position}",
-  "@widgetPosition": {
-    "description": "Queue position shown by the home-screen widget.",
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
+  "@widgetPosition": {"description": "Queue position shown by the home-screen widget."},
   "widgetEta": "≈ {minutes} min",
-  "@widgetEta": {
-    "description": "Estimated wait shown by the home-screen widget.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@widgetEta": {"description": "Estimated wait shown by the home-screen widget."},
   "widgetUpdated": "Updated at {time}",
-  "@widgetUpdated": {
-    "description": "Last refresh time of the home-screen widget.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@widgetUpdated": {"description": "Last refresh time of the home-screen widget."},
   "widgetCounterPaused": "Desk paused",
-  "@widgetCounterPaused": {
-    "description": "Widget: a counter in the queue is paused, resume time unknown."
-  },
+  "@widgetCounterPaused": {"description": "Widget: a counter in the queue is paused, resume time unknown."},
   "widgetCounterPausedUntil": "Paused until {time}",
-  "@widgetCounterPausedUntil": {
-    "description": "Widget: a counter in the queue is paused until a known time.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@widgetCounterPausedUntil": {"description": "Widget: a counter in the queue is paused until a known time."},
   "moreHomeWidget": "Home screen widget",
-  "@moreHomeWidget": {
-    "description": "Menu entry that offers to pin the widget."
-  },
+  "@moreHomeWidget": {"description": "Menu entry that offers to pin the widget."},
   "moreHomeWidgetSubtitle": "Your ticket at a glance, without opening the app",
-  "@moreHomeWidgetSubtitle": {
-    "description": "Subtitle of the widget menu entry."
-  },
+  "@moreHomeWidgetSubtitle": {"description": "Subtitle of the widget menu entry."},
   "homeWidgetPinConfirm": "Confirm the addition in your launcher's dialog.",
-  "@homeWidgetPinConfirm": {
-    "description": "Message shown after requesting to pin the widget."
-  },
+  "@homeWidgetPinConfirm": {"description": "Message shown after requesting to pin the widget."},
   "homeWidgetPinUnsupported": "Your launcher doesn't allow adding the widget from the app. Add it from your home screen.",
-  "@homeWidgetPinUnsupported": {
-    "description": "Message shown when the launcher refuses pinning."
-  },
+  "@homeWidgetPinUnsupported": {"description": "Message shown when the launcher refuses pinning."},
   "homeWidgetInviteTitle": "Follow your place from your home screen",
-  "@homeWidgetInviteTitle": {
-    "description": "Title of the widget pin invitation on the ticket confirmation screen."
-  },
+  "@homeWidgetInviteTitle": {"description": "Title of the widget pin invitation on the ticket confirmation screen."},
   "homeWidgetInviteBody": "Add the TONDE widget to see your number, your place and the wait without opening the app.",
-  "@homeWidgetInviteBody": {
-    "description": "Body of the widget pin invitation."
-  },
+  "@homeWidgetInviteBody": {"description": "Body of the widget pin invitation."},
   "homeWidgetInviteAccept": "Add the widget",
-  "@homeWidgetInviteAccept": {
-    "description": "Button that requests pinning the widget."
-  },
+  "@homeWidgetInviteAccept": {"description": "Button that requests pinning the widget."},
   "homeWidgetInviteLater": "Later",
-  "@homeWidgetInviteLater": {
-    "description": "Button that dismisses the widget pin invitation."
-  },
+  "@homeWidgetInviteLater": {"description": "Button that dismisses the widget pin invitation."},
   "moreHomeWidgetAdded": "Already on your home screen",
-  "@moreHomeWidgetAdded": {
-    "description": "Subtitle of the widget menu entry when the widget is already placed on the home screen."
-  },
+  "@moreHomeWidgetAdded": {"description": "Subtitle of the widget menu entry when the widget is already placed on the home screen."},
   "homeWidgetAlreadyPlaced": "The widget is already on your home screen. To remove it, touch and hold it.",
-  "@homeWidgetAlreadyPlaced": {
-    "description": "Message shown when tapping the widget entry while it is already placed."
-  },
+  "@homeWidgetAlreadyPlaced": {"description": "Message shown when tapping the widget entry while it is already placed."},
   "passTitle": "Your ticket",
-  "@passTitle": {
-    "description": "Title of the full-screen ticket pass."
-  },
+  "@passTitle": {"description": "Title of the full-screen ticket pass."},
   "passLive": "Live",
-  "@passLive": {
-    "description": "Badge shown when the queue position is pushed live by the server."
-  },
+  "@passLive": {"description": "Badge shown when the queue position is pushed live by the server."},
   "passTakenAt": "Taken at {time}",
-  "@passTakenAt": {
-    "description": "Time the ticket was issued, {time} is formatted as HH:mm.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@passTakenAt": {"description": "Time the ticket was issued, {time} is formatted as HH:mm."},
   "passEtaClock": "Expected around {time}",
-  "@passEtaClock": {
-    "description": "Approximate time of service, {time} is an HH:mm time rounded to 5 minutes.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@passEtaClock": {"description": "Approximate time of service, {time} is an HH:mm time rounded to 5 minutes."},
   "passQrEnlarge": "Enlarge QR code",
-  "@passQrEnlarge": {
-    "description": "Accessibility label of the pass QR code, which opens it full screen."
-  },
+  "@passQrEnlarge": {"description": "Accessibility label of the pass QR code, which opens it full screen."},
   "passProgressTitle": "Your progress",
-  "@passProgressTitle": {
-    "description": "Title of the queue progress section on the ticket pass."
-  },
+  "@passProgressTitle": {"description": "Title of the queue progress section on the ticket pass."},
   "passAwaitingCall": "Waiting to be called",
-  "@passAwaitingCall": {
-    "description": "Caption under the counter name until the ticket has been called."
-  },
+  "@passAwaitingCall": {"description": "Caption under the counter name until the ticket has been called."},
   "passViewDetails": "View details",
-  "@passViewDetails": {
-    "description": "Button that opens the detailed ticket tracking screen."
-  },
+  "@passViewDetails": {"description": "Button that opens the detailed ticket tracking screen."},
   "passOffline": "Offline",
-  "@passOffline": {
-    "description": "Badge shown when no queue update is available."
-  },
+  "@passOffline": {"description": "Badge shown when no queue update is available."},
   "scanTitle": "Scan a paper ticket",
-  "@scanTitle": {
-    "description": "Title of the paper ticket scanner."
-  },
+  "@scanTitle": {"description": "Title of the paper ticket scanner."},
   "scanHint": "Fit the ticket's QR code inside the frame",
-  "@scanHint": {
-    "description": "Hint below the viewfinder."
-  },
+  "@scanHint": {"description": "Hint below the viewfinder."},
   "scanTorch": "Torch",
-  "@scanTorch": {
-    "description": "Button toggling the phone torch while scanning."
-  },
+  "@scanTorch": {"description": "Button toggling the phone torch while scanning."},
   "scanNotTonde": "This QR code is not a TONDE ticket.",
-  "@scanNotTonde": {
-    "description": "Shown when the scanned QR is not a ticket."
-  },
+  "@scanNotTonde": {"description": "Shown when the scanned QR is not a ticket."},
   "scanPermissionTitle": "Camera access denied",
-  "@scanPermissionTitle": {
-    "description": "Title when camera access is denied."
-  },
+  "@scanPermissionTitle": {"description": "Title when camera access is denied."},
   "scanPermissionBody": "Allow camera access in your phone settings to scan your ticket.",
-  "@scanPermissionBody": {
-    "description": "Explanation when camera access is denied."
-  },
+  "@scanPermissionBody": {"description": "Explanation when camera access is denied."},
   "scanUnavailable": "The camera is not available on this device.",
-  "@scanUnavailable": {
-    "description": "Shown when no camera can be used."
-  },
+  "@scanUnavailable": {"description": "Shown when no camera can be used."},
   "scannedTitle": "Paper ticket",
-  "@scannedTitle": {
-    "description": "Title of the scanned paper ticket screen."
-  },
+  "@scannedTitle": {"description": "Title of the scanned paper ticket screen."},
   "scannedReadOnly": "Read-only: this ticket is not linked to your account, so you won't get alerts. Pull down to refresh.",
-  "@scannedReadOnly": {
-    "description": "Honest notice: the scanned ticket is not linked to the account."
-  },
+  "@scannedReadOnly": {"description": "Honest notice: the scanned ticket is not linked to the account."},
   "scannedNotFoundTitle": "Ticket not found",
-  "@scannedNotFoundTitle": {
-    "description": "Title when the QR matches no ticket."
-  },
+  "@scannedNotFoundTitle": {"description": "Title when the QR matches no ticket."},
   "scannedNotFoundBody": "This ticket doesn't exist or is more than 24 hours old.",
-  "@scannedNotFoundBody": {
-    "description": "Explanation when the scanned ticket is unknown or expired."
-  },
+  "@scannedNotFoundBody": {"description": "Explanation when the scanned ticket is unknown or expired."},
   "scanAgain": "Scan another ticket",
-  "@scanAgain": {
-    "description": "Button to scan again."
-  },
+  "@scanAgain": {"description": "Button to scan again."},
   "homeScanAction": "I have a paper ticket",
-  "@homeScanAction": {
-    "description": "Home button opening the paper ticket scanner."
-  },
+  "@homeScanAction": {"description": "Home button opening the paper ticket scanner."},
   "closureWaited": "{minutes} min wait",
-  "@closureWaited": {
-    "description": "After-visit summary: actual wait between taking the ticket and the call."
-  },
+  "@closureWaited": {"description": "After-visit summary: actual wait between taking the ticket and the call."},
   "closureAtCounter": "{minutes} min at the counter",
-  "@closureAtCounter": {
-    "description": "After-visit summary: actual service time at the counter."
-  },
+  "@closureAtCounter": {"description": "After-visit summary: actual service time at the counter."},
   "historyTitle": "My visits",
-  "@historyTitle": {
-    "description": "Title of the finished tickets log (Tickets tab)."
-  },
+  "@historyTitle": {"description": "Title of the finished tickets log (Tickets tab)."},
   "historyAverageWait": "Average wait: {minutes} min",
-  "@historyAverageWait": {
-    "description": "Visit log: actual average wait over served visits."
-  },
+  "@historyAverageWait": {"description": "Visit log: actual average wait over served visits."},
   "historyServed": "Served",
-  "@historyServed": {
-    "description": "Visit log: served ticket, duration unknown."
-  },
+  "@historyServed": {"description": "Visit log: served ticket, duration unknown."},
   "historyCancelled": "Cancelled",
-  "@historyCancelled": {
-    "description": "Visit log: cancelled or expired ticket."
-  },
+  "@historyCancelled": {"description": "Visit log: cancelled or expired ticket."},
   "absentTimeLeft": "{remaining} left to get back in line",
-  "@absentTimeLeft": {
-    "description": "Absence: time left in the recovery window, to the second."
-  },
+  "@absentTimeLeft": {"description": "Absence: time left in the recovery window, to the second."},
   "absentLastChance": "Last chance: missing your turn again will cancel your ticket.",
-  "@absentLastChance": {
-    "description": "Absence: another absence would close the ticket."
-  },
+  "@absentLastChance": {"description": "Absence: another absence would close the ticket."},
   "absentRecoveryRefused": "Repeated absences: you can no longer get back in line. Cancel this ticket to take a new one.",
-  "@absentRecoveryRefused": {
-    "description": "Absence: the server refuses rejoining the queue (limit reached)."
-  },
+  "@absentRecoveryRefused": {"description": "Absence: the server refuses rejoining the queue (limit reached)."},
   "forgotPasswordLink": "Forgot password?",
-  "@forgotPasswordLink": {
-    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
-  },
+  "@forgotPasswordLink": {"description": "Lien vers la réinitialisation, sur l'écran de connexion."},
   "forgotPasswordTitle": "Forgot password",
-  "@forgotPasswordTitle": {
-    "description": "Titre de l'écran de demande de réinitialisation."
-  },
+  "@forgotPasswordTitle": {"description": "Titre de l'écran de demande de réinitialisation."},
   "forgotPasswordIntro": "Enter your account's email address. We'll send you a link to choose a new password.",
-  "@forgotPasswordIntro": {
-    "description": "Explication en tête de l'écran de demande."
-  },
+  "@forgotPasswordIntro": {"description": "Explication en tête de l'écran de demande."},
   "forgotPasswordSend": "Send the link",
-  "@forgotPasswordSend": {
-    "description": "Bouton : demander le lien de réinitialisation."
-  },
+  "@forgotPasswordSend": {"description": "Bouton : demander le lien de réinitialisation."},
   "forgotPasswordHaveLink": "I have the link",
-  "@forgotPasswordHaveLink": {
-    "description": "Passer à la saisie du lien reçu par e-mail."
-  },
+  "@forgotPasswordHaveLink": {"description": "Passer à la saisie du lien reçu par e-mail."},
   "forgotPasswordSentTitle": "Check your email",
-  "@forgotPasswordSentTitle": {
-    "description": "Titre de la confirmation neutre après la demande."
-  },
+  "@forgotPasswordSentTitle": {"description": "Titre de la confirmation neutre après la demande."},
   "forgotPasswordSentBody": "If an account exists for {email}, a link has just been sent there. It is valid for 30 minutes. Check your spam folder, then copy the link and paste it here.",
-  "@forgotPasswordSentBody": {
-    "description": "Confirmation neutre : ne dit jamais si le compte existe."
-  },
+  "@forgotPasswordSentBody": {"description": "Confirmation neutre : ne dit jamais si le compte existe."},
   "forgotPasswordResend": "Resend or use another address",
-  "@forgotPasswordResend": {
-    "description": "Revenir au formulaire de demande."
-  },
+  "@forgotPasswordResend": {"description": "Revenir au formulaire de demande."},
   "backToLogin": "Back to sign in",
-  "@backToLogin": {
-    "description": "Lien de retour vers l'écran de connexion."
-  },
+  "@backToLogin": {"description": "Lien de retour vers l'écran de connexion."},
   "resetPasswordTitle": "New password",
-  "@resetPasswordTitle": {
-    "description": "Titre de l'écran de réinitialisation."
-  },
+  "@resetPasswordTitle": {"description": "Titre de l'écran de réinitialisation."},
   "resetPasswordIntro": "Paste the link you received by email, then choose your new password.",
-  "@resetPasswordIntro": {
-    "description": "Explication quand le lien doit être collé."
-  },
+  "@resetPasswordIntro": {"description": "Explication quand le lien doit être collé."},
   "resetPasswordIntroFromLink": "Choose your new password.",
-  "@resetPasswordIntroFromLink": {
-    "description": "Explication quand le lien a été ouvert directement."
-  },
+  "@resetPasswordIntroFromLink": {"description": "Explication quand le lien a été ouvert directement."},
   "resetLinkDetected": "Reset link recognised",
-  "@resetLinkDetected": {
-    "description": "Le jeton est venu de l'adresse ouverte."
-  },
+  "@resetLinkDetected": {"description": "Le jeton est venu de l'adresse ouverte."},
   "resetTokenLabel": "Link received by email",
-  "@resetTokenLabel": {
-    "description": "Champ où coller le lien de réinitialisation."
-  },
+  "@resetTokenLabel": {"description": "Champ où coller le lien de réinitialisation."},
   "resetPasteLink": "Paste the link",
-  "@resetPasteLink": {
-    "description": "Bouton : coller le presse-papiers dans le champ du lien."
-  },
+  "@resetPasteLink": {"description": "Bouton : coller le presse-papiers dans le champ du lien."},
   "resetTokenInvalidFormat": "This isn't a Tonde reset link. Copy the whole link from the email.",
-  "@resetTokenInvalidFormat": {
-    "description": "Le texte collé ne contient pas de jeton plausible."
-  },
+  "@resetTokenInvalidFormat": {"description": "Le texte collé ne contient pas de jeton plausible."},
   "newPasswordLabel": "New password",
-  "@newPasswordLabel": {
-    "description": "Champ du nouveau mot de passe."
-  },
+  "@newPasswordLabel": {"description": "Champ du nouveau mot de passe."},
   "newPasswordHelper": "At least 8 characters.",
-  "@newPasswordHelper": {
-    "description": "Aide sous le champ du nouveau mot de passe."
-  },
+  "@newPasswordHelper": {"description": "Aide sous le champ du nouveau mot de passe."},
   "confirmPasswordLabel": "Confirm password",
-  "@confirmPasswordLabel": {
-    "description": "Champ de confirmation du nouveau mot de passe."
-  },
+  "@confirmPasswordLabel": {"description": "Champ de confirmation du nouveau mot de passe."},
   "passwordsDoNotMatch": "The two passwords don't match.",
-  "@passwordsDoNotMatch": {
-    "description": "Validation : confirmation différente."
-  },
+  "@passwordsDoNotMatch": {"description": "Validation : confirmation différente."},
   "passwordTooLong": "Password too long: 72 bytes at most.",
-  "@passwordTooLong": {
-    "description": "Validation : limite bcrypt du serveur."
-  },
+  "@passwordTooLong": {"description": "Validation : limite bcrypt du serveur."},
   "resetTokenExpired": "This link has expired or was already used. Request a new one: it stays valid for 30 minutes.",
-  "@resetTokenExpired": {
-    "description": "Erreur INVALID_RESET_TOKEN."
-  },
+  "@resetTokenExpired": {"description": "Erreur INVALID_RESET_TOKEN."},
   "resetPasswordNotSet": "This account signs in without a password (SMS code). Use your phone number to sign in.",
-  "@resetPasswordNotSet": {
-    "description": "Erreur PASSWORD_NOT_SET."
-  },
+  "@resetPasswordNotSet": {"description": "Erreur PASSWORD_NOT_SET."},
   "resetRequestNewLink": "Request a new link",
-  "@resetRequestNewLink": {
-    "description": "Après un lien refusé : refaire la demande."
-  },
+  "@resetRequestNewLink": {"description": "Après un lien refusé : refaire la demande."},
   "resetPasswordSubmit": "Save password",
-  "@resetPasswordSubmit": {
-    "description": "Bouton : valider le nouveau mot de passe."
-  },
+  "@resetPasswordSubmit": {"description": "Bouton : valider le nouveau mot de passe."},
   "passwordResetDone": "Password changed. Sign in with the new one; your other devices have been signed out.",
-  "@passwordResetDone": {
-    "description": "Bandeau de connexion après une réinitialisation réussie."
-  },
+  "@passwordResetDone": {"description": "Bandeau de connexion après une réinitialisation réussie."},
   "agencyMessageTitle": "Message from the branch",
-  "@agencyMessageTitle": {
-    "description": "Titre du bandeau de message diffusé par l'agence."
-  },
+  "@agencyMessageTitle": {"description": "Titre du bandeau de message diffusé par l'agence."},
   "agencyMessageFrom": "Message · {agency}",
-  "@agencyMessageFrom": {
-    "description": "Titre du bandeau de message, avec le nom de l'agence."
-  },
+  "@agencyMessageFrom": {"description": "Titre du bandeau de message, avec le nom de l'agence."},
   "paperTicketNote": "Paper ticket added to your account. Keep the paper: the counter may ask for it.",
-  "@paperTicketNote": {
-    "description": "Rappel sur le pass d'un ticket papier rattaché."
-  },
+  "@paperTicketNote": {"description": "Rappel sur le pass d'un ticket papier rattaché."},
   "scannedPaperNotClaimable": "Paper ticket already linked to an account, or closed. Read-only: you won't get alerts for this ticket.",
-  "@scannedPaperNotClaimable": {
-    "description": "Ticket papier scanné mais non rattachable."
-  },
+  "@scannedPaperNotClaimable": {"description": "Ticket papier scanné mais non rattachable."},
   "scannedIsYours": "This is your ticket {number}: it is already tracked in the app.",
-  "@scannedIsYours": {
-    "description": "Le QR scanné est celui du ticket déjà suivi."
-  },
+  "@scannedIsYours": {"description": "Le QR scanné est celui du ticket déjà suivi."},
   "claimOpenMyTicket": "Open my ticket",
-  "@claimOpenMyTicket": {
-    "description": "Ouvrir le suivi du ticket actif."
-  },
+  "@claimOpenMyTicket": {"description": "Ouvrir le suivi du ticket actif."},
   "claimDone": "Ticket added: you'll be alerted when called.",
-  "@claimDone": {
-    "description": "Confirmation après rattachement d'un ticket papier."
-  },
+  "@claimDone": {"description": "Confirmation après rattachement d'un ticket papier."},
   "claimBody": "This paper ticket isn't linked to any account. Add it to follow your place and be alerted when called, even away from the counter.",
-  "@claimBody": {
-    "description": "Explication au-dessus du bouton de rattachement."
-  },
+  "@claimBody": {"description": "Explication au-dessus du bouton de rattachement."},
   "claimButton": "Add to my account",
-  "@claimButton": {
-    "description": "Bouton : rattacher le ticket papier au compte."
-  },
+  "@claimButton": {"description": "Bouton : rattacher le ticket papier au compte."},
   "claimAlreadyActive": "You're already following ticket {number}. Cancel it first to add this one.",
-  "@claimAlreadyActive": {
-    "description": "Refus : un ticket est déjà actif."
-  },
+  "@claimAlreadyActive": {"description": "Refus : un ticket est déjà actif."},
   "claimNotClaimable": "This ticket can no longer be added: it is already linked to an account or no longer active.",
-  "@claimNotClaimable": {
-    "description": "Refus TICKET_NOT_CLAIMABLE."
-  },
+  "@claimNotClaimable": {"description": "Refus TICKET_NOT_CLAIMABLE."},
   "claimOffline": "No connection. Adding to your account needs the internet; try again once connected.",
-  "@claimOffline": {
-    "description": "Rattachement impossible hors ligne."
-  },
+  "@claimOffline": {"description": "Rattachement impossible hors ligne."},
   "claimFailed": "Adding failed. Try again in a moment.",
-  "@claimFailed": {
-    "description": "Échec générique du rattachement."
-  },
+  "@claimFailed": {"description": "Échec générique du rattachement."},
   "homeGreeting": "Hello, {name}",
-  "@homeGreeting": {
-    "description": "Salutation de l'accueil, avec le prénom."
-  },
+  "@homeGreeting": {"description": "Salutation de l'accueil, avec le prénom."},
   "moreAccountSubtitle": "Photo, name and contact details",
-  "@moreAccountSubtitle": {
-    "description": "Sous-titre de la tuile de compte (onglet Plus)."
-  },
+  "@moreAccountSubtitle": {"description": "Sous-titre de la tuile de compte (onglet Plus)."},
   "organizationsTitle": "Organizations",
-  "@organizationsTitle": {
-    "description": "Titre de la liste des organisations."
-  },
+  "@organizationsTitle": {"description": "Titre de la liste des organisations."},
   "stateLabel": "Status",
-  "@stateLabel": {
-    "description": "Libellé de la ligne qui donne l'état exact du ticket."
-  },
+  "@stateLabel": {"description": "Libellé de la ligne qui donne l'état exact du ticket."},
   "stateNext": "You're next",
-  "@stateNext": {
-    "description": "Le client est le prochain à être appelé (personne devant lui)."
-  },
+  "@stateNext": {"description": "Le client est le prochain à être appelé (personne devant lui)."},
   "stateCalledValue": "Called now",
-  "@stateCalledValue": {
-    "description": "Valeur de la ligne État quand le ticket est appelé."
-  },
+  "@stateCalledValue": {"description": "Valeur de la ligne État quand le ticket est appelé."},
   "stateCalledBody": "Go to {counter} with your ticket.",
-  "@stateCalledBody": {
-    "description": "Consigne quand le ticket est appelé à un guichet connu."
-  },
+  "@stateCalledBody": {"description": "Consigne quand le ticket est appelé à un guichet connu."},
   "stateCounterOnScreen": "See the call screen",
-  "@stateCounterOnScreen": {
-    "description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."
-  },
+  "@stateCounterOnScreen": {"description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."},
   "stateAtCounterTitle": "You're at the counter",
-  "@stateAtCounterTitle": {
-    "description": "Le client est pris en charge au guichet."
-  },
+  "@stateAtCounterTitle": {"description": "Le client est pris en charge au guichet."},
   "stateAtCounterValue": "At the counter",
-  "@stateAtCounterValue": {
-    "description": "Valeur courte de la ligne État pendant la prise en charge."
-  },
+  "@stateAtCounterValue": {"description": "Valeur courte de la ligne État pendant la prise en charge."},
   "stateAtCounterBody": "You're being served at {counter}.",
-  "@stateAtCounterBody": {
-    "description": "Prise en charge en cours à un guichet connu."
-  },
+  "@stateAtCounterBody": {"description": "Prise en charge en cours à un guichet connu."},
   "stateAtCounterBodyNoCounter": "You're being served.",
-  "@stateAtCounterBodyNoCounter": {
-    "description": "Prise en charge en cours, guichet inconnu."
-  },
+  "@stateAtCounterBodyNoCounter": {"description": "Prise en charge en cours, guichet inconnu."},
   "stateAbsentBody": "Your number was called while you were away.",
-  "@stateAbsentBody": {
-    "description": "Explication de l'état absent."
-  },
+  "@stateAbsentBody": {"description": "Explication de l'état absent."},
   "stateDoneBody": "Thanks for your visit. You can take a new ticket at any time.",
-  "@stateDoneBody": {
-    "description": "Explication d'un passage terminé."
-  },
+  "@stateDoneBody": {"description": "Explication d'un passage terminé."},
   "stateCancelledBody": "This ticket is no longer in the queue.",
-  "@stateCancelledBody": {
-    "description": "Explication d'un ticket annulé ou expiré."
-  },
+  "@stateCancelledBody": {"description": "Explication d'un ticket annulé ou expiré."},
   "showMyTicket": "Show my ticket",
-  "@showMyTicket": {
-    "description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."
-  },
+  "@showMyTicket": {"description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."},
   "notifNextTitle": "You're next!",
-  "@notifNextTitle": {
-    "description": "Notification : plus personne devant le client."
-  },
+  "@notifNextTitle": {"description": "Notification : plus personne devant le client."},
   "notifNextBody": "Ticket {number} will be called next. Stay close to the counters.",
-  "@notifNextBody": {
-    "description": "Notification : plus personne devant le client."
-  },
+  "@notifNextBody": {"description": "Notification : plus personne devant le client."},
   "notifCounterChangedTitle": "Counter changed",
-  "@notifCounterChangedTitle": {
-    "description": "Notification : le guichet où se présenter a changé."
-  },
+  "@notifCounterChangedTitle": {"description": "Notification : le guichet où se présenter a changé."},
   "notifCounterChangedBody": "Ticket {number} is now expected at {counter}.",
-  "@notifCounterChangedBody": {
-    "description": "Notification : le guichet où se présenter a changé."
-  },
+  "@notifCounterChangedBody": {"description": "Notification : le guichet où se présenter a changé."},
   "notifCancelledTitle": "Your ticket was cancelled",
-  "@notifCancelledTitle": {
-    "description": "Notification : le ticket a été annulé ou a expiré."
-  },
+  "@notifCancelledTitle": {"description": "Notification : le ticket a été annulé ou a expiré."},
   "notifCancelledBody": "Ticket {number} is no longer in the queue. Take a new ticket if needed.",
-  "@notifCancelledBody": {
-    "description": "Notification : le ticket a été annulé ou a expiré."
-  },
+  "@notifCancelledBody": {"description": "Notification : le ticket a été annulé ou a expiré."},
   "liveAheadTitle": "{count, plural, =1{1 person ahead of you} other{{count} people ahead of you}}",
-  "@liveAheadTitle": {
-    "description": "Notification de suivi en direct : personnes devant le client."
-  },
+  "@liveAheadTitle": {"description": "Notification de suivi en direct : personnes devant le client."},
   "liveTicketLine": "Ticket {number} · {detail}",
-  "@liveTicketLine": {
-    "description": "Notification de suivi en direct : numéro puis détail."
-  },
+  "@liveTicketLine": {"description": "Notification de suivi en direct : numéro puis détail."},
   "liveEta": "about {minutes} min wait",
-  "@liveEta": {
-    "description": "Notification de suivi en direct : attente estimée."
-  },
+  "@liveEta": {"description": "Notification de suivi en direct : attente estimée."},
   "legalSection": "Legal information",
-  "@legalSection": {
-    "description": "Title of the legal section in the More tab."
-  },
+  "@legalSection": {"description": "Title of the legal section in the More tab."},
   "legalPrivacy": "Privacy policy",
-  "@legalPrivacy": {
-    "description": "Link to the public privacy policy."
-  },
+  "@legalPrivacy": {"description": "Link to the public privacy policy."},
   "legalTerms": "Terms of use",
-  "@legalTerms": {
-    "description": "Link to the public terms of use."
-  },
+  "@legalTerms": {"description": "Link to the public terms of use."},
   "legalNotice": "Legal notice",
-  "@legalNotice": {
-    "description": "Link to the public legal notice."
-  },
+  "@legalNotice": {"description": "Link to the public legal notice."},
   "legalLicenses": "Licenses",
-  "@legalLicenses": {
-    "description": "Link to the intellectual property and licenses page."
-  },
+  "@legalLicenses": {"description": "Link to the intellectual property and licenses page."},
   "legalOpenError": "Unable to open this page.",
-  "@legalOpenError": {
-    "description": "Message shown when no browser can open a legal page."
-  },
+  "@legalOpenError": {"description": "Message shown when no browser can open a legal page."},
   "deleteAccount": "Delete my account",
-  "@deleteAccount": {
-    "description": "Entry in the More tab that permanently deletes the account."
-  },
+  "@deleteAccount": {"description": "Entry in the More tab that permanently deletes the account."},
   "deleteAccountConfirmTitle": "Permanently delete my account?",
-  "@deleteAccountConfirmTitle": {
-    "description": "Title of the account deletion confirmation."
-  },
+  "@deleteAccountConfirmTitle": {"description": "Title of the account deletion confirmation."},
   "deleteAccountConfirmBody": "Your personal data will be anonymized, your current ticket cancelled and your session closed. Enter your password to confirm.",
-  "@deleteAccountConfirmBody": {
-    "description": "Explanation shown before permanent account deletion."
-  },
+  "@deleteAccountConfirmBody": {"description": "Explanation shown before permanent account deletion."},
   "deleteAccountSecret": "Password",
-  "@deleteAccountSecret": {
-    "description": "Confirmation field: account password or SMS OTP code."
-  },
+  "@deleteAccountSecret": {"description": "Confirmation field: account password or SMS OTP code."},
   "deleteAccountConfirm": "Delete permanently",
-  "@deleteAccountConfirm": {
-    "description": "Button that confirms account deletion."
-  },
+  "@deleteAccountConfirm": {"description": "Button that confirms account deletion."},
   "deleteAccountSuccess": "Account deleted.",
-  "@deleteAccountSuccess": {
-    "description": "Message shown after successful deletion."
-  },
+  "@deleteAccountSuccess": {"description": "Message shown after successful deletion."},
   "deleteAccountError": "Deletion failed: {reason}",
-  "@deleteAccountError": {
-    "description": "Account deletion error message.",
-    "placeholders": {
-      "reason": {
-        "type": "String",
-        "example": "Incorrect password."
-      }
-    }
-  },
+  "@deleteAccountError": {"description": "Account deletion error message."},
   "deleteAccountBadPassword": "Incorrect or missing password.",
-  "@deleteAccountBadPassword": {
-    "description": "Password rejected during account deletion."
-  },
+  "@deleteAccountBadPassword": {"description": "Password rejected during account deletion."},
   "deleteAccountNeedsSupport": "This account has no password. Contact TONDE support to delete it.",
   "featureComingSoon": "Coming soon",
-  "@featureComingSoon": {
-    "description": "Libellé affiché quand une fonction n'est pas encore activée."
-  },
+  "@featureComingSoon": {"description": "Libellé affiché quand une fonction n'est pas encore activée."},
   "comingSoonPasswordReset": "Forgot password will be available in a future version.",
-  "@comingSoonPasswordReset": {
-    "description": "Explication quand la réinitialisation du mot de passe est désactivée."
-  },
+  "@comingSoonPasswordReset": {"description": "Explication quand la réinitialisation du mot de passe est désactivée."},
   "comingSoonEmailVerification": "Email address verification will be available in a future version.",
-  "@comingSoonEmailVerification": {
-    "description": "Explication quand la vérification de l'adresse e-mail est désactivée."
-  },
+  "@comingSoonEmailVerification": {"description": "Explication quand la vérification de l'adresse e-mail est désactivée."},
   "comingSoonPhoneOtp": "Sign in with an SMS code will be available in a future version.",
-  "@comingSoonPhoneOtp": {
-    "description": "Explication quand la connexion par code SMS est désactivée."
-  },
+  "@comingSoonPhoneOtp": {"description": "Explication quand la connexion par code SMS est désactivée."},
   "phoneSignInTitle": "Sign in with SMS",
-  "@phoneSignInTitle": {
-    "description": "Titre de la connexion par code SMS."
-  },
+  "@phoneSignInTitle": {"description": "Titre de la connexion par code SMS."},
   "phoneSignInSubtitle": "Enter your phone number and we'll send you a 6-digit code.",
-  "@phoneSignInSubtitle": {
-    "description": "Introduction de la connexion par code SMS."
-  },
+  "@phoneSignInSubtitle": {"description": "Introduction de la connexion par code SMS."},
   "phoneLabel": "Phone number",
-  "@phoneLabel": {
-    "description": "Libellé du champ de numéro de téléphone."
-  },
+  "@phoneLabel": {"description": "Libellé du champ de numéro de téléphone."},
   "otpLabel": "Verification code",
-  "@otpLabel": {
-    "description": "Libellé du champ du code de vérification."
-  },
+  "@otpLabel": {"description": "Libellé du champ du code de vérification."},
   "sendOtpButton": "Send the code",
-  "@sendOtpButton": {
-    "description": "Bouton d'envoi du code SMS."
-  },
+  "@sendOtpButton": {"description": "Bouton d'envoi du code SMS."},
   "otpRequestedTitle": "Code sent",
-  "@otpRequestedTitle": {
-    "description": "Titre de confirmation d'un code envoyé."
-  },
+  "@otpRequestedTitle": {"description": "Titre de confirmation d'un code envoyé."},
   "otpRequestedBody": "A 6-digit code was just sent to {phone}. Enter it to sign in.",
-  "@otpRequestedBody": {
-    "description": "Confirmation d'un code envoyé, avec le numéro destinataire.",
-    "placeholders": {
-      "phone": {
-        "type": "String"
-      }
-    }
-  },
+  "@otpRequestedBody": {"description": "Confirmation d'un code envoyé, avec le numéro destinataire."},
   "otpVerifyButton": "Sign in",
-  "@otpVerifyButton": {
-    "description": "Bouton de connexion après saisie du code."
-  },
+  "@otpVerifyButton": {"description": "Bouton de connexion après saisie du code."},
   "otpResend": "Resend the code",
-  "@otpResend": {
-    "description": "Bouton de renvoi du code SMS."
-  },
+  "@otpResend": {"description": "Bouton de renvoi du code SMS."},
   "otpResendIn": "Resend in {seconds} s",
-  "@otpResendIn": {
-    "description": "Libellé de décompte avant renvoi du code.",
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
+  "@otpResendIn": {"description": "Libellé de décompte avant renvoi du code."},
   "otpInvalid": "The code is incorrect or has expired.",
-  "@otpInvalid": {
-    "description": "Message quand le code est refusé."
-  },
+  "@otpInvalid": {"description": "Message quand le code est refusé."},
   "otpRateLimited": "Too many attempts. Try again in {seconds} s.",
-  "@otpRateLimited": {
-    "description": "Message quand trop de codes ont été demandés.",
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
+  "@otpRateLimited": {"description": "Message quand trop de codes ont été demandés."},
   "emailVerificationTitle": "Verify your email",
-  "@emailVerificationTitle": {
-    "description": "Titre de l'écran de vérification d'adresse e-mail."
-  },
+  "@emailVerificationTitle": {"description": "Titre de l'écran de vérification d'adresse e-mail."},
   "emailVerificationBody": "We sent a message to {email}. Confirm your address to activate your account.",
-  "@emailVerificationBody": {
-    "description": "Introduction de la vérification d'adresse e-mail.",
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
+  "@emailVerificationBody": {"description": "Introduction de la vérification d'adresse e-mail."},
   "emailVerificationResend": "Resend the email",
-  "@emailVerificationResend": {
-    "description": "Bouton de renvoi de l'e-mail de vérification."
-  },
+  "@emailVerificationResend": {"description": "Bouton de renvoi de l'e-mail de vérification."},
   "emailVerificationCheck": "I've verified my address",
-  "@emailVerificationCheck": {
-    "description": "Bouton lancé après vérification de l'adresse."
-  },
+  "@emailVerificationCheck": {"description": "Bouton lancé après vérification de l'adresse."},
   "registerVerificationNote": "No email verification right now: your account is created immediately.",
-  "@registerVerificationNote": {
-    "description": "Note affichée sur l'inscription quand la vérification est désactivée."
-  },
+  "@registerVerificationNote": {"description": "Note affichée sur l'inscription quand la vérification est désactivée."},
   "notifMarkAllRead": "Mark all as read",
-  "@notifMarkAllRead": {
-    "description": "Action de marquer toutes les notifications comme lues."
-  },
+  "@notifMarkAllRead": {"description": "Action de marquer toutes les notifications comme lues."},
   "notifClearAll": "Clear all",
-  "@notifClearAll": {
-    "description": "Action de vider l'historique des notifications."
-  },
+  "@notifClearAll": {"description": "Action de vider l'historique des notifications."},
   "notifSectionToday": "Today",
-  "@notifSectionToday": {
-    "description": "Titre de la section des notifications du jour."
-  },
+  "@notifSectionToday": {"description": "Titre de la section des notifications du jour."},
   "notifSectionYesterday": "Yesterday",
-  "@notifSectionYesterday": {
-    "description": "Titre de la section des notifications d'hier."
-  },
+  "@notifSectionYesterday": {"description": "Titre de la section des notifications d'hier."},
   "notifSectionEarlier": "Earlier",
-  "@notifSectionEarlier": {
-    "description": "Titre de la section des notifications plus anciennes."
-  },
+  "@notifSectionEarlier": {"description": "Titre de la section des notifications plus anciennes."},
   "notifAllRead": "All caught up",
-  "@notifAllRead": {
-    "description": "Message affiché quand toutes les notifications sont lues."
-  },
+  "@notifAllRead": {"description": "Message affiché quand toutes les notifications sont lues."},
   "onboardingTitleCall": "We call you at the counter.",
-  "@onboardingTitleCall": {
-    "description": "Titre de la présentation sur l'appel au guichet."
-  },
+  "@onboardingTitleCall": {"description": "Titre de la présentation sur l'appel au guichet."},
   "onboardingBodyCall": "Your phone rings full screen the moment your number is called, even if you're in another app.",
-  "@onboardingBodyCall": {
-    "description": "Texte de la présentation sur l'appel au guichet."
-  },
+  "@onboardingBodyCall": {"description": "Texte de la présentation sur l'appel au guichet."},
   "phoneInvalid": "Invalid phone number.",
-  "@phoneInvalid": {
-    "description": "Message quand le numéro de téléphone est invalide."
-  },
+  "@phoneInvalid": {"description": "Message quand le numéro de téléphone est invalide."},
   "otpLengthInvalid": "The code must be 6 digits.",
-  "@otpLengthInvalid": {
-    "description": "Message quand le code n'a pas le bon nombre de chiffres."
-  },
+  "@otpLengthInvalid": {"description": "Message quand le code n'a pas le bon nombre de chiffres."},
   "rdvNewBooking": "New booking",
   "@rdvNewBooking": {"description": "Texte du flux de réservation (lot B)."},
   "rdvNewBookingTitle": "New booking",
@@ -1169,5 +787,7 @@
   "rdvBookingPendingTitle": "Request sent",
   "@rdvBookingPendingTitle": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
   "rdvBookingPendingBody": "Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.",
-  "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."}
+  "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
+  "rdvSummaryAddress": "Address",
+  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."}
 }

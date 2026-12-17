@@ -1978,4 +1978,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get rdvBookingPendingBody =>
       'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.';
+
+  @override
+  String get rdvSummaryAddress => 'Adresse';
 }

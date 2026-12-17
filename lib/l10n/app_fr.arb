@@ -1,903 +1,418 @@
 {
   "@@locale": "fr",
   "appTitle": "TONDE",
-  "@appTitle": {
-    "description": "Nom commercial de l'application."
-  },
+  "@appTitle": {"description": "Nom commercial de l'application."},
   "foundationTitle": "Socle technique",
-  "@foundationTitle": {
-    "description": "Titre de la page de fondation affichée tant que l'application n'est pas connectée au backend."
-  },
+  "@foundationTitle": {"description": "Titre de la page de fondation affichée tant que l'application n'est pas connectée au backend."},
   "foundationStatus": "Phase 1 — Fondation",
-  "@foundationStatus": {
-    "description": "Statut indiquant que seule la fondation technique est en place."
-  },
+  "@foundationStatus": {"description": "Statut indiquant que seule la fondation technique est en place."},
   "foundationDescription": "Cette application est en cours de construction. Aucune donnée bancaire ou de santé n'est encore connectée.",
-  "@foundationDescription": {
-    "description": "Explication affichée sur la page de fondation pour éviter toute ambiguïté sur l'état du produit."
-  },
+  "@foundationDescription": {"description": "Explication affichée sur la page de fondation pour éviter toute ambiguïté sur l'état du produit."},
   "notFoundTitle": "Page introuvable",
-  "@notFoundTitle": {
-    "description": "Titre affiché lorsqu'une route inconnue est demandée."
-  },
+  "@notFoundTitle": {"description": "Titre affiché lorsqu'une route inconnue est demandée."},
   "notFoundDescription": "La page demandée n'existe pas.",
-  "@notFoundDescription": {
-    "description": "Explication affichée lorsqu'une route inconnue est demandée."
-  },
+  "@notFoundDescription": {"description": "Explication affichée lorsqu'une route inconnue est demandée."},
   "backToHome": "Retour à l'accueil",
-  "@backToHome": {
-    "description": "Libellé du bouton qui ramène l'utilisateur à la page d'accueil."
-  },
+  "@backToHome": {"description": "Libellé du bouton qui ramène l'utilisateur à la page d'accueil."},
   "organizationsSearchHint": "Rechercher une organisation",
-  "@organizationsSearchHint": {
-    "description": "Texte indicatif du champ de recherche des organisations."
-  },
+  "@organizationsSearchHint": {"description": "Texte indicatif du champ de recherche des organisations."},
   "organizationsEmpty": "Aucune organisation disponible.",
-  "@organizationsEmpty": {
-    "description": "Message affiché quand l'utilisateur n'a aucune organisation."
-  },
+  "@organizationsEmpty": {"description": "Message affiché quand l'utilisateur n'a aucune organisation."},
   "organizationsNoResults": "Aucune organisation ne correspond à votre recherche.",
-  "@organizationsNoResults": {
-    "description": "Message affiché quand la recherche ne retourne aucun résultat."
-  },
+  "@organizationsNoResults": {"description": "Message affiché quand la recherche ne retourne aucun résultat."},
   "loadError": "Impossible de charger les données. Vérifiez votre connexion et réessayez.",
-  "@loadError": {
-    "description": "Message générique d'échec de chargement."
-  },
+  "@loadError": {"description": "Message générique d'échec de chargement."},
   "retry": "Réessayer",
-  "@retry": {
-    "description": "Libellé du bouton de nouvelle tentative."
-  },
+  "@retry": {"description": "Libellé du bouton de nouvelle tentative."},
   "organizationTypeBank": "Banque",
-  "@organizationTypeBank": {
-    "description": "Libellé de la catégorie banque."
-  },
+  "@organizationTypeBank": {"description": "Libellé de la catégorie banque."},
   "organizationTypeHealth": "Santé",
-  "@organizationTypeHealth": {
-    "description": "Libellé de la catégorie santé."
-  },
+  "@organizationTypeHealth": {"description": "Libellé de la catégorie santé."},
   "agenciesTitle": "Agences",
-  "@agenciesTitle": {
-    "description": "Titre de la section listant les agences d'une organisation."
-  },
+  "@agenciesTitle": {"description": "Titre de la section listant les agences d'une organisation."},
   "agenciesEmpty": "Aucune agence disponible pour le moment.",
-  "@agenciesEmpty": {
-    "description": "Message affiché quand une organisation n'a aucune agence."
-  },
+  "@agenciesEmpty": {"description": "Message affiché quand une organisation n'a aucune agence."},
   "agencyOpen": "Ouverte",
-  "@agencyOpen": {
-    "description": "Pastille d'ouverture : l'agence accepte des tickets maintenant, heure de fermeture inconnue."
-  },
+  "@agencyOpen": {"description": "Pastille d'ouverture : l'agence accepte des tickets maintenant, heure de fermeture inconnue."},
   "agencyOpenUntil": "Ouverte · ferme à {time}",
-  "@agencyOpenUntil": {
-    "description": "Pastille d'ouverture : l'agence accepte des tickets jusqu'à l'heure indiquée.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@agencyOpenUntil": {"description": "Pastille d'ouverture : l'agence accepte des tickets jusqu'à l'heure indiquée."},
   "agencyClosed": "Fermée",
-  "@agencyClosed": {
-    "description": "Pastille d'ouverture : fermeture exceptionnelle, aucune heure de réouverture à annoncer."
-  },
+  "@agencyClosed": {"description": "Pastille d'ouverture : fermeture exceptionnelle, aucune heure de réouverture à annoncer."},
   "agencyClosedUntil": "Fermée · ouvre à {time}",
-  "@agencyClosedUntil": {
-    "description": "Pastille d'ouverture : l'agence est fermée et rouvrira à l'heure indiquée.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@agencyClosedUntil": {"description": "Pastille d'ouverture : l'agence est fermée et rouvrira à l'heure indiquée."},
   "queueCountSemantics": "{count} personnes dans la file",
-  "@queueCountSemantics": {
-    "description": "Libellé d'accessibilité du compteur de personnes en attente d'une agence."
-  },
+  "@queueCountSemantics": {"description": "Libellé d'accessibilité du compteur de personnes en attente d'une agence."},
   "queueAhead": "{count} personnes devant vous",
-  "@queueAhead": {
-    "description": "Nombre de personnes déjà en file avant l'utilisateur."
-  },
+  "@queueAhead": {"description": "Nombre de personnes déjà en file avant l'utilisateur."},
   "takeTicket": "Prendre un ticket",
-  "@takeTicket": {
-    "description": "Bouton principal de prise de ticket."
-  },
+  "@takeTicket": {"description": "Bouton principal de prise de ticket."},
   "ticketNumberLabel": "Votre numéro de ticket",
-  "@ticketNumberLabel": {
-    "description": "Libellé au-dessus du numéro de ticket."
-  },
+  "@ticketNumberLabel": {"description": "Libellé au-dessus du numéro de ticket."},
   "ticketPositionLabel": "Position dans la file : {position}",
-  "@ticketPositionLabel": {
-    "description": "Position de l'utilisateur dans la file d'attente."
-  },
+  "@ticketPositionLabel": {"description": "Position de l'utilisateur dans la file d'attente."},
   "ticketActiveTitle": "Ticket actif",
-  "@ticketActiveTitle": {
-    "description": "Titre affiché quand le ticket est pris."
-  },
+  "@ticketActiveTitle": {"description": "Titre affiché quand le ticket est pris."},
   "ticketSuccessNote": "Présentez-vous à {agency}.",
-  "@ticketSuccessNote": {
-    "description": "Consigne affichée après la prise de ticket."
-  },
+  "@ticketSuccessNote": {"description": "Consigne affichée après la prise de ticket."},
   "ticketConflictTitle": "Vous avez déjà un ticket actif",
-  "@ticketConflictTitle": {
-    "description": "Titre du conflit quand un ticket est déjà actif."
-  },
+  "@ticketConflictTitle": {"description": "Titre du conflit quand un ticket est déjà actif."},
   "ticketConflictBody": "Un seul ticket actif à la fois. Votre ticket : {number} — {agency}.",
-  "@ticketConflictBody": {
-    "description": "Explication du conflit avec le ticket actif existant."
-  },
+  "@ticketConflictBody": {"description": "Explication du conflit avec le ticket actif existant."},
   "viewMyTicket": "Voir mon ticket",
-  "@viewMyTicket": {
-    "description": "Bouton ouvrant le ticket actif depuis le conflit."
-  },
+  "@viewMyTicket": {"description": "Bouton ouvrant le ticket actif depuis le conflit."},
   "backToAgencies": "Retour aux agences",
-  "@backToAgencies": {
-    "description": "Bouton retournant à la liste des agences."
-  },
+  "@backToAgencies": {"description": "Bouton retournant à la liste des agences."},
   "loginTitle": "Connexion",
-  "@loginTitle": {
-    "description": "Titre de la page de connexion."
-  },
+  "@loginTitle": {"description": "Titre de la page de connexion."},
   "loginSubtitle": "Connectez-vous pour gérer vos files d'attente.",
-  "@loginSubtitle": {
-    "description": "Sous-titre de la page de connexion."
-  },
+  "@loginSubtitle": {"description": "Sous-titre de la page de connexion."},
   "emailLabel": "Adresse e-mail",
-  "@emailLabel": {
-    "description": "Libellé du champ identifiant de connexion. Le backend n'a pas de nom d'utilisateur : le compte est identifié par l'e-mail."
-  },
+  "@emailLabel": {"description": "Libellé du champ identifiant de connexion. Le backend n'a pas de nom d'utilisateur : le compte est identifié par l'e-mail."},
   "passwordLabel": "Mot de passe",
-  "@passwordLabel": {
-    "description": "Libellé du champ mot de passe."
-  },
+  "@passwordLabel": {"description": "Libellé du champ mot de passe."},
   "loginButton": "Se connecter",
-  "@loginButton": {
-    "description": "Bouton de soumission du formulaire de connexion."
-  },
+  "@loginButton": {"description": "Bouton de soumission du formulaire de connexion."},
   "noAccount": "Pas encore de compte ?",
-  "@noAccount": {
-    "description": "Invitation à créer un compte."
-  },
+  "@noAccount": {"description": "Invitation à créer un compte."},
   "registerLink": "Créer un compte",
-  "@registerLink": {
-    "description": "Lien vers la page d'inscription."
-  },
+  "@registerLink": {"description": "Lien vers la page d'inscription."},
   "registerTitle": "Inscription",
-  "@registerTitle": {
-    "description": "Titre de la page d'inscription."
-  },
+  "@registerTitle": {"description": "Titre de la page d'inscription."},
   "registerSubtitle": "Créez votre compte TONDE.",
-  "@registerSubtitle": {
-    "description": "Sous-titre de la page d'inscription."
-  },
+  "@registerSubtitle": {"description": "Sous-titre de la page d'inscription."},
   "nameLabel": "Nom complet",
-  "@nameLabel": {
-    "description": "Libellé du champ nom complet."
-  },
+  "@nameLabel": {"description": "Libellé du champ nom complet."},
   "registerButton": "S'inscrire",
-  "@registerButton": {
-    "description": "Bouton de soumission du formulaire d'inscription."
-  },
+  "@registerButton": {"description": "Bouton de soumission du formulaire d'inscription."},
   "haveAccount": "Déjà un compte ?",
-  "@haveAccount": {
-    "description": "Invitation à se connecter."
-  },
+  "@haveAccount": {"description": "Invitation à se connecter."},
   "loginLink": "Se connecter",
-  "@loginLink": {
-    "description": "Lien vers la page de connexion."
-  },
+  "@loginLink": {"description": "Lien vers la page de connexion."},
   "invalidCredentials": "Adresse e-mail ou mot de passe incorrect.",
-  "@invalidCredentials": {
-    "description": "Erreur affichée quand les identifiants sont refusés."
-  },
+  "@invalidCredentials": {"description": "Erreur affichée quand les identifiants sont refusés."},
   "emailTaken": "Cette adresse e-mail est déjà utilisée.",
-  "@emailTaken": {
-    "description": "Réponse du serveur (EMAIL_EXISTS) à l'inscription."
-  },
+  "@emailTaken": {"description": "Réponse du serveur (EMAIL_EXISTS) à l'inscription."},
   "fieldRequired": "Ce champ est obligatoire.",
-  "@fieldRequired": {
-    "description": "Erreur de validation d'un champ requis."
-  },
+  "@fieldRequired": {"description": "Erreur de validation d'un champ requis."},
   "tagline": "Votre temps a de la valeur",
-  "@tagline": {
-    "description": "Slogan affiché sous le nom de l'application."
-  },
+  "@tagline": {"description": "Slogan affiché sous le nom de l'application."},
   "heroTitle": "Prenez votre ticket, suivez votre tour",
-  "@heroTitle": {
-    "description": "Titre de la bannière d'accueil."
-  },
+  "@heroTitle": {"description": "Titre de la bannière d'accueil."},
   "heroBody": "Plus besoin d'attendre debout : votre téléphone vous prévient quand votre tour approche.",
-  "@heroBody": {
-    "description": "Texte de la bannière d'accueil."
-  },
+  "@heroBody": {"description": "Texte de la bannière d'accueil."},
   "heroCta": "Prendre un ticket",
-  "@heroCta": {
-    "description": "Bouton principal de la bannière d'accueil."
-  },
+  "@heroCta": {"description": "Bouton principal de la bannière d'accueil."},
   "homeQuickReturnTitle": "Comme la dernière fois",
-  "@homeQuickReturnTitle": {
-    "description": "Titre du raccourci d'accueil qui reprend un ticket dans la dernière agence et le dernier service utilisés."
-  },
+  "@homeQuickReturnTitle": {"description": "Titre du raccourci d'accueil qui reprend un ticket dans la dernière agence et le dernier service utilisés."},
   "peopleAhead": "personnes avant vous",
-  "@peopleAhead": {
-    "description": "Légende sous l'indicateur de position."
-  },
+  "@peopleAhead": {"description": "Légende sous l'indicateur de position."},
   "estimatedTime": "Temps estimé : {minutes} min",
-  "@estimatedTime": {
-    "description": "Temps d'attente estimé, {minutes} est un nombre de minutes.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@estimatedTime": {"description": "Temps d'attente estimé, {minutes} est un nombre de minutes."},
   "seePosition": "Voir ma position",
   "heroTitleActive": "Vous êtes dans la file",
-  "@heroTitleActive": {
-    "description": "Titre de la bannière d'accueil quand un ticket est actif."
-  },
+  "@heroTitleActive": {"description": "Titre de la bannière d'accueil quand un ticket est actif."},
   "heroBodyActive": "Votre position se met à jour en temps réel. Restez à portée de voix du guichet.",
-  "@heroBodyActive": {
-    "description": "Texte de la bannière d'accueil quand un ticket est actif."
-  },
+  "@heroBodyActive": {"description": "Texte de la bannière d'accueil quand un ticket est actif."},
   "resumeTicket": "Reprendre mon ticket",
-  "@resumeTicket": {
-    "description": "Bouton de reprise après une absence au guichet."
-  },
+  "@resumeTicket": {"description": "Bouton de reprise après une absence au guichet."},
   "resumeSuccess": "Votre ticket est de retour dans la file.",
-  "@resumeSuccess": {
-    "description": "Confirmation après une reprise de ticket réussie."
-  },
+  "@resumeSuccess": {"description": "Confirmation après une reprise de ticket réussie."},
   "resumeWindowExpired": "Le délai de reprise est écoulé. Prenez un nouveau ticket.",
-  "@resumeWindowExpired": {
-    "description": "Refus serveur RECOVERY_WINDOW_EXPIRED."
-  },
+  "@resumeWindowExpired": {"description": "Refus serveur RECOVERY_WINDOW_EXPIRED."},
   "resumeMaxMissed": "Trop d'absences : la reprise n'est plus possible. Prenez un nouveau ticket.",
-  "@resumeMaxMissed": {
-    "description": "Refus serveur MAX_MISSED_COUNT_REACHED."
-  },
+  "@resumeMaxMissed": {"description": "Refus serveur MAX_MISSED_COUNT_REACHED."},
   "resumeFailed": "La reprise n'a pas abouti. Réessayez dans un instant.",
-  "@resumeFailed": {
-    "description": "Échec générique d'une reprise de ticket."
-  },
+  "@resumeFailed": {"description": "Échec générique d'une reprise de ticket."},
   "ticketAbsentNote": "Vous ne vous êtes pas présenté. Reprenez votre ticket avant {time}.",
-  "@ticketAbsentNote": {
-    "description": "Rappel affiché sous un ticket absent, avec l'heure limite de reprise.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@ticketAbsentNote": {"description": "Rappel affiché sous un ticket absent, avec l'heure limite de reprise."},
   "ticketClosedServedTitle": "Votre passage est terminé",
-  "@ticketClosedServedTitle": {
-    "description": "Titre affiché quand le ticket a été appelé puis clôturé au guichet."
-  },
+  "@ticketClosedServedTitle": {"description": "Titre affiché quand le ticket a été appelé puis clôturé au guichet."},
   "ticketClosedServedBody": "Le guichet a clôturé le ticket {number}. Vous pouvez en reprendre un quand vous voulez.",
-  "@ticketClosedServedBody": {
-    "description": "Explication affichée sous le titre, pour un ticket servi.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@ticketClosedServedBody": {"description": "Explication affichée sous le titre, pour un ticket servi."},
   "ticketClosedExpiredTitle": "Votre ticket a expiré",
-  "@ticketClosedExpiredTitle": {
-    "description": "Titre affiché quand le ticket a quitté la file sans avoir été appelé."
-  },
+  "@ticketClosedExpiredTitle": {"description": "Titre affiché quand le ticket a quitté la file sans avoir été appelé."},
   "ticketClosedExpiredBody": "Le ticket {number} n'est plus dans la file. Reprenez un ticket pour être rappelé.",
-  "@ticketClosedExpiredBody": {
-    "description": "Explication affichée sous le titre, pour un ticket expiré ou retiré de la file.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "@seePosition": {
-    "description": "Bouton qui mène à la position dans la file."
-  },
+  "@ticketClosedExpiredBody": {"description": "Explication affichée sous le titre, pour un ticket expiré ou retiré de la file."},
+  "@seePosition": {"description": "Bouton qui mène à la position dans la file."},
   "myOrganizations": "Mes organisations",
-  "@myOrganizations": {
-    "description": "Titre de la section organisations de l'accueil."
-  },
+  "@myOrganizations": {"description": "Titre de la section organisations de l'accueil."},
   "viewAll": "Voir tout",
-  "@viewAll": {
-    "description": "Lien vers la liste complète des organisations."
-  },
+  "@viewAll": {"description": "Lien vers la liste complète des organisations."},
   "needHelp": "Besoin d'aide ?",
-  "@needHelp": {
-    "description": "Titre de la bannière d'aide."
-  },
+  "@needHelp": {"description": "Titre de la bannière d'aide."},
   "helpBody": "Notre équipe est là pour vous assister.",
-  "@helpBody": {
-    "description": "Texte de la bannière d'aide."
-  },
+  "@helpBody": {"description": "Texte de la bannière d'aide."},
   "contact": "Contacter",
-  "@contact": {
-    "description": "Bouton de contact de la bannière d'aide."
-  },
+  "@contact": {"description": "Bouton de contact de la bannière d'aide."},
   "noActiveTicket": "Aucun ticket actif",
-  "@noActiveTicket": {
-    "description": "État vide quand aucun ticket n'est actif."
-  },
+  "@noActiveTicket": {"description": "État vide quand aucun ticket n'est actif."},
   "noActiveTicketBody": "Prenez un ticket dans une agence pour suivre votre position en temps réel.",
-  "@noActiveTicketBody": {
-    "description": "Explication de l'état sans ticket actif."
-  },
+  "@noActiveTicketBody": {"description": "Explication de l'état sans ticket actif."},
   "comingSoon": "Bientôt disponible",
-  "@comingSoon": {
-    "description": "Message pour les fonctionnalités à venir."
-  },
+  "@comingSoon": {"description": "Message pour les fonctionnalités à venir."},
   "logout": "Se déconnecter",
-  "@logout": {
-    "description": "Action de déconnexion."
-  },
+  "@logout": {"description": "Action de déconnexion."},
   "profileTitle": "Mon profil",
-  "@profileTitle": {
-    "description": "Entrée de menu du profil."
-  },
+  "@profileTitle": {"description": "Entrée de menu du profil."},
   "aboutTitle": "À propos",
-  "@aboutTitle": {
-    "description": "Entrée de menu à propos de l'application."
-  },
+  "@aboutTitle": {"description": "Entrée de menu à propos de l'application."},
   "tabHome": "Accueil",
-  "@tabHome": {
-    "description": "Onglet accueil de la navigation basse."
-  },
+  "@tabHome": {"description": "Onglet accueil de la navigation basse."},
   "tabTickets": "Tickets",
-  "@tabTickets": {
-    "description": "Onglet tickets de la navigation basse."
-  },
+  "@tabTickets": {"description": "Onglet tickets de la navigation basse."},
   "tabNotifications": "Notifications",
-  "@tabNotifications": {
-    "description": "Onglet notifications de la navigation basse."
-  },
+  "@tabNotifications": {"description": "Onglet notifications de la navigation basse."},
   "tabAssistance": "Assistance",
-  "@tabAssistance": {
-    "description": "Onglet assistance de la navigation basse."
-  },
+  "@tabAssistance": {"description": "Onglet assistance de la navigation basse."},
   "tabMore": "Plus",
-  "@tabMore": {
-    "description": "Onglet plus de la navigation basse."
-  },
+  "@tabMore": {"description": "Onglet plus de la navigation basse."},
   "tabRendezvous": "Rendez-vous",
-  "@tabRendezvous": {
-    "description": "Onglet rendez-vous de la navigation basse (lot B)."
-  },
+  "@tabRendezvous": {"description": "Onglet rendez-vous de la navigation basse (lot B)."},
   "rdvRefresh": "Actualiser",
-  "@rdvRefresh": {
-    "description": "Action de rafraîchissement de la liste des rendez-vous."
-  },
+  "@rdvRefresh": {"description": "Action de rafraîchissement de la liste des rendez-vous."},
   "rdvRetry": "Réessayer",
-  "@rdvRetry": {
-    "description": "Action de nouvelle tentative après un échec de chargement."
-  },
+  "@rdvRetry": {"description": "Action de nouvelle tentative après un échec de chargement."},
   "rdvCancel": "Annuler le rendez-vous",
-  "@rdvCancel": {
-    "description": "Action d'annulation d'un rendez-vous réservé."
-  },
+  "@rdvCancel": {"description": "Action d'annulation d'un rendez-vous réservé."},
   "rdvSlotLabel": "Créneau",
-  "@rdvSlotLabel": {
-    "description": "Étiquette indiquant l'horaire d'un créneau de rendez-vous."
-  },
+  "@rdvSlotLabel": {"description": "Étiquette indiquant l'horaire d'un créneau de rendez-vous."},
   "rdvEmptyTitle": "Aucun rendez-vous",
-  "@rdvEmptyTitle": {
-    "description": "Titre de l'état vide de l'onglet Rendez-vous."
-  },
+  "@rdvEmptyTitle": {"description": "Titre de l'état vide de l'onglet Rendez-vous."},
   "rdvEmptyBody": "Vos rendez-vous apparaîtront ici.",
-  "@rdvEmptyBody": {
-    "description": "Conseil de l'état vide de l'onglet Rendez-vous."
-  },
+  "@rdvEmptyBody": {"description": "Conseil de l'état vide de l'onglet Rendez-vous."},
   "rdvStatusPending": "En attente",
-  "@rdvStatusPending": {
-    "description": "Statut d'une réservation en attente de confirmation."
-  },
+  "@rdvStatusPending": {"description": "Statut d'une réservation en attente de confirmation."},
   "rdvStatusConfirmed": "Confirmé",
-  "@rdvStatusConfirmed": {
-    "description": "Statut d'une réservation confirmée."
-  },
+  "@rdvStatusConfirmed": {"description": "Statut d'une réservation confirmée."},
   "rdvStatusCompleted": "Terminé",
-  "@rdvStatusCompleted": {
-    "description": "Statut d'un rendez-vous qui a eu lieu."
-  },
+  "@rdvStatusCompleted": {"description": "Statut d'un rendez-vous qui a eu lieu."},
   "rdvStatusCancelled": "Annulé",
-  "@rdvStatusCancelled": {
-    "description": "Statut d'un rendez-vous annulé par le visiteur."
-  },
+  "@rdvStatusCancelled": {"description": "Statut d'un rendez-vous annulé par le visiteur."},
   "rdvStatusAbsent": "Absent",
-  "@rdvStatusAbsent": {
-    "description": "Statut d'un rendez-vous où le visiteur n'est pas venu."
-  },
+  "@rdvStatusAbsent": {"description": "Statut d'un rendez-vous où le visiteur n'est pas venu."},
   "notifWelcome": "Bienvenue sur TONDE",
-  "@notifWelcome": {
-    "description": "Première notification fictive de la démo."
-  },
+  "@notifWelcome": {"description": "Première notification fictive de la démo."},
   "notifWelcomeBody": "Votre compte de démonstration est prêt.",
-  "@notifWelcomeBody": {
-    "description": "Détail de la notification de bienvenue."
-  },
+  "@notifWelcomeBody": {"description": "Détail de la notification de bienvenue."},
   "notifQueue": "Votre file avance",
-  "@notifQueue": {
-    "description": "Deuxième notification fictive de la démo."
-  },
+  "@notifQueue": {"description": "Deuxième notification fictive de la démo."},
   "notifQueueBody": "Vous gagnez des places dans la file d'attente.",
-  "@notifQueueBody": {
-    "description": "Détail de la notification de file."
-  },
+  "@notifQueueBody": {"description": "Détail de la notification de file."},
   "notifAgency": "Nouvelle agence disponible",
-  "@notifAgency": {
-    "description": "Troisième notification fictive de la démo."
-  },
+  "@notifAgency": {"description": "Troisième notification fictive de la démo."},
   "notifAgencyBody": "De nouvelles agences viennent d'être ajoutées.",
-  "@notifAgencyBody": {
-    "description": "Détail de la notification d'agence."
-  },
+  "@notifAgencyBody": {"description": "Détail de la notification d'agence."},
   "profileEmail": "Adresse e-mail",
-  "@profileEmail": {
-    "description": "Libellé du champ e-mail sur la page profil."
-  },
+  "@profileEmail": {"description": "Libellé du champ e-mail sur la page profil."},
   "profilePhone": "Téléphone",
-  "@profilePhone": {
-    "description": "Libellé du champ téléphone sur la page profil."
-  },
+  "@profilePhone": {"description": "Libellé du champ téléphone sur la page profil."},
   "profileRole": "Rôle",
-  "@profileRole": {
-    "description": "Libellé du champ rôle sur la page profil."
-  },
+  "@profileRole": {"description": "Libellé du champ rôle sur la page profil."},
   "profileOrganization": "Organisation",
-  "@profileOrganization": {
-    "description": "Libellé du champ organisation sur la page profil."
-  },
+  "@profileOrganization": {"description": "Libellé du champ organisation sur la page profil."},
   "profileMemberSince": "Membre depuis",
-  "@profileMemberSince": {
-    "description": "Libellé de la date d'inscription sur la page profil."
-  },
+  "@profileMemberSince": {"description": "Libellé de la date d'inscription sur la page profil."},
   "profileAccountInfo": "Informations du compte",
-  "@profileAccountInfo": {
-    "description": "Titre de la section informations du compte."
-  },
+  "@profileAccountInfo": {"description": "Titre de la section informations du compte."},
   "profileNotAvailable": "Non renseigné",
-  "@profileNotAvailable": {
-    "description": "Valeur affichée quand une information est absente."
-  },
+  "@profileNotAvailable": {"description": "Valeur affichée quand une information est absente."},
   "editProfile": "Modifier le profil",
-  "@editProfile": {
-    "description": "Bouton ouvrant l'édition du profil."
-  },
+  "@editProfile": {"description": "Bouton ouvrant l'édition du profil."},
   "editProfileTitle": "Modifier mes informations",
-  "@editProfileTitle": {
-    "description": "Titre de la page d'édition du profil."
-  },
+  "@editProfileTitle": {"description": "Titre de la page d'édition du profil."},
   "save": "Enregistrer",
-  "@save": {
-    "description": "Bouton de sauvegarde du formulaire."
-  },
+  "@save": {"description": "Bouton de sauvegarde du formulaire."},
   "cancel": "Annuler",
-  "@cancel": {
-    "description": "Bouton d'annulation du formulaire."
-  },
+  "@cancel": {"description": "Bouton d'annulation du formulaire."},
   "profileUpdated": "Profil mis à jour",
-  "@profileUpdated": {
-    "description": "Confirmation affichée après la sauvegarde du profil."
-  },
+  "@profileUpdated": {"description": "Confirmation affichée après la sauvegarde du profil."},
   "profileUpdateFailed": "Impossible de mettre à jour le profil.",
-  "@profileUpdateFailed": {
-    "description": "Erreur affichée quand la sauvegarde du profil échoue."
-  },
+  "@profileUpdateFailed": {"description": "Erreur affichée quand la sauvegarde du profil échoue."},
   "invalidEmail": "Adresse e-mail invalide.",
-  "@invalidEmail": {
-    "description": "Erreur de validation du champ e-mail."
-  },
+  "@invalidEmail": {"description": "Erreur de validation du champ e-mail."},
   "invalidPhone": "Numéro de téléphone invalide.",
-  "@invalidPhone": {
-    "description": "Erreur de validation du champ téléphone."
-  },
+  "@invalidPhone": {"description": "Erreur de validation du champ téléphone."},
   "trackingTitle": "Suivi en direct",
-  "@trackingTitle": {
-    "description": "Titre de l'écran de suivi temps réel de la file."
-  },
+  "@trackingTitle": {"description": "Titre de l'écran de suivi temps réel de la file."},
   "trackingStatusWaiting": "En attente",
-  "@trackingStatusWaiting": {
-    "description": "Badge de statut : le ticket attend son tour."
-  },
+  "@trackingStatusWaiting": {"description": "Badge de statut : le ticket attend son tour."},
   "trackingStatusCalled": "Appelé",
-  "@trackingStatusCalled": {
-    "description": "Badge de statut : le numéro vient d'être appelé."
-  },
+  "@trackingStatusCalled": {"description": "Badge de statut : le numéro vient d'être appelé."},
   "trackingStatusInService": "En cours",
-  "@trackingStatusInService": {
-    "description": "Badge de statut : prise en charge en cours."
-  },
+  "@trackingStatusInService": {"description": "Badge de statut : prise en charge en cours."},
   "trackingStatusAbsent": "Absent",
-  "@trackingStatusAbsent": {
-    "description": "Badge de statut : le client ne s'est pas présenté."
-  },
+  "@trackingStatusAbsent": {"description": "Badge de statut : le client ne s'est pas présenté."},
   "trackingCalledNow": "Au guichet maintenant",
-  "@trackingCalledNow": {
-    "description": "Libellé du numéro actuellement appelé au guichet."
-  },
+  "@trackingCalledNow": {"description": "Libellé du numéro actuellement appelé au guichet."},
   "trackingYourTicket": "Votre ticket",
-  "@trackingYourTicket": {
-    "description": "Libellé du bloc affichant le numéro de ticket."
-  },
+  "@trackingYourTicket": {"description": "Libellé du bloc affichant le numéro de ticket."},
   "trackingPosition": "Votre position",
-  "@trackingPosition": {
-    "description": "Libellé du rang du client dans la file."
-  },
+  "@trackingPosition": {"description": "Libellé du rang du client dans la file."},
   "trackingYouAre": "Vous êtes n°{position} dans la file",
-  "@trackingYouAre": {
-    "description": "Phrase indiquant le rang du client dans la file.",
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
+  "@trackingYouAre": {"description": "Phrase indiquant le rang du client dans la file."},
   "trackingQrHint": "Présentez ce code au guichet",
-  "@trackingQrHint": {
-    "description": "Consigne d'usage du QR code du ticket."
-  },
+  "@trackingQrHint": {"description": "Consigne d'usage du QR code du ticket."},
   "trackingLive": "Direct",
-  "@trackingLive": {
-    "description": "Indique que les mises à jour arrivent par WebSocket."
-  },
+  "@trackingLive": {"description": "Indique que les mises à jour arrivent par WebSocket."},
   "trackingPolling": "Mode secours",
-  "@trackingPolling": {
-    "description": "Indique que les mises à jour arrivent par rafraîchissement périodique."
-  },
+  "@trackingPolling": {"description": "Indique que les mises à jour arrivent par rafraîchissement périodique."},
   "trackingUpdatedAt": "Mis à jour à {time}",
-  "@trackingUpdatedAt": {
-    "description": "Heure de la dernière mise à jour reçue.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@trackingUpdatedAt": {"description": "Heure de la dernière mise à jour reçue."},
   "trackingCalledBanner": "C'est votre tour",
-  "@trackingCalledBanner": {
-    "description": "Bandeau affiché quand le numéro du client est appelé."
-  },
+  "@trackingCalledBanner": {"description": "Bandeau affiché quand le numéro du client est appelé."},
   "trackingCalledBannerBody": "Présentez votre QR code au guichet.",
-  "@trackingCalledBannerBody": {
-    "description": "Consigne affichée avec le bandeau d'appel."
-  },
+  "@trackingCalledBannerBody": {"description": "Consigne affichée avec le bandeau d'appel."},
   "trackingWaitTime": "Attente estimée",
-  "@trackingWaitTime": {
-    "description": "Libellé du temps d'attente estimé."
-  },
+  "@trackingWaitTime": {"description": "Libellé du temps d'attente estimé."},
   "trackingMinutesValue": "{minutes} min",
-  "@trackingMinutesValue": {
-    "description": "Valeur du temps d'attente, en minutes.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@trackingMinutesValue": {"description": "Valeur du temps d'attente, en minutes."},
   "trackingEtaUnavailable": "Estimation en cours",
   "trackingEtaSoon": "Bientôt votre tour",
   "trackingCounterPaused": "{counter} est en pause.",
   "trackingCounterPausedUntil": "{counter} est en pause jusqu'à {time}.",
   "trackingInQueue": "dans la file",
-  "@trackingInQueue": {
-    "description": "Suffixe de la carte de position : « 4 / dans la file »."
-  },
+  "@trackingInQueue": {"description": "Suffixe de la carte de position : « 4 / dans la file »."},
   "offlineMode": "Mode hors ligne",
-  "@offlineMode": {
-    "description": "Préfixe du bandeau affiché quand l'appareil n'a plus de réseau."
-  },
+  "@offlineMode": {"description": "Préfixe du bandeau affiché quand l'appareil n'a plus de réseau."},
   "offlineLocalData": "Affichage des données locales",
-  "@offlineLocalData": {
-    "description": "Suffixe du bandeau hors ligne : les données affichées viennent du cache local."
-  },
+  "@offlineLocalData": {"description": "Suffixe du bandeau hors ligne : les données affichées viennent du cache local."},
   "offlinePendingSync": "En attente de synchronisation",
-  "@offlinePendingSync": {
-    "description": "Libellé de l'attente de synchronisation."
-  },
+  "@offlinePendingSync": {"description": "Libellé de l'attente de synchronisation."},
   "offlinePendingActions": "{count} action(s) en attente",
-  "@offlinePendingActions": {
-    "description": "Nombre d'actions enregistrées localement et pas encore envoyées au serveur.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@offlinePendingActions": {"description": "Nombre d'actions enregistrées localement et pas encore envoyées au serveur."},
   "ticketPendingSync": "Non synchronisé",
-  "@ticketPendingSync": {
-    "description": "Pastille d'un ticket pris hors ligne, pas encore confirmé par le serveur."
-  },
+  "@ticketPendingSync": {"description": "Pastille d'un ticket pris hors ligne, pas encore confirmé par le serveur."},
   "trackingPendingTitle": "Suivi en attente",
-  "@trackingPendingTitle": {
-    "description": "Titre affiché à la place du suivi quand le ticket attend sa synchronisation."
-  },
+  "@trackingPendingTitle": {"description": "Titre affiché à la place du suivi quand le ticket attend sa synchronisation."},
   "trackingPendingBody": "Votre ticket est enregistré sur ce téléphone. Le suivi en direct démarrera dès le retour du réseau.",
-  "@trackingPendingBody": {
-    "description": "Explication du suivi différé d'un ticket pris hors ligne."
-  },
+  "@trackingPendingBody": {"description": "Explication du suivi différé d'un ticket pris hors ligne."},
   "ticketPendingTitle": "Ticket enregistré hors ligne",
-  "@ticketPendingTitle": {
-    "description": "Titre de l'écran de succès quand le ticket a été pris hors ligne."
-  },
+  "@ticketPendingTitle": {"description": "Titre de l'écran de succès quand le ticket a été pris hors ligne."},
   "ticketPendingNote": "Il sera confirmé et synchronisé dès le retour du réseau.",
-  "@ticketPendingNote": {
-    "description": "Explication de la confirmation différée du ticket."
-  },
+  "@ticketPendingNote": {"description": "Explication de la confirmation différée du ticket."},
   "moreSettings": "Préférences",
-  "@moreSettings": {
-    "description": "Titre de la section de préférences de l'onglet Plus."
-  },
+  "@moreSettings": {"description": "Titre de la section de préférences de l'onglet Plus."},
   "moreLanguage": "Langue",
-  "@moreLanguage": {
-    "description": "Entrée de menu ouvrant le choix de la langue."
-  },
+  "@moreLanguage": {"description": "Entrée de menu ouvrant le choix de la langue."},
   "moreAppearance": "Apparence",
-  "@moreAppearance": {
-    "description": "Entrée de menu ouvrant le choix du thème clair ou sombre."
-  },
+  "@moreAppearance": {"description": "Entrée de menu ouvrant le choix du thème clair ou sombre."},
   "languageSystem": "Système",
-  "@languageSystem": {
-    "description": "Option de langue : suivre la langue du téléphone."
-  },
+  "@languageSystem": {"description": "Option de langue : suivre la langue du téléphone."},
   "themeSystem": "Système",
-  "@themeSystem": {
-    "description": "Option de thème : suivre le réglage du téléphone."
-  },
+  "@themeSystem": {"description": "Option de thème : suivre le réglage du téléphone."},
   "themeLight": "Clair",
-  "@themeLight": {
-    "description": "Option de thème : affichage clair."
-  },
+  "@themeLight": {"description": "Option de thème : affichage clair."},
   "themeDark": "Sombre",
-  "@themeDark": {
-    "description": "Option de thème : affichage sombre."
-  },
+  "@themeDark": {"description": "Option de thème : affichage sombre."},
   "appVersion": "Version {version}",
-  "@appVersion": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
+  "@appVersion": {"description": ""},
   "aboutBody": "Application citoyenne de gestion des files d'attente pour les banques et les établissements de santé au Burundi.",
-  "@aboutBody": {
-    "description": "Description de l'application dans la fenêtre À propos."
-  },
+  "@aboutBody": {"description": "Description de l'application dans la fenêtre À propos."},
   "ticketDetailsTitle": "Détails du ticket",
-  "@ticketDetailsTitle": {
-    "description": "Titre de l'écran de détail du ticket."
-  },
+  "@ticketDetailsTitle": {"description": "Titre de l'écran de détail du ticket."},
   "passYourNumber": "Votre numéro de ticket",
-  "@passYourNumber": {
-    "description": "Libellé au-dessus du numéro sur la carte pass."
-  },
+  "@passYourNumber": {"description": "Libellé au-dessus du numéro sur la carte pass."},
   "passDesk": "Guichet",
-  "@passDesk": {
-    "description": "Libellé du guichet assigné sur la carte pass."
-  },
+  "@passDesk": {"description": "Libellé du guichet assigné sur la carte pass."},
   "passDeskPending": "En attente",
-  "@passDeskPending": {
-    "description": "Guichet pas encore attribué."
-  },
+  "@passDeskPending": {"description": "Guichet pas encore attribué."},
   "passPendingQr": "Le QR code apparaîtra dès la synchronisation du ticket.",
-  "@passPendingQr": {
-    "description": "Explication quand le ticket n'a pas encore de QR code."
-  },
+  "@passPendingQr": {"description": "Explication quand le ticket n'a pas encore de QR code."},
   "passOpenDetails": "Voir le détail du ticket",
-  "@passOpenDetails": {
-    "description": "Invitation à ouvrir l'écran de détail depuis la carte."
-  },
+  "@passOpenDetails": {"description": "Invitation à ouvrir l'écran de détail depuis la carte."},
   "ticketSemantics": "Ticket {number}, position {position} dans la file",
-  "@ticketSemantics": {
-    "description": "Étiquette d'accessibilité de la carte ticket.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      },
-      "position": {
-        "type": "int"
-      }
-    }
-  },
+  "@ticketSemantics": {"description": "Étiquette d'accessibilité de la carte ticket."},
   "detailsQueue": "File d'attente",
-  "@detailsQueue": {
-    "description": "Titre de la section file d'attente."
-  },
+  "@detailsQueue": {"description": "Titre de la section file d'attente."},
   "detailsInstitution": "Institution",
-  "@detailsInstitution": {
-    "description": "Titre de la section institution."
-  },
+  "@detailsInstitution": {"description": "Titre de la section institution."},
   "detailsName": "Nom",
   "detailsAgency": "Agence",
-  "@detailsAgency": {
-    "description": "Libellé de l'agence."
-  },
+  "@detailsAgency": {"description": "Libellé de l'agence."},
   "detailsAddress": "Adresse",
-  "@detailsAddress": {
-    "description": "Libellé de l'adresse de l'agence."
-  },
+  "@detailsAddress": {"description": "Libellé de l'adresse de l'agence."},
   "detailsTicket": "Ticket",
-  "@detailsTicket": {
-    "description": "Titre de la section ticket."
-  },
+  "@detailsTicket": {"description": "Titre de la section ticket."},
   "detailsPeopleAhead": "Personnes devant vous",
-  "@detailsPeopleAhead": {
-    "description": "Nombre de personnes devant le client."
-  },
+  "@detailsPeopleAhead": {"description": "Nombre de personnes devant le client."},
   "detailsCalledNumber": "Numéro appelé",
-  "@detailsCalledNumber": {
-    "description": "Numéro actuellement appelé au guichet."
-  },
+  "@detailsCalledNumber": {"description": "Numéro actuellement appelé au guichet."},
   "detailsCounter": "Guichet",
-  "@detailsCounter": {
-    "description": "Guichet attribué au ticket."
-  },
+  "@detailsCounter": {"description": "Guichet attribué au ticket."},
   "detailsIssuedAt": "Émis le",
-  "@detailsIssuedAt": {
-    "description": "Date et heure d'émission du ticket."
-  },
+  "@detailsIssuedAt": {"description": "Date et heure d'émission du ticket."},
   "detailsNumber": "Numéro",
-  "@detailsNumber": {
-    "description": "Numéro du ticket."
-  },
+  "@detailsNumber": {"description": "Numéro du ticket."},
   "detailsStatus": "Statut",
-  "@detailsStatus": {
-    "description": "Statut courant du ticket."
-  },
+  "@detailsStatus": {"description": "Statut courant du ticket."},
   "detailsRefresh": "Actualiser le suivi",
-  "@detailsRefresh": {
-    "description": "Bouton de rafraîchissement manuel."
-  },
+  "@detailsRefresh": {"description": "Bouton de rafraîchissement manuel."},
   "detailsRefreshing": "Actualisation…",
-  "@detailsRefreshing": {
-    "description": "État du bouton pendant le rafraîchissement."
-  },
+  "@detailsRefreshing": {"description": "État du bouton pendant le rafraîchissement."},
   "detailsNotifications": "Notifications du ticket",
-  "@detailsNotifications": {
-    "description": "Bouton ouvrant les notifications du ticket."
-  },
+  "@detailsNotifications": {"description": "Bouton ouvrant les notifications du ticket."},
   "detailsNotificationsEmpty": "Aucune notification pour ce ticket.",
-  "@detailsNotificationsEmpty": {
-    "description": "Liste vide de notifications."
-  },
+  "@detailsNotificationsEmpty": {"description": "Liste vide de notifications."},
   "detailsCancel": "Annuler le ticket",
-  "@detailsCancel": {
-    "description": "Action d'annulation du ticket."
-  },
+  "@detailsCancel": {"description": "Action d'annulation du ticket."},
   "detailsCancelTitle": "Annuler le ticket {number} ?",
-  "@detailsCancelTitle": {
-    "description": "Confirmation d'annulation.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@detailsCancelTitle": {"description": "Confirmation d'annulation."},
   "detailsCancelBody": "Votre place sera libérée immédiatement. Cette action est définitive : il faudra reprendre un ticket à l'accueil.",
-  "@detailsCancelBody": {
-    "description": "Conséquence de l'annulation."
-  },
+  "@detailsCancelBody": {"description": "Conséquence de l'annulation."},
   "detailsCancelKeep": "Conserver mon ticket",
-  "@detailsCancelKeep": {
-    "description": "Bouton d'abandon de l'annulation."
-  },
+  "@detailsCancelKeep": {"description": "Bouton d'abandon de l'annulation."},
   "detailsCancelConfirm": "Oui, annuler",
-  "@detailsCancelConfirm": {
-    "description": "Confirmation définitive de l'annulation."
-  },
+  "@detailsCancelConfirm": {"description": "Confirmation définitive de l'annulation."},
   "detailsCancelled": "Ticket annulé",
-  "@detailsCancelled": {
-    "description": "Message affiché après annulation."
-  },
+  "@detailsCancelled": {"description": "Message affiché après annulation."},
   "detailsQrTitle": "Pass de validation",
-  "@detailsQrTitle": {
-    "description": "Titre du bloc QR code."
-  },
+  "@detailsQrTitle": {"description": "Titre du bloc QR code."},
   "servicesTitle": "Services",
-  "@servicesTitle": {
-    "description": "Titre de l'écran de choix du service."
-  },
+  "@servicesTitle": {"description": "Titre de l'écran de choix du service."},
   "servicesChooseHint": "Choisissez le service qui correspond à votre demande.",
-  "@servicesChooseHint": {
-    "description": "Invitation à choisir un service."
-  },
+  "@servicesChooseHint": {"description": "Invitation à choisir un service."},
   "servicesEmpty": "Aucun service disponible pour cette agence.",
-  "@servicesEmpty": {
-    "description": "Liste de services vide."
-  },
+  "@servicesEmpty": {"description": "Liste de services vide."},
   "serviceUnavailable": "Ce service n'est plus proposé par cette agence. Choisissez-en un autre.",
-  "@serviceUnavailable": {
-    "description": "Service introuvable (lien obsolète)."
-  },
+  "@serviceUnavailable": {"description": "Service introuvable (lien obsolète)."},
   "changeService": "Changer de service",
-  "@changeService": {
-    "description": "Retour au choix du service."
-  },
+  "@changeService": {"description": "Retour au choix du service."},
   "detailsService": "Service",
-  "@detailsService": {
-    "description": "Service demandé, affiché sur la feuille du ticket."
-  },
+  "@detailsService": {"description": "Service demandé, affiché sur la feuille du ticket."},
   "serviceEstimatedWait": "≈ {minutes} min",
-  "@serviceEstimatedWait": {
-    "description": "Temps d'attente estimé pour ce service, en minutes.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@serviceEstimatedWait": {"description": "Temps d'attente estimé pour ce service, en minutes."},
   "serviceEstimatedWaitLabel": "Attente estimée",
-  "@serviceEstimatedWaitLabel": {
-    "description": "Libellé de l'attente estimée affichée avant la prise de ticket."
-  },
+  "@serviceEstimatedWaitLabel": {"description": "Libellé de l'attente estimée affichée avant la prise de ticket."},
   "serviceEstimatedWaitUnavailable": "Estimation…",
-  "@serviceEstimatedWaitUnavailable": {
-    "description": "Affiché quand le temps d'attente estimé n'est pas connu."
-  },
+  "@serviceEstimatedWaitUnavailable": {"description": "Affiché quand le temps d'attente estimé n'est pas connu."},
   "ticketCancelQuestion": "Voulez-vous annuler le ticket ?",
-  "@ticketCancelQuestion": {
-    "description": "Confirmation d'annulation depuis l'accueil."
-  },
+  "@ticketCancelQuestion": {"description": "Confirmation d'annulation depuis l'accueil."},
   "ticketCancelBody": "Le ticket {number} sera retiré de la file et votre place sera perdue.",
-  "@ticketCancelBody": {
-    "description": "Conséquence de l'annulation depuis l'accueil.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@ticketCancelBody": {"description": "Conséquence de l'annulation depuis l'accueil."},
   "backToDashboard": "Retour au tableau de bord",
-  "@backToDashboard": {
-    "description": "Retour à l'accueil depuis la confirmation de ticket."
-  },
+  "@backToDashboard": {"description": "Retour à l'accueil depuis la confirmation de ticket."},
   "ticketServed": "Terminé",
-  "@ticketServed": {
-    "description": "Pastille affichée quand le client est déjà passé au guichet."
-  },
+  "@ticketServed": {"description": "Pastille affichée quand le client est déjà passé au guichet."},
   "onboardingSkip": "Passer",
-  "@onboardingSkip": {
-    "description": "Bouton d'abandon de la présentation initiale."
-  },
+  "@onboardingSkip": {"description": "Bouton d'abandon de la présentation initiale."},
   "onboardingNext": "Suivant",
-  "@onboardingNext": {
-    "description": "Bouton d'avancement dans la présentation."
-  },
+  "@onboardingNext": {"description": "Bouton d'avancement dans la présentation."},
   "onboardingBack": "Précédent",
-  "@onboardingBack": {
-    "description": "Bouton de retour dans la présentation."
-  },
+  "@onboardingBack": {"description": "Bouton de retour dans la présentation."},
   "onboardingStart": "Commencer",
-  "@onboardingStart": {
-    "description": "Bouton final de la présentation."
-  },
+  "@onboardingStart": {"description": "Bouton final de la présentation."},
   "onboardingTitle1": "Fini les files d'attente interminables.",
-  "@onboardingTitle1": {
-    "description": "Titre du premier écran de présentation."
-  },
+  "@onboardingTitle1": {"description": "Titre du premier écran de présentation."},
   "onboardingBody1": "Prenez votre ticket à distance et suivez l'évolution de la file en temps réel depuis votre téléphone.",
-  "@onboardingBody1": {
-    "description": "Texte du premier écran de présentation."
-  },
+  "@onboardingBody1": {"description": "Texte du premier écran de présentation."},
   "onboardingTitle2": "Arrivez juste à temps.",
-  "@onboardingTitle2": {
-    "description": "Titre du deuxième écran de présentation."
-  },
+  "@onboardingTitle2": {"description": "Titre du deuxième écran de présentation."},
   "onboardingBody2": "Visualisez le nombre de personnes avant vous et recevez une alerte dès que votre tour approche.",
-  "@onboardingBody2": {
-    "description": "Texte du deuxième écran de présentation."
-  },
+  "@onboardingBody2": {"description": "Texte du deuxième écran de présentation."},
   "onboardingTitle3": "Déjà un ticket papier ? Scannez-le.",
-  "@onboardingTitle3": {
-    "description": "Titre du troisième écran de présentation."
-  },
+  "@onboardingTitle3": {"description": "Titre du troisième écran de présentation."},
   "onboardingBody3": "Scannez son QR code : votre position et l'attente estimée s'affichent sur votre mobile, où que vous soyez.",
-  "@onboardingBody3": {
-    "description": "Texte du troisième écran de présentation."
-  },
+  "@onboardingBody3": {"description": "Texte du troisième écran de présentation."},
   "ticketServedNote": "Votre passage est terminé. Vous pouvez reprendre un ticket à tout moment.",
   "notifTicketConfirmedTitle": "Votre ticket {number} est confirmé",
   "notifTicketConfirmedBody": "Vous êtes inscrit dans la file {service} de l’agence {agency}.",
@@ -923,84 +438,18 @@
   "moreNotificationsSubtitle": "Alertes de file d’attente et appels au guichet",
   "moreCallSound": "Son à l’appel",
   "moreCallSoundSubtitle": "Fait sonner le téléphone quand votre numéro est appelé",
-  "@notifTicketConfirmedTitle": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "@notifTicketConfirmedBody": {
-    "placeholders": {
-      "service": {
-        "type": "String"
-      },
-      "agency": {
-        "type": "String"
-      }
-    }
-  },
-  "@notifProgressTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@notifProgressBody": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "@notifApproachingBody": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@notifCalledBody": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      },
-      "counter": {
-        "type": "String"
-      }
-    }
-  },
-  "@notifReminderBody": {
-    "placeholders": {
-      "counter": {
-        "type": "String"
-      }
-    }
-  },
-  "@notifAbsentBody": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "@notifResumedBody": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@notifTicketConfirmedTitle": {"description": ""},
+  "@notifTicketConfirmedBody": {"description": ""},
+  "@notifProgressTitle": {"description": ""},
+  "@notifProgressBody": {"description": ""},
+  "@notifApproachingBody": {"description": ""},
+  "@notifCalledBody": {"description": ""},
+  "@notifReminderBody": {"description": ""},
+  "@notifAbsentBody": {"description": ""},
+  "@notifResumedBody": {"description": ""},
   "notifDelete": "Supprimer la notification",
   "notifUnreadCount": "{count, plural, =0{Aucune non lue} =1{1 non lue} other{{count} non lues}}",
-  "@notifUnreadCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@notifUnreadCount": {"description": ""},
   "profilePhotoTitle": "Photo de profil",
   "profilePhotoHint": "Touchez la photo pour la changer",
   "profilePhotoCamera": "Prendre une photo",
@@ -1010,18 +459,12 @@
   "profilePhotoRemoved": "Photo de profil supprimée",
   "profilePhotoFailed": "Impossible de mettre à jour la photo de profil",
   "emailInvalid": "Saisissez une adresse e-mail valide.",
-  "@emailInvalid": {
-    "description": "Validation locale avant envoi, pour éviter un aller-retour réseau sur une adresse manifestement fausse."
-  },
+  "@emailInvalid": {"description": "Validation locale avant envoi, pour éviter un aller-retour réseau sur une adresse manifestement fausse."},
   "networkError": "Serveur injoignable. Vérifiez votre connexion.",
-  "@networkError": {
-    "description": "Erreur de transport (pas de réseau, délai dépassé) : distincte d'un refus du serveur."
-  },
+  "@networkError": {"description": "Erreur de transport (pas de réseau, délai dépassé) : distincte d'un refus du serveur."},
   "organizationTypeOther": "Autre",
   "trackingStatusDone": "Terminé",
-  "@trackingStatusDone": {
-    "description": "Statut d'un ticket dont le service est rendu ou annulé."
-  },
+  "@trackingStatusDone": {"description": "Statut d'un ticket dont le service est rendu ou annulé."},
   "accountDisabled": "Ce compte a été désactivé. Contactez votre organisation.",
   "accountLocked": "Trop de tentatives. Réessayez dans quelques minutes.",
   "authErrorGeneric": "La connexion a échoué. Réessayez.",
@@ -1089,21 +532,9 @@
   "feedbackMessage": "Votre message",
   "feedbackMessageHint": "Décrivez ce qui s'est passé, en quelques phrases.",
   "feedbackMessageCounter": "{count}/1000",
-  "@feedbackMessageCounter": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@feedbackMessageCounter": {"description": ""},
   "feedbackMessageTooShort": "Encore {count} caractères.",
-  "@feedbackMessageTooShort": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@feedbackMessageTooShort": {"description": ""},
   "feedbackSubmit": "Envoyer",
   "feedbackSent": "Merci, votre retour est envoyé.",
   "feedbackRateLimited": "Vous avez envoyé plusieurs retours récemment. Réessayez dans une heure.",
@@ -1146,800 +577,325 @@
   "actionTakeNewTicket": "Prendre un ticket",
   "actionWait": "Patientez",
   "errRateLimitedSeconds": "Trop de tentatives. Patientez {seconds} secondes.",
-  "@errRateLimitedSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
+  "@errRateLimitedSeconds": {"description": ""},
   "errIncident": "Référence : {id}",
-  "@errIncident": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
+  "@errIncident": {"description": ""},
   "widgetEmptyTitle": "Aucun ticket",
-  "@widgetEmptyTitle": {
-    "description": "Titre du widget d'écran d'accueil quand aucun ticket n'est actif."
-  },
+  "@widgetEmptyTitle": {"description": "Titre du widget d'écran d'accueil quand aucun ticket n'est actif."},
   "widgetEmptyBody": "Touchez pour en prendre un",
-  "@widgetEmptyBody": {
-    "description": "Invitation du widget d'écran d'accueil quand aucun ticket n'est actif."
-  },
+  "@widgetEmptyBody": {"description": "Invitation du widget d'écran d'accueil quand aucun ticket n'est actif."},
   "widgetPosition": "Position {position}",
-  "@widgetPosition": {
-    "description": "Position dans la file, telle qu'affichée par le widget d'écran d'accueil.",
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
+  "@widgetPosition": {"description": "Position dans la file, telle qu'affichée par le widget d'écran d'accueil."},
   "widgetEta": "≈ {minutes} min",
-  "@widgetEta": {
-    "description": "Attente estimée, telle qu'affichée par le widget d'écran d'accueil.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@widgetEta": {"description": "Attente estimée, telle qu'affichée par le widget d'écran d'accueil."},
   "widgetUpdated": "Mis à jour à {time}",
-  "@widgetUpdated": {
-    "description": "Heure de dernière mise à jour du widget d'écran d'accueil.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@widgetUpdated": {"description": "Heure de dernière mise à jour du widget d'écran d'accueil."},
   "widgetCounterPaused": "Guichet en pause",
-  "@widgetCounterPaused": {
-    "description": "Widget : un guichet de la file est en pause, heure de reprise inconnue."
-  },
+  "@widgetCounterPaused": {"description": "Widget : un guichet de la file est en pause, heure de reprise inconnue."},
   "widgetCounterPausedUntil": "Pause jusqu'à {time}",
-  "@widgetCounterPausedUntil": {
-    "description": "Widget : un guichet de la file est en pause jusqu'à une heure connue.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@widgetCounterPausedUntil": {"description": "Widget : un guichet de la file est en pause jusqu'à une heure connue."},
   "moreHomeWidget": "Widget d'écran d'accueil",
-  "@moreHomeWidget": {
-    "description": "Entrée de menu qui propose d'épingler le widget."
-  },
+  "@moreHomeWidget": {"description": "Entrée de menu qui propose d'épingler le widget."},
   "moreHomeWidgetSubtitle": "Votre ticket visible sans ouvrir l'application",
-  "@moreHomeWidgetSubtitle": {
-    "description": "Sous-titre de l'entrée de menu du widget."
-  },
+  "@moreHomeWidgetSubtitle": {"description": "Sous-titre de l'entrée de menu du widget."},
   "homeWidgetPinConfirm": "Confirmez l'ajout dans la fenêtre du lanceur.",
-  "@homeWidgetPinConfirm": {
-    "description": "Message affiché après une demande d'épinglage du widget."
-  },
+  "@homeWidgetPinConfirm": {"description": "Message affiché après une demande d'épinglage du widget."},
   "homeWidgetPinUnsupported": "Votre lanceur ne permet pas d'ajouter le widget depuis l'application. Ajoutez-le depuis l'écran d'accueil.",
-  "@homeWidgetPinUnsupported": {
-    "description": "Message affiché quand le lanceur refuse l'épinglage."
-  },
+  "@homeWidgetPinUnsupported": {"description": "Message affiché quand le lanceur refuse l'épinglage."},
   "homeWidgetInviteTitle": "Suivez votre position depuis l'accueil",
-  "@homeWidgetInviteTitle": {
-    "description": "Titre de la proposition d'épingler le widget, sur l'écran de confirmation d'un ticket."
-  },
+  "@homeWidgetInviteTitle": {"description": "Titre de la proposition d'épingler le widget, sur l'écran de confirmation d'un ticket."},
   "homeWidgetInviteBody": "Ajoutez le widget TONDE pour voir votre numéro, votre position et l'attente sans ouvrir l'application.",
-  "@homeWidgetInviteBody": {
-    "description": "Corps de la proposition d'épingler le widget."
-  },
+  "@homeWidgetInviteBody": {"description": "Corps de la proposition d'épingler le widget."},
   "homeWidgetInviteAccept": "Ajouter le widget",
-  "@homeWidgetInviteAccept": {
-    "description": "Bouton qui demande l'épinglage du widget."
-  },
+  "@homeWidgetInviteAccept": {"description": "Bouton qui demande l'épinglage du widget."},
   "homeWidgetInviteLater": "Plus tard",
-  "@homeWidgetInviteLater": {
-    "description": "Bouton qui écarte la proposition d'épingler le widget."
-  },
+  "@homeWidgetInviteLater": {"description": "Bouton qui écarte la proposition d'épingler le widget."},
   "moreHomeWidgetAdded": "Déjà sur votre écran d'accueil",
-  "@moreHomeWidgetAdded": {
-    "description": "Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil."
-  },
+  "@moreHomeWidgetAdded": {"description": "Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil."},
   "homeWidgetAlreadyPlaced": "Le widget est déjà sur votre écran d'accueil. Pour le retirer, maintenez-le appuyé.",
-  "@homeWidgetAlreadyPlaced": {
-    "description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."
-  },
+  "@homeWidgetAlreadyPlaced": {"description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."},
   "passTitle": "Votre ticket",
-  "@passTitle": {
-    "description": "Titre du pass ticket plein écran."
-  },
+  "@passTitle": {"description": "Titre du pass ticket plein écran."},
   "passLive": "En direct",
-  "@passLive": {
-    "description": "Badge indiquant que la position est poussée en temps réel par le serveur."
-  },
+  "@passLive": {"description": "Badge indiquant que la position est poussée en temps réel par le serveur."},
   "passTakenAt": "Pris à {time}",
-  "@passTakenAt": {
-    "description": "Heure de prise du ticket, {time} est une heure au format HH:mm.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@passTakenAt": {"description": "Heure de prise du ticket, {time} est une heure au format HH:mm."},
   "passEtaClock": "Passage prévu vers {time}",
-  "@passEtaClock": {
-    "description": "Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@passEtaClock": {"description": "Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes."},
   "passQrEnlarge": "Agrandir le QR code",
-  "@passQrEnlarge": {
-    "description": "Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran."
-  },
+  "@passQrEnlarge": {"description": "Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran."},
   "passProgressTitle": "Votre progression",
-  "@passProgressTitle": {
-    "description": "Titre de la section de progression de la file sur le pass ticket."
-  },
+  "@passProgressTitle": {"description": "Titre de la section de progression de la file sur le pass ticket."},
   "passAwaitingCall": "En attente d'appel",
-  "@passAwaitingCall": {
-    "description": "Légende sous le nom du guichet tant que le ticket n'a pas été appelé."
-  },
+  "@passAwaitingCall": {"description": "Légende sous le nom du guichet tant que le ticket n'a pas été appelé."},
   "passViewDetails": "Voir les détails",
-  "@passViewDetails": {
-    "description": "Bouton qui ouvre l'écran de suivi détaillé du ticket."
-  },
+  "@passViewDetails": {"description": "Bouton qui ouvre l'écran de suivi détaillé du ticket."},
   "passOffline": "Hors ligne",
-  "@passOffline": {
-    "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
-  },
+  "@passOffline": {"description": "Badge du pass quand aucune mise à jour de la file n'est disponible."},
   "scanTitle": "Scanner un ticket papier",
-  "@scanTitle": {
-    "description": "Titre de l'écran de scan d'un ticket papier."
-  },
+  "@scanTitle": {"description": "Titre de l'écran de scan d'un ticket papier."},
   "scanHint": "Placez le QR code du ticket dans le cadre",
-  "@scanHint": {
-    "description": "Consigne sous le cadre de visée."
-  },
+  "@scanHint": {"description": "Consigne sous le cadre de visée."},
   "scanTorch": "Lampe",
-  "@scanTorch": {
-    "description": "Bouton qui allume la lampe du téléphone pendant le scan."
-  },
+  "@scanTorch": {"description": "Bouton qui allume la lampe du téléphone pendant le scan."},
   "scanNotTonde": "Ce QR code n'est pas un ticket TONDE.",
-  "@scanNotTonde": {
-    "description": "Message quand le QR scanné n'est pas un ticket."
-  },
+  "@scanNotTonde": {"description": "Message quand le QR scanné n'est pas un ticket."},
   "scanPermissionTitle": "Accès à la caméra refusé",
-  "@scanPermissionTitle": {
-    "description": "Titre quand la caméra est refusée."
-  },
+  "@scanPermissionTitle": {"description": "Titre quand la caméra est refusée."},
   "scanPermissionBody": "Autorisez la caméra dans les réglages du téléphone pour scanner votre ticket.",
-  "@scanPermissionBody": {
-    "description": "Explication quand la caméra est refusée."
-  },
+  "@scanPermissionBody": {"description": "Explication quand la caméra est refusée."},
   "scanUnavailable": "La caméra n'est pas disponible sur cet appareil.",
-  "@scanUnavailable": {
-    "description": "Message quand aucune caméra n'est utilisable."
-  },
+  "@scanUnavailable": {"description": "Message quand aucune caméra n'est utilisable."},
   "scannedTitle": "Ticket papier",
-  "@scannedTitle": {
-    "description": "Titre de l'écran qui affiche un ticket papier scanné."
-  },
+  "@scannedTitle": {"description": "Titre de l'écran qui affiche un ticket papier scanné."},
   "scannedReadOnly": "Lecture seule : ce ticket n'est pas lié à votre compte, vous ne recevrez pas d'alerte. Tirez vers le bas pour actualiser.",
-  "@scannedReadOnly": {
-    "description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."
-  },
+  "@scannedReadOnly": {"description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."},
   "scannedNotFoundTitle": "Ticket introuvable",
-  "@scannedNotFoundTitle": {
-    "description": "Titre quand le QR ne correspond à aucun ticket."
-  },
+  "@scannedNotFoundTitle": {"description": "Titre quand le QR ne correspond à aucun ticket."},
   "scannedNotFoundBody": "Ce ticket n'existe pas ou date de plus de 24 heures.",
-  "@scannedNotFoundBody": {
-    "description": "Explication quand le ticket scanné est inconnu ou expiré."
-  },
+  "@scannedNotFoundBody": {"description": "Explication quand le ticket scanné est inconnu ou expiré."},
   "scanAgain": "Scanner un autre ticket",
-  "@scanAgain": {
-    "description": "Bouton pour relancer le scan."
-  },
+  "@scanAgain": {"description": "Bouton pour relancer le scan."},
   "homeScanAction": "J'ai un ticket papier",
-  "@homeScanAction": {
-    "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
-  },
+  "@homeScanAction": {"description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."},
   "closureWaited": "{minutes} min d'attente",
-  "@closureWaited": {
-    "description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@closureWaited": {"description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel."},
   "closureAtCounter": "{minutes} min au guichet",
-  "@closureAtCounter": {
-    "description": "Bilan après passage : durée réelle du service au guichet.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@closureAtCounter": {"description": "Bilan après passage : durée réelle du service au guichet."},
   "historyTitle": "Mes passages",
-  "@historyTitle": {
-    "description": "Titre du journal des tickets terminés (onglet Tickets)."
-  },
+  "@historyTitle": {"description": "Titre du journal des tickets terminés (onglet Tickets)."},
   "historyAverageWait": "Attente moyenne : {minutes} min",
-  "@historyAverageWait": {
-    "description": "Journal des passages : attente moyenne réelle sur les passages servis.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@historyAverageWait": {"description": "Journal des passages : attente moyenne réelle sur les passages servis."},
   "historyServed": "Servi",
-  "@historyServed": {
-    "description": "Journal des passages : ticket servi, sans durée connue."
-  },
+  "@historyServed": {"description": "Journal des passages : ticket servi, sans durée connue."},
   "historyCancelled": "Annulé",
-  "@historyCancelled": {
-    "description": "Journal des passages : ticket annulé ou expiré."
-  },
+  "@historyCancelled": {"description": "Journal des passages : ticket annulé ou expiré."},
   "absentTimeLeft": "Encore {remaining} pour reprendre votre place",
-  "@absentTimeLeft": {
-    "description": "Absence : temps restant de la fenêtre de reprise, à la seconde.",
-    "placeholders": {
-      "remaining": {
-        "type": "String"
-      }
-    }
-  },
+  "@absentTimeLeft": {"description": "Absence : temps restant de la fenêtre de reprise, à la seconde."},
   "absentLastChance": "Dernière chance : une nouvelle absence annulera votre ticket.",
-  "@absentLastChance": {
-    "description": "Absence : une nouvelle absence clôturerait le ticket."
-  },
+  "@absentLastChance": {"description": "Absence : une nouvelle absence clôturerait le ticket."},
   "absentRecoveryRefused": "Absences répétées : le retour en file n'est plus possible. Annulez ce ticket pour en prendre un nouveau.",
-  "@absentRecoveryRefused": {
-    "description": "Absence : le serveur refuse le retour en file (plafond atteint)."
-  },
+  "@absentRecoveryRefused": {"description": "Absence : le serveur refuse le retour en file (plafond atteint)."},
   "forgotPasswordLink": "Mot de passe oublié ?",
-  "@forgotPasswordLink": {
-    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
-  },
+  "@forgotPasswordLink": {"description": "Lien vers la réinitialisation, sur l'écran de connexion."},
   "forgotPasswordTitle": "Mot de passe oublié",
-  "@forgotPasswordTitle": {
-    "description": "Titre de l'écran de demande de réinitialisation."
-  },
+  "@forgotPasswordTitle": {"description": "Titre de l'écran de demande de réinitialisation."},
   "forgotPasswordIntro": "Indiquez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
-  "@forgotPasswordIntro": {
-    "description": "Explication en tête de l'écran de demande."
-  },
+  "@forgotPasswordIntro": {"description": "Explication en tête de l'écran de demande."},
   "forgotPasswordSend": "Envoyer le lien",
-  "@forgotPasswordSend": {
-    "description": "Bouton : demander le lien de réinitialisation."
-  },
+  "@forgotPasswordSend": {"description": "Bouton : demander le lien de réinitialisation."},
   "forgotPasswordHaveLink": "J'ai reçu le lien",
-  "@forgotPasswordHaveLink": {
-    "description": "Passer à la saisie du lien reçu par e-mail."
-  },
+  "@forgotPasswordHaveLink": {"description": "Passer à la saisie du lien reçu par e-mail."},
   "forgotPasswordSentTitle": "Vérifiez vos e-mails",
-  "@forgotPasswordSentTitle": {
-    "description": "Titre de la confirmation neutre après la demande."
-  },
+  "@forgotPasswordSentTitle": {"description": "Titre de la confirmation neutre après la demande."},
   "forgotPasswordSentBody": "Si un compte existe pour {email}, un lien vient d'y être envoyé. Il est valable 30 minutes. Pensez à vérifier vos indésirables, puis copiez le lien et collez-le ici.",
-  "@forgotPasswordSentBody": {
-    "description": "Confirmation neutre : ne dit jamais si le compte existe.",
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
+  "@forgotPasswordSentBody": {"description": "Confirmation neutre : ne dit jamais si le compte existe."},
   "forgotPasswordResend": "Renvoyer ou changer d'adresse",
-  "@forgotPasswordResend": {
-    "description": "Revenir au formulaire de demande."
-  },
+  "@forgotPasswordResend": {"description": "Revenir au formulaire de demande."},
   "backToLogin": "Retour à la connexion",
-  "@backToLogin": {
-    "description": "Lien de retour vers l'écran de connexion."
-  },
+  "@backToLogin": {"description": "Lien de retour vers l'écran de connexion."},
   "resetPasswordTitle": "Nouveau mot de passe",
-  "@resetPasswordTitle": {
-    "description": "Titre de l'écran de réinitialisation."
-  },
+  "@resetPasswordTitle": {"description": "Titre de l'écran de réinitialisation."},
   "resetPasswordIntro": "Collez le lien reçu par e-mail, puis choisissez votre nouveau mot de passe.",
-  "@resetPasswordIntro": {
-    "description": "Explication quand le lien doit être collé."
-  },
+  "@resetPasswordIntro": {"description": "Explication quand le lien doit être collé."},
   "resetPasswordIntroFromLink": "Choisissez votre nouveau mot de passe.",
-  "@resetPasswordIntroFromLink": {
-    "description": "Explication quand le lien a été ouvert directement."
-  },
+  "@resetPasswordIntroFromLink": {"description": "Explication quand le lien a été ouvert directement."},
   "resetLinkDetected": "Lien de réinitialisation reconnu",
-  "@resetLinkDetected": {
-    "description": "Le jeton est venu de l'adresse ouverte."
-  },
+  "@resetLinkDetected": {"description": "Le jeton est venu de l'adresse ouverte."},
   "resetTokenLabel": "Lien reçu par e-mail",
-  "@resetTokenLabel": {
-    "description": "Champ où coller le lien de réinitialisation."
-  },
+  "@resetTokenLabel": {"description": "Champ où coller le lien de réinitialisation."},
   "resetPasteLink": "Coller le lien",
-  "@resetPasteLink": {
-    "description": "Bouton : coller le presse-papiers dans le champ du lien."
-  },
+  "@resetPasteLink": {"description": "Bouton : coller le presse-papiers dans le champ du lien."},
   "resetTokenInvalidFormat": "Ce n'est pas un lien de réinitialisation Tonde. Copiez le lien entier depuis l'e-mail.",
-  "@resetTokenInvalidFormat": {
-    "description": "Le texte collé ne contient pas de jeton plausible."
-  },
+  "@resetTokenInvalidFormat": {"description": "Le texte collé ne contient pas de jeton plausible."},
   "newPasswordLabel": "Nouveau mot de passe",
-  "@newPasswordLabel": {
-    "description": "Champ du nouveau mot de passe."
-  },
+  "@newPasswordLabel": {"description": "Champ du nouveau mot de passe."},
   "newPasswordHelper": "8 caractères au minimum.",
-  "@newPasswordHelper": {
-    "description": "Aide sous le champ du nouveau mot de passe."
-  },
+  "@newPasswordHelper": {"description": "Aide sous le champ du nouveau mot de passe."},
   "confirmPasswordLabel": "Confirmer le mot de passe",
-  "@confirmPasswordLabel": {
-    "description": "Champ de confirmation du nouveau mot de passe."
-  },
+  "@confirmPasswordLabel": {"description": "Champ de confirmation du nouveau mot de passe."},
   "passwordsDoNotMatch": "Les deux mots de passe ne correspondent pas.",
-  "@passwordsDoNotMatch": {
-    "description": "Validation : confirmation différente."
-  },
+  "@passwordsDoNotMatch": {"description": "Validation : confirmation différente."},
   "passwordTooLong": "Mot de passe trop long : 72 octets au maximum.",
-  "@passwordTooLong": {
-    "description": "Validation : limite bcrypt du serveur."
-  },
+  "@passwordTooLong": {"description": "Validation : limite bcrypt du serveur."},
   "resetTokenExpired": "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il reste valable 30 minutes.",
-  "@resetTokenExpired": {
-    "description": "Erreur INVALID_RESET_TOKEN."
-  },
+  "@resetTokenExpired": {"description": "Erreur INVALID_RESET_TOKEN."},
   "resetPasswordNotSet": "Ce compte se connecte sans mot de passe (code reçu par SMS). Utilisez votre numéro de téléphone pour vous connecter.",
-  "@resetPasswordNotSet": {
-    "description": "Erreur PASSWORD_NOT_SET."
-  },
+  "@resetPasswordNotSet": {"description": "Erreur PASSWORD_NOT_SET."},
   "resetRequestNewLink": "Demander un nouveau lien",
-  "@resetRequestNewLink": {
-    "description": "Après un lien refusé : refaire la demande."
-  },
+  "@resetRequestNewLink": {"description": "Après un lien refusé : refaire la demande."},
   "resetPasswordSubmit": "Enregistrer le mot de passe",
-  "@resetPasswordSubmit": {
-    "description": "Bouton : valider le nouveau mot de passe."
-  },
+  "@resetPasswordSubmit": {"description": "Bouton : valider le nouveau mot de passe."},
   "passwordResetDone": "Mot de passe modifié. Connectez-vous avec le nouveau ; vos autres appareils ont été déconnectés.",
-  "@passwordResetDone": {
-    "description": "Bandeau de connexion après une réinitialisation réussie."
-  },
+  "@passwordResetDone": {"description": "Bandeau de connexion après une réinitialisation réussie."},
   "agencyMessageTitle": "Message de l'agence",
-  "@agencyMessageTitle": {
-    "description": "Titre du bandeau de message diffusé par l'agence."
-  },
+  "@agencyMessageTitle": {"description": "Titre du bandeau de message diffusé par l'agence."},
   "agencyMessageFrom": "Message · {agency}",
-  "@agencyMessageFrom": {
-    "description": "Titre du bandeau de message, avec le nom de l'agence.",
-    "placeholders": {
-      "agency": {
-        "type": "String"
-      }
-    }
-  },
+  "@agencyMessageFrom": {"description": "Titre du bandeau de message, avec le nom de l'agence."},
   "paperTicketNote": "Ticket papier ajouté à votre compte. Gardez le papier : le guichet peut vous le demander.",
-  "@paperTicketNote": {
-    "description": "Rappel sur le pass d'un ticket papier rattaché."
-  },
+  "@paperTicketNote": {"description": "Rappel sur le pass d'un ticket papier rattaché."},
   "scannedPaperNotClaimable": "Ticket papier déjà lié à un compte, ou clos. Lecture seule : vous ne recevrez pas d'alerte pour ce ticket.",
-  "@scannedPaperNotClaimable": {
-    "description": "Ticket papier scanné mais non rattachable."
-  },
+  "@scannedPaperNotClaimable": {"description": "Ticket papier scanné mais non rattachable."},
   "scannedIsYours": "C'est votre ticket {number} : il est déjà suivi dans l'application.",
-  "@scannedIsYours": {
-    "description": "Le QR scanné est celui du ticket déjà suivi.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@scannedIsYours": {"description": "Le QR scanné est celui du ticket déjà suivi."},
   "claimOpenMyTicket": "Ouvrir mon ticket",
-  "@claimOpenMyTicket": {
-    "description": "Ouvrir le suivi du ticket actif."
-  },
+  "@claimOpenMyTicket": {"description": "Ouvrir le suivi du ticket actif."},
   "claimDone": "Ticket ajouté : vous serez alerté à l'appel.",
-  "@claimDone": {
-    "description": "Confirmation après rattachement d'un ticket papier."
-  },
+  "@claimDone": {"description": "Confirmation après rattachement d'un ticket papier."},
   "claimBody": "Ce ticket papier n'est lié à aucun compte. Ajoutez-le pour suivre votre place et être alerté à l'appel, même loin du guichet.",
-  "@claimBody": {
-    "description": "Explication au-dessus du bouton de rattachement."
-  },
+  "@claimBody": {"description": "Explication au-dessus du bouton de rattachement."},
   "claimButton": "Ajouter à mon compte",
-  "@claimButton": {
-    "description": "Bouton : rattacher le ticket papier au compte."
-  },
+  "@claimButton": {"description": "Bouton : rattacher le ticket papier au compte."},
   "claimAlreadyActive": "Vous suivez déjà le ticket {number}. Annulez-le d'abord pour ajouter celui-ci.",
-  "@claimAlreadyActive": {
-    "description": "Refus : un ticket est déjà actif.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@claimAlreadyActive": {"description": "Refus : un ticket est déjà actif."},
   "claimNotClaimable": "Ce ticket ne peut plus être ajouté : il est déjà lié à un compte ou n'est plus actif.",
-  "@claimNotClaimable": {
-    "description": "Refus TICKET_NOT_CLAIMABLE."
-  },
+  "@claimNotClaimable": {"description": "Refus TICKET_NOT_CLAIMABLE."},
   "claimOffline": "Pas de connexion. L'ajout au compte demande Internet ; réessayez une fois connecté.",
-  "@claimOffline": {
-    "description": "Rattachement impossible hors ligne."
-  },
+  "@claimOffline": {"description": "Rattachement impossible hors ligne."},
   "claimFailed": "L'ajout a échoué. Réessayez dans un instant.",
-  "@claimFailed": {
-    "description": "Échec générique du rattachement."
-  },
+  "@claimFailed": {"description": "Échec générique du rattachement."},
   "homeGreeting": "Bonjour, {name}",
-  "@homeGreeting": {
-    "description": "Salutation de l'accueil, avec le prénom.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "@homeGreeting": {"description": "Salutation de l'accueil, avec le prénom."},
   "moreAccountSubtitle": "Photo, nom et coordonnées",
-  "@moreAccountSubtitle": {
-    "description": "Sous-titre de la tuile de compte (onglet Plus)."
-  },
+  "@moreAccountSubtitle": {"description": "Sous-titre de la tuile de compte (onglet Plus)."},
   "organizationsTitle": "Organisations",
-  "@organizationsTitle": {
-    "description": "Titre de la liste des organisations."
-  },
+  "@organizationsTitle": {"description": "Titre de la liste des organisations."},
   "stateLabel": "État",
-  "@stateLabel": {
-    "description": "Libellé de la ligne qui donne l'état exact du ticket."
-  },
+  "@stateLabel": {"description": "Libellé de la ligne qui donne l'état exact du ticket."},
   "stateNext": "Vous êtes le prochain",
-  "@stateNext": {
-    "description": "Le client est le prochain à être appelé (personne devant lui)."
-  },
+  "@stateNext": {"description": "Le client est le prochain à être appelé (personne devant lui)."},
   "stateCalledValue": "Appelé maintenant",
-  "@stateCalledValue": {
-    "description": "Valeur de la ligne État quand le ticket est appelé."
-  },
+  "@stateCalledValue": {"description": "Valeur de la ligne État quand le ticket est appelé."},
   "stateCalledBody": "Présentez-vous au {counter} avec votre ticket.",
-  "@stateCalledBody": {
-    "description": "Consigne quand le ticket est appelé à un guichet connu.",
-    "placeholders": {
-      "counter": {
-        "type": "String"
-      }
-    }
-  },
+  "@stateCalledBody": {"description": "Consigne quand le ticket est appelé à un guichet connu."},
   "stateCounterOnScreen": "Voir l'écran d'appel",
-  "@stateCounterOnScreen": {
-    "description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."
-  },
+  "@stateCounterOnScreen": {"description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."},
   "stateAtCounterTitle": "Vous êtes au guichet",
-  "@stateAtCounterTitle": {
-    "description": "Le client est pris en charge au guichet."
-  },
+  "@stateAtCounterTitle": {"description": "Le client est pris en charge au guichet."},
   "stateAtCounterValue": "Au guichet",
-  "@stateAtCounterValue": {
-    "description": "Valeur courte de la ligne État pendant la prise en charge."
-  },
+  "@stateAtCounterValue": {"description": "Valeur courte de la ligne État pendant la prise en charge."},
   "stateAtCounterBody": "Prise en charge en cours au {counter}.",
-  "@stateAtCounterBody": {
-    "description": "Prise en charge en cours à un guichet connu.",
-    "placeholders": {
-      "counter": {
-        "type": "String"
-      }
-    }
-  },
+  "@stateAtCounterBody": {"description": "Prise en charge en cours à un guichet connu."},
   "stateAtCounterBodyNoCounter": "Prise en charge en cours.",
-  "@stateAtCounterBodyNoCounter": {
-    "description": "Prise en charge en cours, guichet inconnu."
-  },
+  "@stateAtCounterBodyNoCounter": {"description": "Prise en charge en cours, guichet inconnu."},
   "stateAbsentBody": "Votre numéro a été appelé en votre absence.",
-  "@stateAbsentBody": {
-    "description": "Explication de l'état absent."
-  },
+  "@stateAbsentBody": {"description": "Explication de l'état absent."},
   "stateDoneBody": "Merci de votre visite. Vous pouvez reprendre un ticket à tout moment.",
-  "@stateDoneBody": {
-    "description": "Explication d'un passage terminé."
-  },
+  "@stateDoneBody": {"description": "Explication d'un passage terminé."},
   "stateCancelledBody": "Ce ticket n'est plus dans la file.",
-  "@stateCancelledBody": {
-    "description": "Explication d'un ticket annulé ou expiré."
-  },
+  "@stateCancelledBody": {"description": "Explication d'un ticket annulé ou expiré."},
   "showMyTicket": "Afficher mon ticket",
-  "@showMyTicket": {
-    "description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."
-  },
+  "@showMyTicket": {"description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."},
   "notifNextTitle": "Vous êtes le prochain !",
-  "@notifNextTitle": {
-    "description": "Notification : plus personne devant le client."
-  },
+  "@notifNextTitle": {"description": "Notification : plus personne devant le client."},
   "notifNextBody": "Le ticket {number} sera appelé au prochain tour. Restez près des guichets.",
-  "@notifNextBody": {
-    "description": "Notification : plus personne devant le client.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@notifNextBody": {"description": "Notification : plus personne devant le client."},
   "notifCounterChangedTitle": "Changement de guichet",
-  "@notifCounterChangedTitle": {
-    "description": "Notification : le guichet où se présenter a changé."
-  },
+  "@notifCounterChangedTitle": {"description": "Notification : le guichet où se présenter a changé."},
   "notifCounterChangedBody": "Le ticket {number} est désormais attendu au {counter}.",
-  "@notifCounterChangedBody": {
-    "description": "Notification : le guichet où se présenter a changé.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      },
-      "counter": {
-        "type": "String"
-      }
-    }
-  },
+  "@notifCounterChangedBody": {"description": "Notification : le guichet où se présenter a changé."},
   "notifCancelledTitle": "Votre ticket a été annulé",
-  "@notifCancelledTitle": {
-    "description": "Notification : le ticket a été annulé ou a expiré."
-  },
+  "@notifCancelledTitle": {"description": "Notification : le ticket a été annulé ou a expiré."},
   "notifCancelledBody": "Le ticket {number} n'est plus dans la file. Reprenez un ticket si besoin.",
-  "@notifCancelledBody": {
-    "description": "Notification : le ticket a été annulé ou a expiré.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "@notifCancelledBody": {"description": "Notification : le ticket a été annulé ou a expiré."},
   "liveAheadTitle": "{count, plural, =1{1 personne devant vous} other{{count} personnes devant vous}}",
-  "@liveAheadTitle": {
-    "description": "Notification de suivi en direct : personnes devant le client.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@liveAheadTitle": {"description": "Notification de suivi en direct : personnes devant le client."},
   "liveTicketLine": "Ticket {number} · {detail}",
-  "@liveTicketLine": {
-    "description": "Notification de suivi en direct : numéro puis détail.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      },
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
+  "@liveTicketLine": {"description": "Notification de suivi en direct : numéro puis détail."},
   "liveEta": "environ {minutes} min d'attente",
-  "@liveEta": {
-    "description": "Notification de suivi en direct : attente estimée.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "@liveEta": {"description": "Notification de suivi en direct : attente estimée."},
   "legalSection": "Informations légales",
-  "@legalSection": {
-    "description": "Titre de la section qui regroupe les pages légales dans l'onglet Plus."
-  },
+  "@legalSection": {"description": "Titre de la section qui regroupe les pages légales dans l'onglet Plus."},
   "legalPrivacy": "Politique de confidentialité",
-  "@legalPrivacy": {
-    "description": "Lien vers la politique de confidentialité publique."
-  },
+  "@legalPrivacy": {"description": "Lien vers la politique de confidentialité publique."},
   "legalTerms": "Conditions d'utilisation",
-  "@legalTerms": {
-    "description": "Lien vers les conditions d'utilisation publiques."
-  },
+  "@legalTerms": {"description": "Lien vers les conditions d'utilisation publiques."},
   "legalNotice": "Mentions légales",
-  "@legalNotice": {
-    "description": "Lien vers les mentions légales publiques."
-  },
+  "@legalNotice": {"description": "Lien vers les mentions légales publiques."},
   "legalLicenses": "Licences",
-  "@legalLicenses": {
-    "description": "Lien vers la page des licences et de la propriété intellectuelle."
-  },
+  "@legalLicenses": {"description": "Lien vers la page des licences et de la propriété intellectuelle."},
   "legalOpenError": "Impossible d'ouvrir cette page.",
-  "@legalOpenError": {
-    "description": "Message affiché quand aucun navigateur ne peut ouvrir une page légale."
-  },
+  "@legalOpenError": {"description": "Message affiché quand aucun navigateur ne peut ouvrir une page légale."},
   "deleteAccount": "Supprimer mon compte",
-  "@deleteAccount": {
-    "description": "Entrée de l'onglet Plus qui supprime définitivement le compte."
-  },
+  "@deleteAccount": {"description": "Entrée de l'onglet Plus qui supprime définitivement le compte."},
   "deleteAccountConfirmTitle": "Supprimer définitivement mon compte ?",
-  "@deleteAccountConfirmTitle": {
-    "description": "Titre de la confirmation de suppression de compte."
-  },
+  "@deleteAccountConfirmTitle": {"description": "Titre de la confirmation de suppression de compte."},
   "deleteAccountConfirmBody": "Vos données personnelles seront anonymisées, votre ticket en cours annulé et votre session fermée. Saisissez votre mot de passe pour confirmer.",
-  "@deleteAccountConfirmBody": {
-    "description": "Explication affichée avant la suppression définitive du compte."
-  },
+  "@deleteAccountConfirmBody": {"description": "Explication affichée avant la suppression définitive du compte."},
   "deleteAccountSecret": "Mot de passe",
-  "@deleteAccountSecret": {
-    "description": "Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS."
-  },
+  "@deleteAccountSecret": {"description": "Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS."},
   "deleteAccountConfirm": "Supprimer définitivement",
-  "@deleteAccountConfirm": {
-    "description": "Bouton qui confirme la suppression du compte."
-  },
+  "@deleteAccountConfirm": {"description": "Bouton qui confirme la suppression du compte."},
   "deleteAccountSuccess": "Compte supprimé.",
-  "@deleteAccountSuccess": {
-    "description": "Message affiché après une suppression réussie."
-  },
+  "@deleteAccountSuccess": {"description": "Message affiché après une suppression réussie."},
   "deleteAccountError": "Suppression impossible : {reason}",
-  "@deleteAccountError": {
-    "description": "Message d'erreur de suppression de compte.",
-    "placeholders": {
-      "reason": {
-        "type": "String",
-        "example": "Mot de passe incorrect."
-      }
-    }
-  },
+  "@deleteAccountError": {"description": "Message d'erreur de suppression de compte."},
   "deleteAccountBadPassword": "Mot de passe incorrect ou manquant.",
-  "@deleteAccountBadPassword": {
-    "description": "Mot de passe refusé lors de la suppression du compte."
-  },
+  "@deleteAccountBadPassword": {"description": "Mot de passe refusé lors de la suppression du compte."},
   "deleteAccountNeedsSupport": "Ce compte n'a pas de mot de passe. Contactez l'assistance TONDE pour le supprimer.",
-  "@deleteAccountNeedsSupport": {
-    "description": "Compte sans mot de passe (inscrit par SMS) : la suppression passe par l'assistance."
-  },
+  "@deleteAccountNeedsSupport": {"description": "Compte sans mot de passe (inscrit par SMS) : la suppression passe par l'assistance."},
   "featureComingSoon": "Bientôt disponible",
-  "@featureComingSoon": {
-    "description": "Libellé affiché quand une fonction n'est pas encore activée."
-  },
+  "@featureComingSoon": {"description": "Libellé affiché quand une fonction n'est pas encore activée."},
   "comingSoonPasswordReset": "Le mot de passe oublié sera disponible dans une prochaine version.",
-  "@comingSoonPasswordReset": {
-    "description": "Explication quand la réinitialisation du mot de passe est désactivée."
-  },
+  "@comingSoonPasswordReset": {"description": "Explication quand la réinitialisation du mot de passe est désactivée."},
   "comingSoonEmailVerification": "La vérification de l'adresse e-mail sera disponible dans une prochaine version.",
-  "@comingSoonEmailVerification": {
-    "description": "Explication quand la vérification de l'adresse e-mail est désactivée."
-  },
+  "@comingSoonEmailVerification": {"description": "Explication quand la vérification de l'adresse e-mail est désactivée."},
   "comingSoonPhoneOtp": "La connexion par code SMS sera disponible dans une prochaine version.",
-  "@comingSoonPhoneOtp": {
-    "description": "Explication quand la connexion par code SMS est désactivée."
-  },
+  "@comingSoonPhoneOtp": {"description": "Explication quand la connexion par code SMS est désactivée."},
   "phoneSignInTitle": "Se connecter par SMS",
-  "@phoneSignInTitle": {
-    "description": "Titre de la connexion par code SMS."
-  },
+  "@phoneSignInTitle": {"description": "Titre de la connexion par code SMS."},
   "phoneSignInSubtitle": "Indiquez votre numéro de téléphone : nous vous enverrons un code de 6 chiffres.",
-  "@phoneSignInSubtitle": {
-    "description": "Introduction de la connexion par code SMS."
-  },
+  "@phoneSignInSubtitle": {"description": "Introduction de la connexion par code SMS."},
   "phoneLabel": "Numéro de téléphone",
-  "@phoneLabel": {
-    "description": "Libellé du champ de numéro de téléphone."
-  },
+  "@phoneLabel": {"description": "Libellé du champ de numéro de téléphone."},
   "otpLabel": "Code de vérification",
-  "@otpLabel": {
-    "description": "Libellé du champ du code de vérification."
-  },
+  "@otpLabel": {"description": "Libellé du champ du code de vérification."},
   "sendOtpButton": "Envoyer le code",
-  "@sendOtpButton": {
-    "description": "Bouton d'envoi du code SMS."
-  },
+  "@sendOtpButton": {"description": "Bouton d'envoi du code SMS."},
   "otpRequestedTitle": "Code envoyé",
-  "@otpRequestedTitle": {
-    "description": "Titre de confirmation d'un code envoyé."
-  },
+  "@otpRequestedTitle": {"description": "Titre de confirmation d'un code envoyé."},
   "otpRequestedBody": "Un code de 6 chiffres vient d'être envoyé à {phone}. Saisissez-le pour vous connecter.",
-  "@otpRequestedBody": {
-    "description": "Confirmation d'un code envoyé, avec le numéro destinataire.",
-    "placeholders": {
-      "phone": {
-        "type": "String"
-      }
-    }
-  },
+  "@otpRequestedBody": {"description": "Confirmation d'un code envoyé, avec le numéro destinataire."},
   "otpVerifyButton": "Se connecter",
-  "@otpVerifyButton": {
-    "description": "Bouton de connexion après saisie du code."
-  },
+  "@otpVerifyButton": {"description": "Bouton de connexion après saisie du code."},
   "otpResend": "Renvoyer le code",
-  "@otpResend": {
-    "description": "Bouton de renvoi du code SMS."
-  },
+  "@otpResend": {"description": "Bouton de renvoi du code SMS."},
   "otpResendIn": "Renvoyer dans {seconds} s",
-  "@otpResendIn": {
-    "description": "Libellé de décompte avant renvoi du code.",
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
+  "@otpResendIn": {"description": "Libellé de décompte avant renvoi du code."},
   "otpInvalid": "Le code est incorrect ou a expiré.",
-  "@otpInvalid": {
-    "description": "Message quand le code est refusé."
-  },
+  "@otpInvalid": {"description": "Message quand le code est refusé."},
   "otpRateLimited": "Trop de tentatives. Réessayez dans {seconds} s.",
-  "@otpRateLimited": {
-    "description": "Message quand trop de codes ont été demandés.",
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
+  "@otpRateLimited": {"description": "Message quand trop de codes ont été demandés."},
   "emailVerificationTitle": "Vérifiez votre e-mail",
-  "@emailVerificationTitle": {
-    "description": "Titre de l'écran de vérification d'adresse e-mail."
-  },
+  "@emailVerificationTitle": {"description": "Titre de l'écran de vérification d'adresse e-mail."},
   "emailVerificationBody": "Nous avons envoyé un message à {email}. Confirmez votre adresse pour activer votre compte.",
-  "@emailVerificationBody": {
-    "description": "Introduction de la vérification d'adresse e-mail.",
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
+  "@emailVerificationBody": {"description": "Introduction de la vérification d'adresse e-mail."},
   "emailVerificationResend": "Renvoyer l'e-mail",
-  "@emailVerificationResend": {
-    "description": "Bouton de renvoi de l'e-mail de vérification."
-  },
+  "@emailVerificationResend": {"description": "Bouton de renvoi de l'e-mail de vérification."},
   "emailVerificationCheck": "J'ai vérifié mon adresse",
-  "@emailVerificationCheck": {
-    "description": "Bouton lancé après vérification de l'adresse."
-  },
+  "@emailVerificationCheck": {"description": "Bouton lancé après vérification de l'adresse."},
   "registerVerificationNote": "Aucune vérification d'e-mail pour le moment : votre compte est créé immédiatement.",
-  "@registerVerificationNote": {
-    "description": "Note affichée sur l'inscription quand la vérification est désactivée."
-  },
+  "@registerVerificationNote": {"description": "Note affichée sur l'inscription quand la vérification est désactivée."},
   "notifMarkAllRead": "Tout marquer comme lu",
-  "@notifMarkAllRead": {
-    "description": "Action de marquer toutes les notifications comme lues."
-  },
+  "@notifMarkAllRead": {"description": "Action de marquer toutes les notifications comme lues."},
   "notifClearAll": "Tout effacer",
-  "@notifClearAll": {
-    "description": "Action de vider l'historique des notifications."
-  },
+  "@notifClearAll": {"description": "Action de vider l'historique des notifications."},
   "notifSectionToday": "Aujourd'hui",
-  "@notifSectionToday": {
-    "description": "Titre de la section des notifications du jour."
-  },
+  "@notifSectionToday": {"description": "Titre de la section des notifications du jour."},
   "notifSectionYesterday": "Hier",
-  "@notifSectionYesterday": {
-    "description": "Titre de la section des notifications d'hier."
-  },
+  "@notifSectionYesterday": {"description": "Titre de la section des notifications d'hier."},
   "notifSectionEarlier": "Plus tôt",
-  "@notifSectionEarlier": {
-    "description": "Titre de la section des notifications plus anciennes."
-  },
+  "@notifSectionEarlier": {"description": "Titre de la section des notifications plus anciennes."},
   "notifAllRead": "Tout est lu",
-  "@notifAllRead": {
-    "description": "Message affiché quand toutes les notifications sont lues."
-  },
+  "@notifAllRead": {"description": "Message affiché quand toutes les notifications sont lues."},
   "onboardingTitleCall": "On vous appelle au guichet.",
-  "@onboardingTitleCall": {
-    "description": "Titre de la présentation sur l'appel au guichet."
-  },
+  "@onboardingTitleCall": {"description": "Titre de la présentation sur l'appel au guichet."},
   "onboardingBodyCall": "Votre téléphone sonne en plein écran dès qu'on appelle votre numéro, même si vous êtes dans une autre application.",
-  "@onboardingBodyCall": {
-    "description": "Texte de la présentation sur l'appel au guichet."
-  },
+  "@onboardingBodyCall": {"description": "Texte de la présentation sur l'appel au guichet."},
   "phoneInvalid": "Numéro de téléphone invalide.",
-  "@phoneInvalid": {
-    "description": "Message quand le numéro de téléphone est invalide."
-  },
+  "@phoneInvalid": {"description": "Message quand le numéro de téléphone est invalide."},
   "otpLengthInvalid": "Le code doit comporter 6 chiffres.",
-  "@otpLengthInvalid": {
-    "description": "Message quand le code n'a pas le bon nombre de chiffres."
-  },
+  "@otpLengthInvalid": {"description": "Message quand le code n'a pas le bon nombre de chiffres."},
   "rdvNewBooking": "Nouvelle réservation",
   "@rdvNewBooking": {"description": "Texte du flux de réservation (lot B)."},
   "rdvNewBookingTitle": "Nouvelle réservation",
@@ -2051,5 +1007,7 @@
   "rdvBookingPendingTitle": "Demande envoyée",
   "@rdvBookingPendingTitle": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
   "rdvBookingPendingBody": "Votre demande est en attente de confirmation par l'agence. Vous la retrouverez dans l'onglet Rendez-vous.",
-  "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."}
+  "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
+  "rdvSummaryAddress": "Adresse",
+  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."}
 }

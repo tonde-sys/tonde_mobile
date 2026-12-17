@@ -616,10 +616,7 @@ class _SlotCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final time = _formatTime(
-      slot.startAt,
-      Localizations.localeOf(context),
-    );
+    final time = _formatTime(slot.startAt, Localizations.localeOf(context));
     final closed = slot.status == SlotStatus.closed;
     final unavailable = !slot.available;
     final accent = closed || slot.isFull
@@ -948,8 +945,9 @@ class _ReviewPane extends StatelessWidget {
     }
 
     final date = state.selectedDate;
-    final dateLabel =
-        date == null ? '—' : _dayLabel(date, l10n, Localizations.localeOf(context));
+    final dateLabel = date == null
+        ? '—'
+        : _dayLabel(date, l10n, Localizations.localeOf(context));
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 8),
@@ -993,6 +991,14 @@ class _ReviewPane extends StatelessWidget {
                 label: l10n.rdvSummaryAgency,
                 value: agency.name,
               ),
+              if (agency.address.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                RdvInfoLine(
+                  icon: CupertinoIcons.map_pin,
+                  label: l10n.rdvSummaryAddress,
+                  value: agency.address,
+                ),
+              ],
               const SizedBox(height: 10),
               RdvInfoLine(
                 icon: CupertinoIcons.square_on_square,

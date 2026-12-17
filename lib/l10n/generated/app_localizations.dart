@@ -3537,6 +3537,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.'**
   String get rdvBookingPendingBody;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse'**
+  String get rdvSummaryAddress;
 }
 
 class _AppLocalizationsDelegate

@@ -1965,4 +1965,7 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get rdvBookingPendingBody =>
       'Icisabo cawe birindiriwe kwemezwa n\'ikaranti. Ucazongana muri ruhande rw\'amaderange.';
+
+  @override
+  String get rdvSummaryAddress => 'Aderesi';
 }

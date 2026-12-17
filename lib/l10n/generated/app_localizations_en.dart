@@ -1961,4 +1961,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rdvBookingPendingBody =>
       'Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.';
+
+  @override
+  String get rdvSummaryAddress => 'Address';
 }
