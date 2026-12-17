@@ -358,356 +358,768 @@
   "actionTakeNewTicket": "Fata itike",
   "actionWait": "Tegereza",
   "errRateLimitedSeconds": "Wagerageje kenshi. Tegereza amasegonda {seconds}.",
-  "@errRateLimitedSeconds": {"description": ""},
+  "@errRateLimitedSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "errIncident": "Inomero: {id}",
-  "@errIncident": {"description": ""},
+  "@errIncident": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "widgetEmptyTitle": "Nta tike",
-  "@widgetEmptyTitle": {"description": "Titre du widget d'écran d'accueil quand aucun ticket n'est actif."},
+  "@widgetEmptyTitle": {
+    "description": "Titre du widget d'écran d'accueil quand aucun ticket n'est actif."
+  },
   "widgetEmptyBody": "Kanda ufate itike",
-  "@widgetEmptyBody": {"description": "Invitation du widget d'écran d'accueil quand aucun ticket n'est actif."},
+  "@widgetEmptyBody": {
+    "description": "Invitation du widget d'écran d'accueil quand aucun ticket n'est actif."
+  },
   "widgetPosition": "Umwanya {position}",
-  "@widgetPosition": {"description": "Position dans la file, telle qu'affichée par le widget d'écran d'accueil."},
+  "@widgetPosition": {
+    "description": "Position dans la file, telle qu'affichée par le widget d'écran d'accueil.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
   "widgetEta": "≈ {minutes} min",
-  "@widgetEta": {"description": "Attente estimée, telle qu'affichée par le widget d'écran d'accueil."},
+  "@widgetEta": {
+    "description": "Attente estimée, telle qu'affichée par le widget d'écran d'accueil.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "widgetUpdated": "Byavuguruwe saa {time}",
-  "@widgetUpdated": {"description": "Heure de dernière mise à jour du widget d'écran d'accueil."},
+  "@widgetUpdated": {
+    "description": "Heure de dernière mise à jour du widget d'écran d'accueil.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "widgetCounterPaused": "Icyumba kirahagaze",
-  "@widgetCounterPaused": {"description": "Widget : un guichet de la file est en pause, heure de reprise inconnue."},
+  "@widgetCounterPaused": {
+    "description": "Widget : un guichet de la file est en pause, heure de reprise inconnue."
+  },
   "widgetCounterPausedUntil": "Bihagaze kugeza {time}",
-  "@widgetCounterPausedUntil": {"description": "Widget : un guichet de la file est en pause jusqu'à une heure connue."},
+  "@widgetCounterPausedUntil": {
+    "description": "Widget : un guichet de la file est en pause jusqu'à une heure connue.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "moreHomeWidget": "Widgeti y'ecran y'itangiriro",
-  "@moreHomeWidget": {"description": "Entrée de menu qui propose d'épingler le widget."},
+  "@moreHomeWidget": {
+    "description": "Entrée de menu qui propose d'épingler le widget."
+  },
   "moreHomeWidgetSubtitle": "Itike yawe iragaragara utarinjiye muri porogaramu",
-  "@moreHomeWidgetSubtitle": {"description": "Sous-titre de l'entrée de menu du widget."},
+  "@moreHomeWidgetSubtitle": {
+    "description": "Sous-titre de l'entrée de menu du widget."
+  },
   "homeWidgetPinConfirm": "Emeza ko wongeyeko widgeti.",
-  "@homeWidgetPinConfirm": {"description": "Message affiché après une demande d'épinglage du widget."},
+  "@homeWidgetPinConfirm": {
+    "description": "Message affiché après une demande d'épinglage du widget."
+  },
   "homeWidgetPinUnsupported": "Ecran yawe ntishobora kwongerako widgeti uhereye muri porogaramu. Yongeza ku ecran y'itangiriro.",
-  "@homeWidgetPinUnsupported": {"description": "Message affiché quand le lanceur refuse l'épinglage."},
+  "@homeWidgetPinUnsupported": {
+    "description": "Message affiché quand le lanceur refuse l'épinglage."
+  },
   "homeWidgetInviteTitle": "Kurikirana ikibanza cawe kuva ku ecran y'itangiriro",
-  "@homeWidgetInviteTitle": {"description": "Titre de la proposition d'épingler le widget, sur l'écran de confirmation d'un ticket."},
+  "@homeWidgetInviteTitle": {
+    "description": "Titre de la proposition d'épingler le widget, sur l'écran de confirmation d'un ticket."
+  },
   "homeWidgetInviteBody": "Ongeraho widgeti TONDE kugira ngo ubone inomero, ikibanza n'igihe gisigaye utarinze gufungura porogaramu.",
-  "@homeWidgetInviteBody": {"description": "Corps de la proposition d'épingler le widget."},
+  "@homeWidgetInviteBody": {
+    "description": "Corps de la proposition d'épingler le widget."
+  },
   "homeWidgetInviteAccept": "Ongeraho widgeti",
-  "@homeWidgetInviteAccept": {"description": "Bouton qui demande l'épinglage du widget."},
+  "@homeWidgetInviteAccept": {
+    "description": "Bouton qui demande l'épinglage du widget."
+  },
   "homeWidgetInviteLater": "Nyuma",
-  "@homeWidgetInviteLater": {"description": "Bouton qui écarte la proposition d'épingler le widget."},
+  "@homeWidgetInviteLater": {
+    "description": "Bouton qui écarte la proposition d'épingler le widget."
+  },
   "moreHomeWidgetAdded": "Isanzwe ku ecran y'itangiriro",
-  "@moreHomeWidgetAdded": {"description": "Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil."},
+  "@moreHomeWidgetAdded": {
+    "description": "Sous-titre de l'entrée de menu quand le widget est déjà posé sur l'écran d'accueil."
+  },
   "homeWidgetAlreadyPlaced": "Widgeti isanzwe iri ku ecran y'itangiriro yawe. Kugira ngo uyikureho, yikomeze.",
-  "@homeWidgetAlreadyPlaced": {"description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."},
+  "@homeWidgetAlreadyPlaced": {
+    "description": "Message affiché quand on appuie sur l'entrée widget alors qu'il est déjà posé."
+  },
   "passTitle": "Itike yawe",
-  "@passTitle": {"description": "Titre du pass ticket plein écran."},
+  "@passTitle": {
+    "description": "Titre du pass ticket plein écran."
+  },
   "passLive": "Mu gihe nyacyo",
-  "@passLive": {"description": "Badge indiquant que la position est poussée en temps réel par le serveur."},
+  "@passLive": {
+    "description": "Badge indiquant que la position est poussée en temps réel par le serveur."
+  },
   "passTakenAt": "Yafashwe i Saa {time}",
-  "@passTakenAt": {"description": "Heure de prise du ticket, {time} est une heure au format HH:mm."},
+  "@passTakenAt": {
+    "description": "Heure de prise du ticket, {time} est une heure au format HH:mm.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "passEtaClock": "Biteganijwe nko saa {time}",
-  "@passEtaClock": {"description": "Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes."},
+  "@passEtaClock": {
+    "description": "Heure approximative de passage, {time} est une heure HH:mm arrondie aux 5 minutes.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "passQrEnlarge": "Kwagura QR code",
-  "@passQrEnlarge": {"description": "Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran."},
+  "@passQrEnlarge": {
+    "description": "Libellé d'accessibilité du QR code du pass, qui l'ouvre en plein écran."
+  },
   "passProgressTitle": "Aho mugeze",
-  "@passProgressTitle": {"description": "Titre de la section de progression de la file sur le pass ticket."},
+  "@passProgressTitle": {
+    "description": "Titre de la section de progression de la file sur le pass ticket."
+  },
   "passAwaitingCall": "Utegereje gutumirwa",
-  "@passAwaitingCall": {"description": "Légende sous le nom du guichet tant que le ticket n'a pas été appelé."},
+  "@passAwaitingCall": {
+    "description": "Légende sous le nom du guichet tant que le ticket n'a pas été appelé."
+  },
   "passViewDetails": "Raba amakuru",
-  "@passViewDetails": {"description": "Bouton qui ouvre l'écran de suivi détaillé du ticket."},
+  "@passViewDetails": {
+    "description": "Bouton qui ouvre l'écran de suivi détaillé du ticket."
+  },
   "passOffline": "Ntakwirakwizwa",
-  "@passOffline": {"description": "Badge du pass quand aucune mise à jour de la file n'est disponible."},
+  "@passOffline": {
+    "description": "Badge du pass quand aucune mise à jour de la file n'est disponible."
+  },
   "scanTitle": "Sikana itike y'impapuro",
-  "@scanTitle": {"description": "Titre de l'écran de scan d'un ticket papier."},
+  "@scanTitle": {
+    "description": "Titre de l'écran de scan d'un ticket papier."
+  },
   "scanHint": "Shira QR code y'itike mu kazu",
-  "@scanHint": {"description": "Consigne sous le cadre de visée."},
+  "@scanHint": {
+    "description": "Consigne sous le cadre de visée."
+  },
   "scanTorch": "Itara",
-  "@scanTorch": {"description": "Bouton qui allume la lampe du téléphone pendant le scan."},
+  "@scanTorch": {
+    "description": "Bouton qui allume la lampe du téléphone pendant le scan."
+  },
   "scanNotTonde": "Iyi QR code si itike ya TONDE.",
-  "@scanNotTonde": {"description": "Message quand le QR scanné n'est pas un ticket."},
+  "@scanNotTonde": {
+    "description": "Message quand le QR scanné n'est pas un ticket."
+  },
   "scanPermissionTitle": "Kamera ntiyemerewe",
-  "@scanPermissionTitle": {"description": "Titre quand la caméra est refusée."},
+  "@scanPermissionTitle": {
+    "description": "Titre quand la caméra est refusée."
+  },
   "scanPermissionBody": "Emerera kamera mu mategeko ya telefone kugira usikane itike yawe.",
-  "@scanPermissionBody": {"description": "Explication quand la caméra est refusée."},
+  "@scanPermissionBody": {
+    "description": "Explication quand la caméra est refusée."
+  },
   "scanUnavailable": "Kamera ntiboneka kuri iki gikoresho.",
-  "@scanUnavailable": {"description": "Message quand aucune caméra n'est utilisable."},
+  "@scanUnavailable": {
+    "description": "Message quand aucune caméra n'est utilisable."
+  },
   "scannedTitle": "Itike y'impapuro",
-  "@scannedTitle": {"description": "Titre de l'écran qui affiche un ticket papier scanné."},
+  "@scannedTitle": {
+    "description": "Titre de l'écran qui affiche un ticket papier scanné."
+  },
   "scannedReadOnly": "Gusoma gusa: iyi tike ntifatanye na konti yawe, ntuzoronka imenyesha. Kwegera hasi kugira uvugurure.",
-  "@scannedReadOnly": {"description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."},
+  "@scannedReadOnly": {
+    "description": "Avertissement honnête : le ticket scanné n'est pas rattaché au compte."
+  },
   "scannedNotFoundTitle": "Itike ntiyabonetse",
-  "@scannedNotFoundTitle": {"description": "Titre quand le QR ne correspond à aucun ticket."},
+  "@scannedNotFoundTitle": {
+    "description": "Titre quand le QR ne correspond à aucun ticket."
+  },
   "scannedNotFoundBody": "Iyi tike ntibaho canke imaze amasaha arenga 24.",
-  "@scannedNotFoundBody": {"description": "Explication quand le ticket scanné est inconnu ou expiré."},
+  "@scannedNotFoundBody": {
+    "description": "Explication quand le ticket scanné est inconnu ou expiré."
+  },
   "scanAgain": "Sikana iyindi tike",
-  "@scanAgain": {"description": "Bouton pour relancer le scan."},
+  "@scanAgain": {
+    "description": "Bouton pour relancer le scan."
+  },
   "homeScanAction": "Mfise itike y'impapuro",
-  "@homeScanAction": {"description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."},
+  "@homeScanAction": {
+    "description": "Bouton d'accueil qui ouvre le scan d'un ticket papier."
+  },
   "closureWaited": "Wategereje iminota {minutes}",
-  "@closureWaited": {"description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel."},
+  "@closureWaited": {
+    "description": "Bilan après passage : attente réelle entre la prise du ticket et l'appel."
+  },
   "closureAtCounter": "Iminota {minutes} ku idirishya",
-  "@closureAtCounter": {"description": "Bilan après passage : durée réelle du service au guichet."},
+  "@closureAtCounter": {
+    "description": "Bilan après passage : durée réelle du service au guichet."
+  },
   "historyTitle": "Ingendo zanje",
-  "@historyTitle": {"description": "Titre du journal des tickets terminés (onglet Tickets)."},
+  "@historyTitle": {
+    "description": "Titre du journal des tickets terminés (onglet Tickets)."
+  },
   "historyAverageWait": "Ugutegereza kwa misi yose: iminota {minutes}",
-  "@historyAverageWait": {"description": "Journal des passages : attente moyenne réelle sur les passages servis."},
+  "@historyAverageWait": {
+    "description": "Journal des passages : attente moyenne réelle sur les passages servis."
+  },
   "historyServed": "Wakiriwe",
-  "@historyServed": {"description": "Journal des passages : ticket servi, sans durée connue."},
+  "@historyServed": {
+    "description": "Journal des passages : ticket servi, sans durée connue."
+  },
   "historyCancelled": "Yahagaritswe",
-  "@historyCancelled": {"description": "Journal des passages : ticket annulé ou expiré."},
+  "@historyCancelled": {
+    "description": "Journal des passages : ticket annulé ou expiré."
+  },
   "absentTimeLeft": "Hasigaye {remaining} ngo usubire ku murongo",
-  "@absentTimeLeft": {"description": "Absence : temps restant de la fenêtre de reprise, à la seconde."},
+  "@absentTimeLeft": {
+    "description": "Absence : temps restant de la fenêtre de reprise, à la seconde."
+  },
   "absentLastChance": "Ubwa nyuma: nimba utabonetse kandi, itike yawe izohagarikwa.",
-  "@absentLastChance": {"description": "Absence : une nouvelle absence clôturerait le ticket."},
+  "@absentLastChance": {
+    "description": "Absence : une nouvelle absence clôturerait le ticket."
+  },
   "absentRecoveryRefused": "Ntiwabonetse incuro nyinshi: ntushobora gusubira ku murongo. Hagarika iyi tike ufate iyindi.",
-  "@absentRecoveryRefused": {"description": "Absence : le serveur refuse le retour en file (plafond atteint)."},
+  "@absentRecoveryRefused": {
+    "description": "Absence : le serveur refuse le retour en file (plafond atteint)."
+  },
   "forgotPasswordLink": "Wibagiye ijambo ry'ibanga?",
-  "@forgotPasswordLink": {"description": "Lien vers la réinitialisation, sur l'écran de connexion."},
+  "@forgotPasswordLink": {
+    "description": "Lien vers la réinitialisation, sur l'écran de connexion."
+  },
   "forgotPasswordTitle": "Wibagiye ijambo ry'ibanga",
-  "@forgotPasswordTitle": {"description": "Titre de l'écran de demande de réinitialisation."},
+  "@forgotPasswordTitle": {
+    "description": "Titre de l'écran de demande de réinitialisation."
+  },
   "forgotPasswordIntro": "Andika aderese imeyili ya konte yawe. Turakurungikira umuhora wo guhitamwo ijambo ry'ibanga rishasha.",
-  "@forgotPasswordIntro": {"description": "Explication en tête de l'écran de demande."},
+  "@forgotPasswordIntro": {
+    "description": "Explication en tête de l'écran de demande."
+  },
   "forgotPasswordSend": "Rungika umuhora",
-  "@forgotPasswordSend": {"description": "Bouton : demander le lien de réinitialisation."},
+  "@forgotPasswordSend": {
+    "description": "Bouton : demander le lien de réinitialisation."
+  },
   "forgotPasswordHaveLink": "Naronse umuhora",
-  "@forgotPasswordHaveLink": {"description": "Passer à la saisie du lien reçu par e-mail."},
+  "@forgotPasswordHaveLink": {
+    "description": "Passer à la saisie du lien reçu par e-mail."
+  },
   "forgotPasswordSentTitle": "Raba imeyili zawe",
-  "@forgotPasswordSentTitle": {"description": "Titre de la confirmation neutre après la demande."},
+  "@forgotPasswordSentTitle": {
+    "description": "Titre de la confirmation neutre après la demande."
+  },
   "forgotPasswordSentBody": "Nimba hariho konte ya {email}, umuhora umaze kurungikwa. Uzomara iminota 30. Raba no mu zitagomba, hanyuma ukoporore umuhora uwushire ngaha.",
-  "@forgotPasswordSentBody": {"description": "Confirmation neutre : ne dit jamais si le compte existe."},
+  "@forgotPasswordSentBody": {
+    "description": "Confirmation neutre : ne dit jamais si le compte existe."
+  },
   "forgotPasswordResend": "Subira urungike canke uhindure aderese",
-  "@forgotPasswordResend": {"description": "Revenir au formulaire de demande."},
+  "@forgotPasswordResend": {
+    "description": "Revenir au formulaire de demande."
+  },
   "backToLogin": "Subira ku kwinjira",
-  "@backToLogin": {"description": "Lien de retour vers l'écran de connexion."},
+  "@backToLogin": {
+    "description": "Lien de retour vers l'écran de connexion."
+  },
   "resetPasswordTitle": "Ijambo ry'ibanga rishasha",
-  "@resetPasswordTitle": {"description": "Titre de l'écran de réinitialisation."},
+  "@resetPasswordTitle": {
+    "description": "Titre de l'écran de réinitialisation."
+  },
   "resetPasswordIntro": "Shira umuhora waronse kuri imeyili, hanyuma uhitemwo ijambo ry'ibanga rishasha.",
-  "@resetPasswordIntro": {"description": "Explication quand le lien doit être collé."},
+  "@resetPasswordIntro": {
+    "description": "Explication quand le lien doit être collé."
+  },
   "resetPasswordIntroFromLink": "Hitamwo ijambo ry'ibanga rishasha.",
-  "@resetPasswordIntroFromLink": {"description": "Explication quand le lien a été ouvert directement."},
+  "@resetPasswordIntroFromLink": {
+    "description": "Explication quand le lien a été ouvert directement."
+  },
   "resetLinkDetected": "Umuhora wamenyekanye",
-  "@resetLinkDetected": {"description": "Le jeton est venu de l'adresse ouverte."},
+  "@resetLinkDetected": {
+    "description": "Le jeton est venu de l'adresse ouverte."
+  },
   "resetTokenLabel": "Umuhora waronse kuri imeyili",
-  "@resetTokenLabel": {"description": "Champ où coller le lien de réinitialisation."},
+  "@resetTokenLabel": {
+    "description": "Champ où coller le lien de réinitialisation."
+  },
   "resetPasteLink": "Shira umuhora",
-  "@resetPasteLink": {"description": "Bouton : coller le presse-papiers dans le champ du lien."},
+  "@resetPasteLink": {
+    "description": "Bouton : coller le presse-papiers dans le champ du lien."
+  },
   "resetTokenInvalidFormat": "Uyu si umuhora wa Tonde. Koporora umuhora wose uri muri imeyili.",
-  "@resetTokenInvalidFormat": {"description": "Le texte collé ne contient pas de jeton plausible."},
+  "@resetTokenInvalidFormat": {
+    "description": "Le texte collé ne contient pas de jeton plausible."
+  },
   "newPasswordLabel": "Ijambo ry'ibanga rishasha",
-  "@newPasswordLabel": {"description": "Champ du nouveau mot de passe."},
+  "@newPasswordLabel": {
+    "description": "Champ du nouveau mot de passe."
+  },
   "newPasswordHelper": "Nibura indome 8.",
-  "@newPasswordHelper": {"description": "Aide sous le champ du nouveau mot de passe."},
+  "@newPasswordHelper": {
+    "description": "Aide sous le champ du nouveau mot de passe."
+  },
   "confirmPasswordLabel": "Emeza ijambo ry'ibanga",
-  "@confirmPasswordLabel": {"description": "Champ de confirmation du nouveau mot de passe."},
+  "@confirmPasswordLabel": {
+    "description": "Champ de confirmation du nouveau mot de passe."
+  },
   "passwordsDoNotMatch": "Amajambo y'ibanga yompi ntasa.",
-  "@passwordsDoNotMatch": {"description": "Validation : confirmation différente."},
+  "@passwordsDoNotMatch": {
+    "description": "Validation : confirmation différente."
+  },
   "passwordTooLong": "Ijambo ry'ibanga rirarengeje: ntirirenze ibice 72.",
-  "@passwordTooLong": {"description": "Validation : limite bcrypt du serveur."},
+  "@passwordTooLong": {
+    "description": "Validation : limite bcrypt du serveur."
+  },
   "resetTokenExpired": "Uyu muhora warahejeje canke waramaze gukoreshwa. Saba uwundi: umara iminota 30.",
-  "@resetTokenExpired": {"description": "Erreur INVALID_RESET_TOKEN."},
+  "@resetTokenExpired": {
+    "description": "Erreur INVALID_RESET_TOKEN."
+  },
   "resetPasswordNotSet": "Iyi konte yinjira ata jambo ry'ibanga (kode ya SMS). Koresha inomero ya terefone yawe kugira winjire.",
-  "@resetPasswordNotSet": {"description": "Erreur PASSWORD_NOT_SET."},
+  "@resetPasswordNotSet": {
+    "description": "Erreur PASSWORD_NOT_SET."
+  },
   "resetRequestNewLink": "Saba umuhora mushasha",
-  "@resetRequestNewLink": {"description": "Après un lien refusé : refaire la demande."},
+  "@resetRequestNewLink": {
+    "description": "Après un lien refusé : refaire la demande."
+  },
   "resetPasswordSubmit": "Bika ijambo ry'ibanga",
-  "@resetPasswordSubmit": {"description": "Bouton : valider le nouveau mot de passe."},
+  "@resetPasswordSubmit": {
+    "description": "Bouton : valider le nouveau mot de passe."
+  },
   "passwordResetDone": "Ijambo ry'ibanga ryahinduwe. Injira ukoresheje irishasha; ibindi bikoresho vyawe vyasohowe.",
-  "@passwordResetDone": {"description": "Bandeau de connexion après une réinitialisation réussie."},
+  "@passwordResetDone": {
+    "description": "Bandeau de connexion après une réinitialisation réussie."
+  },
   "agencyMessageTitle": "Ubutumwa bw'ishami",
-  "@agencyMessageTitle": {"description": "Titre du bandeau de message diffusé par l'agence."},
+  "@agencyMessageTitle": {
+    "description": "Titre du bandeau de message diffusé par l'agence."
+  },
   "agencyMessageFrom": "Ubutumwa · {agency}",
-  "@agencyMessageFrom": {"description": "Titre du bandeau de message, avec le nom de l'agence."},
+  "@agencyMessageFrom": {
+    "description": "Titre du bandeau de message, avec le nom de l'agence."
+  },
   "paperTicketNote": "Itike y'urupapuro yongewe kuri konte yawe. Bika urupapuro: ku idirisha barashobora kurugusaba.",
-  "@paperTicketNote": {"description": "Rappel sur le pass d'un ticket papier rattaché."},
+  "@paperTicketNote": {
+    "description": "Rappel sur le pass d'un ticket papier rattaché."
+  },
   "scannedPaperNotClaimable": "Itike y'urupapuro yamaze guhuzwa na konte, canke yarangiye. Ni ukuraba gusa: ntuzoronka integuza kuri iyi tike.",
-  "@scannedPaperNotClaimable": {"description": "Ticket papier scanné mais non rattachable."},
+  "@scannedPaperNotClaimable": {
+    "description": "Ticket papier scanné mais non rattachable."
+  },
   "scannedIsYours": "Iyi ni itike yawe {number}: isanzwe ikurikiranwa muri porogarama.",
-  "@scannedIsYours": {"description": "Le QR scanné est celui du ticket déjà suivi."},
+  "@scannedIsYours": {
+    "description": "Le QR scanné est celui du ticket déjà suivi."
+  },
   "claimOpenMyTicket": "Fungura itike yanje",
-  "@claimOpenMyTicket": {"description": "Ouvrir le suivi du ticket actif."},
+  "@claimOpenMyTicket": {
+    "description": "Ouvrir le suivi du ticket actif."
+  },
   "claimDone": "Itike yongewe: uzomenyeshwa igihe uhamagawe.",
-  "@claimDone": {"description": "Confirmation après rattachement d'un ticket papier."},
+  "@claimDone": {
+    "description": "Confirmation après rattachement d'un ticket papier."
+  },
   "claimBody": "Iyi tike y'urupapuro ntihuzwa na konte n'imwe. Yongeremwo kugira ukurikirane umwanya wawe kandi umenyeshwe igihe uhamagawe, naho woba kure y'idirisha.",
-  "@claimBody": {"description": "Explication au-dessus du bouton de rattachement."},
+  "@claimBody": {
+    "description": "Explication au-dessus du bouton de rattachement."
+  },
   "claimButton": "Ongera kuri konte yanje",
-  "@claimButton": {"description": "Bouton : rattacher le ticket papier au compte."},
+  "@claimButton": {
+    "description": "Bouton : rattacher le ticket papier au compte."
+  },
   "claimAlreadyActive": "Usanzwe ukurikirana itike {number}. Banza uyihagarike kugira wongeremwo iyi.",
-  "@claimAlreadyActive": {"description": "Refus : un ticket est déjà actif."},
+  "@claimAlreadyActive": {
+    "description": "Refus : un ticket est déjà actif."
+  },
   "claimNotClaimable": "Iyi tike ntigishobora kwongerwamwo: yamaze guhuzwa na konte canke ntikiri ngirakamaro.",
-  "@claimNotClaimable": {"description": "Refus TICKET_NOT_CLAIMABLE."},
+  "@claimNotClaimable": {
+    "description": "Refus TICKET_NOT_CLAIMABLE."
+  },
   "claimOffline": "Nta murongo. Kwongera kuri konte bisaba internet; subira ugerageze umaze kwifatanya.",
-  "@claimOffline": {"description": "Rattachement impossible hors ligne."},
+  "@claimOffline": {
+    "description": "Rattachement impossible hors ligne."
+  },
   "claimFailed": "Kwongeramwo vyanse. Subira ugerageze mu kanya.",
-  "@claimFailed": {"description": "Échec générique du rattachement."},
+  "@claimFailed": {
+    "description": "Échec générique du rattachement."
+  },
   "homeGreeting": "Amahoro, {name}",
-  "@homeGreeting": {"description": "Salutation de l'accueil, avec le prénom."},
+  "@homeGreeting": {
+    "description": "Salutation de l'accueil, avec le prénom."
+  },
   "moreAccountSubtitle": "Ifoto, izina n'aho ubonekera",
-  "@moreAccountSubtitle": {"description": "Sous-titre de la tuile de compte (onglet Plus)."},
+  "@moreAccountSubtitle": {
+    "description": "Sous-titre de la tuile de compte (onglet Plus)."
+  },
   "organizationsTitle": "Ibigo",
-  "@organizationsTitle": {"description": "Titre de la liste des organisations."},
+  "@organizationsTitle": {
+    "description": "Titre de la liste des organisations."
+  },
   "stateLabel": "Uko bimeze",
-  "@stateLabel": {"description": "Libellé de la ligne qui donne l'état exact du ticket."},
+  "@stateLabel": {
+    "description": "Libellé de la ligne qui donne l'état exact du ticket."
+  },
   "stateNext": "Ni wewe ukurikira",
-  "@stateNext": {"description": "Le client est le prochain à être appelé (personne devant lui)."},
+  "@stateNext": {
+    "description": "Le client est le prochain à être appelé (personne devant lui)."
+  },
   "stateCalledValue": "Wahamagawe ubu",
-  "@stateCalledValue": {"description": "Valeur de la ligne État quand le ticket est appelé."},
+  "@stateCalledValue": {
+    "description": "Valeur de la ligne État quand le ticket est appelé."
+  },
   "stateCalledBody": "Ja kuri {counter} witwaje itike yawe.",
-  "@stateCalledBody": {"description": "Consigne quand le ticket est appelé à un guichet connu."},
+  "@stateCalledBody": {
+    "description": "Consigne quand le ticket est appelé à un guichet connu."
+  },
   "stateCounterOnScreen": "Raba kuri ekarani y'ihamagara",
-  "@stateCounterOnScreen": {"description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."},
+  "@stateCounterOnScreen": {
+    "description": "Guichet pas encore transmis : le client le lit sur l'écran d'appel."
+  },
   "stateAtCounterTitle": "Uri ku idirishya",
-  "@stateAtCounterTitle": {"description": "Le client est pris en charge au guichet."},
+  "@stateAtCounterTitle": {
+    "description": "Le client est pris en charge au guichet."
+  },
   "stateAtCounterValue": "Ku idirishya",
-  "@stateAtCounterValue": {"description": "Valeur courte de la ligne État pendant la prise en charge."},
+  "@stateAtCounterValue": {
+    "description": "Valeur courte de la ligne État pendant la prise en charge."
+  },
   "stateAtCounterBody": "Uriko urakirwa kuri {counter}.",
-  "@stateAtCounterBody": {"description": "Prise en charge en cours à un guichet connu."},
+  "@stateAtCounterBody": {
+    "description": "Prise en charge en cours à un guichet connu."
+  },
   "stateAtCounterBodyNoCounter": "Uriko urakirwa.",
-  "@stateAtCounterBodyNoCounter": {"description": "Prise en charge en cours, guichet inconnu."},
+  "@stateAtCounterBodyNoCounter": {
+    "description": "Prise en charge en cours, guichet inconnu."
+  },
   "stateAbsentBody": "Inomero yawe yahamagawe udahari.",
-  "@stateAbsentBody": {"description": "Explication de l'état absent."},
+  "@stateAbsentBody": {
+    "description": "Explication de l'état absent."
+  },
   "stateDoneBody": "Murakoze kutugendera. Ushobora gufata iyindi itike igihe cose.",
-  "@stateDoneBody": {"description": "Explication d'un passage terminé."},
+  "@stateDoneBody": {
+    "description": "Explication d'un passage terminé."
+  },
   "stateCancelledBody": "Iyi tike ntikiri mu murongo.",
-  "@stateCancelledBody": {"description": "Explication d'un ticket annulé ou expiré."},
+  "@stateCancelledBody": {
+    "description": "Explication d'un ticket annulé ou expiré."
+  },
   "showMyTicket": "Erekana itike yanje",
-  "@showMyTicket": {"description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."},
+  "@showMyTicket": {
+    "description": "Bouton : ouvrir le pass (QR) quand le client est appelé ou au guichet."
+  },
   "notifNextTitle": "Ni wewe ukurikira!",
-  "@notifNextTitle": {"description": "Notification : plus personne devant le client."},
+  "@notifNextTitle": {
+    "description": "Notification : plus personne devant le client."
+  },
   "notifNextBody": "Itike {number} niyo izokurikira guhamagarwa. Guma hafi y'amadirishya.",
-  "@notifNextBody": {"description": "Notification : plus personne devant le client."},
+  "@notifNextBody": {
+    "description": "Notification : plus personne devant le client."
+  },
   "notifCounterChangedTitle": "Idirishya ryahindutse",
-  "@notifCounterChangedTitle": {"description": "Notification : le guichet où se présenter a changé."},
+  "@notifCounterChangedTitle": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
   "notifCounterChangedBody": "Itike {number} ubu irindiriwe kuri {counter}.",
-  "@notifCounterChangedBody": {"description": "Notification : le guichet où se présenter a changé."},
+  "@notifCounterChangedBody": {
+    "description": "Notification : le guichet où se présenter a changé."
+  },
   "notifCancelledTitle": "Itike yawe yahagaritswe",
-  "@notifCancelledTitle": {"description": "Notification : le ticket a été annulé ou a expiré."},
+  "@notifCancelledTitle": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
   "notifCancelledBody": "Itike {number} ntikiri mu murongo. Fata iyindi itike nibiba ngombwa.",
-  "@notifCancelledBody": {"description": "Notification : le ticket a été annulé ou a expiré."},
+  "@notifCancelledBody": {
+    "description": "Notification : le ticket a été annulé ou a expiré."
+  },
   "liveAheadTitle": "{count, plural, =1{Umuntu 1 imbere yawe} other{Abantu {count} imbere yawe}}",
-  "@liveAheadTitle": {"description": "Notification de suivi en direct : personnes devant le client."},
+  "@liveAheadTitle": {
+    "description": "Notification de suivi en direct : personnes devant le client."
+  },
   "liveTicketLine": "Itike {number} · {detail}",
-  "@liveTicketLine": {"description": "Notification de suivi en direct : numéro puis détail."},
+  "@liveTicketLine": {
+    "description": "Notification de suivi en direct : numéro puis détail."
+  },
   "liveEta": "nk'iminota {minutes} yo gutegereza",
-  "@liveEta": {"description": "Notification de suivi en direct : attente estimée."},
+  "@liveEta": {
+    "description": "Notification de suivi en direct : attente estimée."
+  },
   "legalSection": "Amakuru y'amategeko",
-  "@legalSection": {"description": "Titre de la section qui regroupe les pages légales dans l'onglet Plus."},
+  "@legalSection": {
+    "description": "Titre de la section qui regroupe les pages légales dans l'onglet Plus."
+  },
   "legalPrivacy": "Ibanga ry'amakuru yawe",
-  "@legalPrivacy": {"description": "Lien vers la politique de confidentialité publique."},
+  "@legalPrivacy": {
+    "description": "Lien vers la politique de confidentialité publique."
+  },
   "legalTerms": "Amabwiriza yo gukoresha",
-  "@legalTerms": {"description": "Lien vers les conditions d'utilisation publiques."},
+  "@legalTerms": {
+    "description": "Lien vers les conditions d'utilisation publiques."
+  },
   "legalNotice": "Ibimenyeshwa vy'amategeko",
-  "@legalNotice": {"description": "Lien vers les mentions légales publiques."},
+  "@legalNotice": {
+    "description": "Lien vers les mentions légales publiques."
+  },
   "legalLicenses": "Impushya",
-  "@legalLicenses": {"description": "Lien vers la page des licences et de la propriété intellectuelle."},
+  "@legalLicenses": {
+    "description": "Lien vers la page des licences et de la propriété intellectuelle."
+  },
   "legalOpenError": "Ntibishobotse kufungura uru rupapuro.",
-  "@legalOpenError": {"description": "Message affiché quand aucun navigateur ne peut ouvrir une page légale."},
+  "@legalOpenError": {
+    "description": "Message affiché quand aucun navigateur ne peut ouvrir une page légale."
+  },
   "deleteAccount": "Gusiba konti yanje",
-  "@deleteAccount": {"description": "Entrée de l'onglet Plus qui supprime définitivement le compte."},
+  "@deleteAccount": {
+    "description": "Entrée de l'onglet Plus qui supprime définitivement le compte."
+  },
   "deleteAccountConfirmTitle": "Gusiba burundu konti yanje?",
-  "@deleteAccountConfirmTitle": {"description": "Titre de la confirmation de suppression de compte."},
+  "@deleteAccountConfirmTitle": {
+    "description": "Titre de la confirmation de suppression de compte."
+  },
   "deleteAccountConfirmBody": "Amakuru yawe bwite azokurwako ibikuranga, itike yawe iriko irakora izohagarikwa, kandi uzosohorwa. Andika ijambo ry'ibanga kugira wemeze.",
-  "@deleteAccountConfirmBody": {"description": "Explication affichée avant la suppression définitive du compte."},
+  "@deleteAccountConfirmBody": {
+    "description": "Explication affichée avant la suppression définitive du compte."
+  },
   "deleteAccountSecret": "Ijambo ry'ibanga",
-  "@deleteAccountSecret": {"description": "Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS."},
+  "@deleteAccountSecret": {
+    "description": "Champ de confirmation : mot de passe du compte ou code OTP reçu par SMS."
+  },
   "deleteAccountConfirm": "Siba burundu",
-  "@deleteAccountConfirm": {"description": "Bouton qui confirme la suppression du compte."},
+  "@deleteAccountConfirm": {
+    "description": "Bouton qui confirme la suppression du compte."
+  },
   "deleteAccountSuccess": "Konti yasibwe.",
-  "@deleteAccountSuccess": {"description": "Message affiché après une suppression réussie."},
+  "@deleteAccountSuccess": {
+    "description": "Message affiché après une suppression réussie."
+  },
   "deleteAccountError": "Gusiba ntibikunze: {reason}",
-  "@deleteAccountError": {"description": "Message d'erreur de suppression de compte."},
+  "@deleteAccountError": {
+    "description": "Message d'erreur de suppression de compte.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Ijambo ry'ibanga ntabwo ari ryo."
+      }
+    }
+  },
   "deleteAccountBadPassword": "Ijambo ry'ibanga ntiryo canke ntiryanditswe.",
-  "@deleteAccountBadPassword": {"description": "Ijambo ry'ibanga ryanzwe mu gusiba konti."},
+  "@deleteAccountBadPassword": {
+    "description": "Ijambo ry'ibanga ryanzwe mu gusiba konti."
+  },
   "deleteAccountNeedsSupport": "Iyi konti ntigira ijambo ry'ibanga. Vugana n'abafasha ba TONDE kugira bayisibe.",
   "featureComingSoon": "Kaze nzaza",
-  "@featureComingSoon": {"description": "Libellé affiché quand une fonction n'est pas encore activée."},
+  "@featureComingSoon": {
+    "description": "Libellé affiché quand une fonction n'est pas encore activée."
+  },
   "comingSoonPasswordReset": "Ijambo ry'ibanga ryasibake rizaba ryanditswe mu gihe kizaza.",
-  "@comingSoonPasswordReset": {"description": "Explication quand la réinitialisation du mot de passe est désactivée."},
+  "@comingSoonPasswordReset": {
+    "description": "Explication quand la réinitialisation du mot de passe est désactivée."
+  },
   "comingSoonEmailVerification": "Kwemeza imero y'imeyi zizaba zikora mu gihe kizaza.",
-  "@comingSoonEmailVerification": {"description": "Explication quand la vérification de l'adresse e-mail est désactivée."},
+  "@comingSoonEmailVerification": {
+    "description": "Explication quand la vérification de l'adresse e-mail est désactivée."
+  },
   "comingSoonPhoneOtp": "Kuja mu gihe useka code ya SMS bizaba bikora mu gihe kizaza.",
-  "@comingSoonPhoneOtp": {"description": "Explication quand la connexion par code SMS est désactivée."},
+  "@comingSoonPhoneOtp": {
+    "description": "Explication quand la connexion par code SMS est désactivée."
+  },
   "phoneSignInTitle": "Kuja mu gihe useka SMS",
-  "@phoneSignInTitle": {"description": "Titre de la connexion par code SMS."},
+  "@phoneSignInTitle": {
+    "description": "Titre de la connexion par code SMS."
+  },
   "phoneSignInSubtitle": "Andika numero yawe ya telefone: tuzohereza code y'ibitari bitandatu.",
-  "@phoneSignInSubtitle": {"description": "Introduction de la connexion par code SMS."},
+  "@phoneSignInSubtitle": {
+    "description": "Introduction de la connexion par code SMS."
+  },
   "phoneLabel": "Numero ya telefone",
-  "@phoneLabel": {"description": "Libellé du champ de numéro de téléphone."},
+  "@phoneLabel": {
+    "description": "Libellé du champ de numéro de téléphone."
+  },
   "otpLabel": "Code y'ukwemeza",
-  "@otpLabel": {"description": "Libellé du champ du code de vérification."},
+  "@otpLabel": {
+    "description": "Libellé du champ du code de vérification."
+  },
   "sendOtpButton": "Kohereza code",
-  "@sendOtpButton": {"description": "Bouton d'envoi du code SMS."},
+  "@sendOtpButton": {
+    "description": "Bouton d'envoi du code SMS."
+  },
   "otpRequestedTitle": "Code yoherejwe",
-  "@otpRequestedTitle": {"description": "Titre de confirmation d'un code envoyé."},
+  "@otpRequestedTitle": {
+    "description": "Titre de confirmation d'un code envoyé."
+  },
   "otpRequestedBody": "Code y'ibitari bitandatu yoherejwe kuri {phone}. Andika muyi wuzuze.",
-  "@otpRequestedBody": {"description": "Confirmation d'un code envoyé, avec le numéro destinataire."},
+  "@otpRequestedBody": {
+    "description": "Confirmation d'un code envoyé, avec le numéro destinataire.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "otpVerifyButton": "Kuja",
-  "@otpVerifyButton": {"description": "Bouton de connexion après saisie du code."},
+  "@otpVerifyButton": {
+    "description": "Bouton de connexion après saisie du code."
+  },
   "otpResend": "Korohereza code",
-  "@otpResend": {"description": "Bouton de renvoi du code SMS."},
+  "@otpResend": {
+    "description": "Bouton de renvoi du code SMS."
+  },
   "otpResendIn": "Korohereza mu {seconds} s",
-  "@otpResendIn": {"description": "Libellé de décompte avant renvoi du code."},
+  "@otpResendIn": {
+    "description": "Libellé de décompte avant renvoi du code.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "otpInvalid": "Code ntiyemewe canke yarangije iminsi.",
-  "@otpInvalid": {"description": "Message quand le code est refusé."},
+  "@otpInvalid": {
+    "description": "Message quand le code est refusé."
+  },
   "otpRateLimited": "Vyagenze kenshi. Janglede mu {seconds} s.",
-  "@otpRateLimited": {"description": "Message quand trop de codes ont été demandés."},
+  "@otpRateLimited": {
+    "description": "Message quand trop de codes ont été demandés.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "emailVerificationTitle": "Kwemeza imeyi yawe",
-  "@emailVerificationTitle": {"description": "Titre de l'écran de vérification d'adresse e-mail."},
+  "@emailVerificationTitle": {
+    "description": "Titre de l'écran de vérification d'adresse e-mail."
+  },
   "emailVerificationBody": "Twahereje ubutumwa kuri {email}. Yemeza imero kugira konti yawe ikorakura.",
-  "@emailVerificationBody": {"description": "Introduction de la vérification d'adresse e-mail."},
+  "@emailVerificationBody": {
+    "description": "Introduction de la vérification d'adresse e-mail.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "emailVerificationResend": "Korohereza imeyi",
-  "@emailVerificationResend": {"description": "Bouton de renvoi de l'e-mail de vérification."},
+  "@emailVerificationResend": {
+    "description": "Bouton de renvoi de l'e-mail de vérification."
+  },
   "emailVerificationCheck": "Nayemeje imero",
-  "@emailVerificationCheck": {"description": "Bouton lancé après vérification de l'adresse."},
+  "@emailVerificationCheck": {
+    "description": "Bouton lancé après vérification de l'adresse."
+  },
   "registerVerificationNote": "Nta kwemeza imeyi n'ubu: konti yawe yanditswe utaha.",
-  "@registerVerificationNote": {"description": "Note affichée sur l'inscription quand la vérification est désactivée."},
+  "@registerVerificationNote": {
+    "description": "Note affichée sur l'inscription quand la vérification est désactivée."
+  },
   "notifMarkAllRead": "Kwerekana ko byose byasomwe",
-  "@notifMarkAllRead": {"description": "Action de marquer toutes les notifications comme lues."},
+  "@notifMarkAllRead": {
+    "description": "Action de marquer toutes les notifications comme lues."
+  },
   "notifClearAll": "Gutandukanya byose",
-  "@notifClearAll": {"description": "Action de vider l'historique des notifications."},
+  "@notifClearAll": {
+    "description": "Action de vider l'historique des notifications."
+  },
   "notifSectionToday": "Kuri uno musi",
-  "@notifSectionToday": {"description": "Titre de la section des notifications du jour."},
+  "@notifSectionToday": {
+    "description": "Titre de la section des notifications du jour."
+  },
   "notifSectionYesterday": "Ejo",
-  "@notifSectionYesterday": {"description": "Titre de la section des notifications d'hier."},
+  "@notifSectionYesterday": {
+    "description": "Titre de la section des notifications d'hier."
+  },
   "notifSectionEarlier": "Imbere",
-  "@notifSectionEarlier": {"description": "Titre de la section des notifications plus anciennes."},
+  "@notifSectionEarlier": {
+    "description": "Titre de la section des notifications plus anciennes."
+  },
   "notifAllRead": "Byose byasomwe",
-  "@notifAllRead": {"description": "Message affiché quand toutes les notifications sont lues."},
+  "@notifAllRead": {
+    "description": "Message affiché quand toutes les notifications sont lues."
+  },
   "onboardingTitleCall": "Turahamaga kuri guichet.",
-  "@onboardingTitleCall": {"description": "Titre de la présentation sur l'appel au guichet."},
+  "@onboardingTitleCall": {
+    "description": "Titre de la présentation sur l'appel au guichet."
+  },
   "onboardingBodyCall": "Telefone yawe ikarira wundi nk'uko barahamaga number yawe, nubwo uri mu yandikoranabuhanga.",
-  "@onboardingBodyCall": {"description": "Texte de la présentation sur l'appel au guichet."},
+  "@onboardingBodyCall": {
+    "description": "Texte de la présentation sur l'appel au guichet."
+  },
   "phoneInvalid": "Numero ya telefone ntuhiye.",
-  "@phoneInvalid": {"description": "Message quand le numéro de téléphone est invalide."},
+  "@phoneInvalid": {
+    "description": "Message quand le numéro de téléphone est invalide."
+  },
   "otpLengthInvalid": "Code igiramo ibitari bitandatu.",
-  "@otpLengthInvalid": {"description": "Message quand le code n'a pas le bon nombre de chiffres."},
+  "@otpLengthInvalid": {
+    "description": "Message quand le code n'a pas le bon nombre de chiffres."
+  },
   "rdvNewBooking": "Nouvelle réservation",
-  "@rdvNewBooking": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNewBooking": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNewBookingTitle": "Nouvelle réservation",
-  "@rdvNewBookingTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNewBookingTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepAgency": "Agence",
-  "@rdvStepAgency": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepAgency": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepService": "Service",
-  "@rdvStepService": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepService": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepSlot": "Créneau",
-  "@rdvStepSlot": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepSlot": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvPickDate": "Choisir une date",
-  "@rdvPickDate": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvPickDate": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoAgency": "Aucune agence disponible.",
-  "@rdvNoAgency": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoAgency": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoService": "Aucun service pour cette agence.",
-  "@rdvNoService": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoService": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoSlots": "Aucun créneau ce jour. Essayez une autre date.",
-  "@rdvNoSlots": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoSlots": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSlotFull": "Byuzuye",
   "@rdvSlotFull": {"description": "Texte du flux de réservation (lot B)."},
   "rdvSlotRemaining": "Places restantes",
-  "@rdvSlotRemaining": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSlotRemaining": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingConfirmed": "Réservation confirmée",
-  "@rdvBookingConfirmed": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBookingConfirmed": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingConfirmedBody": "Votre rendez-vous est réservé. Vous le retrouverez dans l'onglet Rendez-vous.",
-  "@rdvBookingConfirmedBody": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBookingConfirmedBody": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingFailed": "Échec de la réservation",
-  "@rdvBookingFailed": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBookingFailed": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvDetailTitle": "Détails du rendez-vous",
-  "@rdvDetailTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvDetailTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvViewDetail": "Voir les détails",
-  "@rdvViewDetail": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvViewDetail": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvDuration": "Durée",
   "@rdvDuration": {"description": "Texte du flux de réservation (lot B)."},
   "rdvMinutesUnit": "min",
