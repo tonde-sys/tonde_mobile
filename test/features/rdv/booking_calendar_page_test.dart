@@ -101,6 +101,19 @@ Future<void> _pumpCalendar(
   }
 }
 
+/// Le geste attaché à la case d'un jour du mois (`null` = case neutre).
+VoidCallback? dayTap(WidgetTester tester, String day) =>
+    tester
+        .widget<GestureDetector>(
+          find
+              .ancestor(
+                of: find.text(day),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onTap;
+
 void main() {
   setUp(usePhoneSurfaceForEachTest);
 
@@ -128,9 +141,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('vendredi 18 décembre'), findsOneWidget);
 
-    // Le 1er décembre est passé : le tap ne change pas la sélection.
-    await tester.tap(find.text('1'));
-    await tester.pumpAndSettle();
+    // Le 1er décembre est passé : sa case n'a aucun geste attaché.
+    expect(dayTap(tester, '1'), isNull);
     expect(find.textContaining('vendredi 18 décembre'), findsOneWidget);
   });
 
@@ -164,9 +176,9 @@ void main() {
     await _pumpCalendar(tester, slotService: _NoDateSlotService());
 
     expect(find.text('Aucune date disponible ce mois-ci.'), findsWidgets);
-    // La grille reste affichée, neutralisée : aucun jour n'est sélectionnable.
-    await tester.tap(find.text('18'));
-    await tester.pumpAndSettle();
+    // La grille reste affichée, neutralisée : aucune case n'est sélectionnable.
+    expect(dayTap(tester, '18'), isNull);
+    expect(dayTap(tester, '17'), isNull);
     expect(find.textContaining('jeudi 17 décembre'), findsOneWidget);
   });
 }
