@@ -1832,6 +1832,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rdvNoSlots => 'Aucun créneau ce jour. Essayez une autre date.';
 
   @override
+  String get rdvSlotFull => 'Complet';
+
+  @override
   String get rdvSlotRemaining => 'Places restantes';
 
   @override
@@ -1906,11 +1909,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get rdvUpcomingNotice =>
       'Votre rendez-vous est confirmé. Présentez-vous à l\'agence à l\'heure du créneau.';
+
   @override
   String get rdvStepDate => 'Date';
 
   @override
-  String get rdvChooseDateHint => 'Choisissez d’abord une date pour voir les créneaux.';
+  String get rdvChooseDateHint =>
+      'Choisissez d’abord une date pour voir les créneaux.';
 
   @override
   String get rdvContinue => 'Continuer';
@@ -1943,7 +1948,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rdvEmptyHistoryTitle => 'Aucun rendez-vous passé';
 
   @override
-  String get rdvEmptyHistoryMessage => 'Vos rendez-vous terminés ou annulés apparaîtront ici.';
+  String get rdvEmptyHistoryMessage =>
+      'Vos rendez-vous terminés ou annulés apparaîtront ici.';
 
   @override
   String get rdvErrorTitle => 'Impossible de charger';
@@ -1967,11 +1973,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rdvEmptyHistoryAction => 'Nouvelle réservation';
 
   @override
-  String get rdvSlotFull => 'Complet';
-  @override
   String get rdvBookingPendingTitle => 'Demande envoyée';
 
   @override
-  String get rdvBookingPendingBody => 'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.';
-
+  String get rdvBookingPendingBody =>
+      'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.';
 }

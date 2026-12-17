@@ -1821,6 +1821,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvNoSlots => 'Aucun créneau ce jour. Essayez une autre date.';
 
   @override
+  String get rdvSlotFull => 'Complet';
+
+  @override
   String get rdvSlotRemaining => 'Places restantes';
 
   @override
@@ -1894,6 +1897,7 @@ class AppLocalizationsRn extends AppLocalizations {
   @override
   String get rdvUpcomingNotice =>
       'Ihinda ryawe ryemejwe. Uzohagera ku kibanza ku gihe cyawo.';
+
   @override
   String get rdvStepDate => 'Italiki';
 
@@ -1931,7 +1935,8 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvEmptyHistoryTitle => 'Nta gahunda ya kera';
 
   @override
-  String get rdvEmptyHistoryMessage => 'Amaderange yarangiye cangwa yahagarirwe azokurikira hano.';
+  String get rdvEmptyHistoryMessage =>
+      'Amaderange yarangiye cangwa yahagarirwe azokurikira hano.';
 
   @override
   String get rdvErrorTitle => 'Ntibishobora gukwa';
@@ -1955,11 +1960,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get rdvEmptyHistoryAction => 'Gahunda nshasha';
 
   @override
-  String get rdvSlotFull => 'Byuzuye';
-  @override
   String get rdvBookingPendingTitle => 'Icisabo cyoherejwe';
 
   @override
-  String get rdvBookingPendingBody => 'Icisabo cawe birindiriwe kwemezwa n\'ikaranti. Ucazongana muri ruhande rw\'amaderange.';
-
+  String get rdvBookingPendingBody =>
+      'Icisabo cawe birindiriwe kwemezwa n\'ikaranti. Ucazongana muri ruhande rw\'amaderange.';
 }

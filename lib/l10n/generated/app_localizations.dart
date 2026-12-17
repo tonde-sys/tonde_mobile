@@ -3259,6 +3259,12 @@ abstract class AppLocalizations {
   /// Texte du flux de réservation (lot B).
   ///
   /// In fr, this message translates to:
+  /// **'Complet'**
+  String get rdvSlotFull;
+
+  /// Texte du flux de réservation (lot B).
+  ///
+  /// In fr, this message translates to:
   /// **'Places restantes'**
   String get rdvSlotRemaining;
 
@@ -3399,42 +3405,7 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre rendez-vous est confirmé. Présentez-vous à l\'agence à l\'heure du créneau.'**
   String get rdvUpcomingNotice;
-}
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
-  const _AppLocalizationsDelegate();
-
-  @override
-  Future<AppLocalizations> load(Locale locale) {
-    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
-  }
-
-  @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'fr', 'rn'].contains(locale.languageCode);
-
-  @override
-  bool shouldReload(_AppLocalizationsDelegate old) => false;
-}
-
-AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when only language code is specified.
-  switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
-    case 'fr':
-      return AppLocalizationsFr();
-    case 'rn':
-      return AppLocalizationsRn();
-  }
-
-  throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
   /// Texte du flux de réservation (lot B).
   ///
   /// In fr, this message translates to:
@@ -3555,11 +3526,6 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   /// **'Nouvelle réservation'**
   String get rdvEmptyHistoryAction;
 
-  /// Texte du flux de réservation (lot B).
-  ///
-  /// In fr, this message translates to:
-  /// **'Complet'**
-  String get rdvSlotFull;
   /// Accusé de réservation selon le statut renvoyé par le backend (lot B).
   ///
   /// In fr, this message translates to:
@@ -3571,5 +3537,40 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   /// In fr, this message translates to:
   /// **'Votre demande est en attente de confirmation par l\'agence. Vous la retrouverez dans l\'onglet Rendez-vous.'**
   String get rdvBookingPendingBody;
+}
 
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'fr', 'rn'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'rn':
+      return AppLocalizationsRn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

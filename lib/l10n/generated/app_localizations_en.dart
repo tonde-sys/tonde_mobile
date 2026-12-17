@@ -1816,6 +1816,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdvNoSlots => 'No slots for this day. Try another date.';
 
   @override
+  String get rdvSlotFull => 'Full';
+
+  @override
   String get rdvSlotRemaining => 'Places left';
 
   @override
@@ -1890,6 +1893,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rdvUpcomingNotice =>
       'Your appointment is confirmed. Show up at the agency at the slot time.';
+
   @override
   String get rdvStepDate => 'Date';
 
@@ -1927,7 +1931,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdvEmptyHistoryTitle => 'No past bookings';
 
   @override
-  String get rdvEmptyHistoryMessage => 'Your completed or cancelled bookings will appear here.';
+  String get rdvEmptyHistoryMessage =>
+      'Your completed or cancelled bookings will appear here.';
 
   @override
   String get rdvErrorTitle => 'Unable to load';
@@ -1951,11 +1956,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdvEmptyHistoryAction => 'New booking';
 
   @override
-  String get rdvSlotFull => 'Full';
-  @override
   String get rdvBookingPendingTitle => 'Request sent';
 
   @override
-  String get rdvBookingPendingBody => 'Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.';
-
+  String get rdvBookingPendingBody =>
+      'Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.';
 }
