@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/app/router/app_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/dashboard/presentation/controllers/dashboard_tab_provider.dart';
 import 'package:tonde/features/notifications/data/push_registrar.dart';
 import 'package:tonde/features/notifications/data/push_service.dart';
+import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
+import 'package:tonde/features/rdv/presentation/controllers/rdv_tab_mode_provider.dart';
 import 'package:tonde/features/tickets/presentation/controllers/ticket_controller.dart';
 
 /// Branche les notifications push sur la session et sur la navigation.
@@ -80,6 +83,28 @@ Future<void> _openInitial(Ref ref, PushService service) async {
 /// ou, pire, le ticket de quelqu'un d'autre.
 Future<void> _open(Ref ref, PushTap tap) async {
   final router = ref.read(appRouterProvider);
+
+  // Push RDV / alerte de créneau libéré (sans `ticket_id`) : ouvrir l'onglet
+  // Rendez-vous dans le bon mode plutôt que le suivi d'un ticket inexistant.
+  if (tap.isBookingEvent) {
+    ref
+        .read(rdvTabModeProvider.notifier)
+        .select(
+          tap.isSlotAvailable
+              ? RdvTabModeNotifier.slotsExplorer
+              : RdvTabModeNotifier.myRdv,
+        );
+    ref
+        .read(dashboardTabProvider.notifier)
+        .select(DashboardTabNotifier.rendezvous);
+    router.go(AppRoutes.home);
+    unawaited(ref.read(bookingsControllerProvider.notifier).refresh());
+    return;
+  }
+  if (tap.ticketId.isEmpty) {
+    router.go(AppRoutes.home);
+    return;
+  }
 
   final current = ref.read(activeTicketProvider).value;
   if (current != null && current.id == tap.ticketId) {

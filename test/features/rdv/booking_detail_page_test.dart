@@ -57,7 +57,9 @@ Future<void> _pumpDetail(WidgetTester tester, Booking booking) async {
 void main() {
   setUp(usePhoneSurfaceForEachTest);
 
-  testWidgets('affiche l\'horaire et le statut confirmé', (WidgetTester tester) async {
+  testWidgets('affiche l\'horaire et le statut confirmé', (
+    WidgetTester tester,
+  ) async {
     await _pumpDetail(tester, _booking(BookingStatus.confirmed));
 
     expect(find.text('Détails du rendez-vous'), findsOneWidget);
@@ -68,40 +70,48 @@ void main() {
     expect(find.text('Annuler le rendez-vous'), findsOneWidget);
   });
 
-  testWidgets('un rendez-vous terminé ne peut plus être annulé',
-      (WidgetTester tester) async {
+  testWidgets('un rendez-vous terminé ne peut plus être annulé', (
+    WidgetTester tester,
+  ) async {
     await _pumpDetail(tester, _booking(BookingStatus.completed));
 
     expect(find.text('Terminé'), findsOneWidget);
     expect(find.text('Annuler le rendez-vous'), findsNothing);
   });
 
-  testWidgets('l\'annulation demande confirmation puis passe par le contrôleur',
-      (WidgetTester tester) async {
+  testWidgets(
+    'l\'annulation demande confirmation puis passe par le contrôleur',
+    (WidgetTester tester) async {
+      await _pumpDetail(tester, _booking(BookingStatus.confirmed));
+
+      await tester.ensureVisible(find.text('Annuler le rendez-vous'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annuler le rendez-vous'));
+      await tester.pumpAndSettle();
+
+      // Confirmation exigée avant d'appeler le service.
+      expect(
+        find.textContaining('Voulez-vous vraiment annuler ce rendez-vous'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+
+      // Le service a été appelé : l'écran se ferme après l'annulation (dans
+      // l'application, on revient à l'onglet Rendez-vous) et aucun échec
+      // n'est affiché.
+      expect(find.text('Détails du rendez-vous'), findsNothing);
+      expect(find.text("Échec de l'annulation"), findsNothing);
+    },
+  );
+
+  testWidgets('refuser la confirmation laisse le rendez-vous en place', (
+    WidgetTester tester,
+  ) async {
     await _pumpDetail(tester, _booking(BookingStatus.confirmed));
 
-    await tester.tap(find.text('Annuler le rendez-vous'));
+    await tester.ensureVisible(find.text('Annuler le rendez-vous'));
     await tester.pumpAndSettle();
-
-    // Confirmation exigée avant d'appeler le service.
-    expect(
-      find.textContaining('Voulez-vous vraiment annuler ce rendez-vous'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Annuler'));
-    await tester.pumpAndSettle();
-
-    // Le service a été appelé : l'écran se ferme après l'annulation (dans
-    // l'application, on revient à l'onglet Rendez-vous) et aucun échec
-    // n'est affiché.
-    expect(find.text('Détails du rendez-vous'), findsNothing);
-    expect(find.text("Échec de l'annulation"), findsNothing);
-  });
-
-  testWidgets('refuser la confirmation laisse le rendez-vous en place',
-      (WidgetTester tester) async {
-    await _pumpDetail(tester, _booking(BookingStatus.confirmed));
-
     await tester.tap(find.text('Annuler le rendez-vous'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Conserver'));
@@ -111,8 +121,9 @@ void main() {
     expect(find.text('Rendez-vous annulé'), findsNothing);
   });
 
-  testWidgets('affiche la durée et le libellé visiteur',
-      (WidgetTester tester) async {
+  testWidgets('affiche la durée et le libellé visiteur', (
+    WidgetTester tester,
+  ) async {
     await _pumpDetail(tester, _booking(BookingStatus.confirmed));
 
     expect(find.text('Durée'), findsOneWidget);

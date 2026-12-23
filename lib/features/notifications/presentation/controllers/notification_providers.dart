@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/core/config/app_config_provider.dart';
+import 'package:tonde/core/network/dio_provider.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
 import 'package:tonde/features/notifications/data/call_alert_controller.dart';
 import 'package:tonde/features/notifications/domain/entities/tonde_notification.dart';
@@ -62,8 +64,7 @@ class NotificationCenter extends Notifier<List<TondeNotification>> {
       return;
     }
     state = [
-      for (final item in state)
-        item.read ? item : item.copyWith(read: true),
+      for (final item in state) item.read ? item : item.copyWith(read: true),
     ];
   }
 
@@ -73,7 +74,87 @@ class NotificationCenter extends Notifier<List<TondeNotification>> {
   }
 
   void clear() => state = const <TondeNotification>[];
+
+  /// Fusionne les lignes issues de la boîte de réception serveur (cloche) sans
+  /// créer de doublon ni repasser en non-lue une alerte lue localement.
+  void mergeServerItems(List<TondeNotification> items) {
+    if (items.isEmpty) return;
+    final byKey = <String, TondeNotification>{
+      for (final item in state) item.dedupKey: item,
+    };
+    for (final incoming in items) {
+      final existing = byKey[incoming.dedupKey];
+      if (existing == null) {
+        byKey[incoming.dedupKey] = incoming;
+      } else {
+        byKey[incoming.dedupKey] = existing.copyWith(
+          read: existing.read || incoming.read,
+        );
+      }
+    }
+    final merged = byKey.values.toList()
+      ..sort((a, b) => b.sentAt.compareTo(a.sentAt));
+    state = merged;
+  }
 }
+
+/// Synchronise la boîte de réception serveur (`GET /notifications`) vers le
+/// centre de notifications local.
+///
+/// Ne remonte que les notifications **sans ticket associé** (RDV, alertes de
+/// libération de créneau), car les notifications de ticket sont déjà émises en
+/// temps réel par le veilleur local — les fusionner en double serait trompeur.
+/// Sans API configurée (démo / tests) ou hors ligne : no-op silencieux.
+final serverNotificationsSyncProvider = FutureProvider<void>((ref) async {
+  final config = ref.watch(appConfigProvider);
+  if (!config.isApiConfigured) return;
+  try {
+    final client = ref.watch(apiClientProvider);
+    final payload = await client
+        .get(
+          '/notifications',
+          query: <String, dynamic>{'page': 1, 'page_size': 50},
+        )
+        .timeout(const Duration(seconds: 10));
+    final data = payload['data'];
+    final rawItems = data is Map ? data['items'] : null;
+    if (rawItems is! List) return;
+    final mapped = <TondeNotification>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      final ticketId = raw['ticket_id'];
+      if (ticketId is String && ticketId.isNotEmpty) continue;
+      final type = raw['type'];
+      final title = raw['title'] as String? ?? '';
+      final id = raw['id'] as String? ?? '';
+      if (id.isEmpty) continue;
+      final isSlotAlert =
+          title.toLowerCase().contains('créneau') ||
+          title.toLowerCase().contains('creneau');
+      final sentAt =
+          DateTime.tryParse('${raw['created_at'] ?? ''}')?.toLocal() ??
+          DateTime.now();
+      mapped.add(
+        TondeNotification(
+          kind: isSlotAlert
+              ? TondeNotificationKind.slotAvailable
+              : TondeNotificationKind.bookingUpdate,
+          title: title,
+          body: raw['body'] as String? ?? '',
+          ticketNumber: '',
+          sentAt: sentAt,
+          important: true,
+          read: raw['is_read'] as bool? ?? false,
+          serverId: id,
+          step: type is String ? type : 'booking',
+        ),
+      );
+    }
+    ref.read(notificationCenterProvider.notifier).mergeServerItems(mapped);
+  } on Object {
+    // Hors ligne ou serveur indisponible : l'historique local reste affiché.
+  }
+});
 
 /// Nombre d'alertes non lues, pour la pastille de l'onglet.
 final unreadNotificationsProvider = Provider<int>((ref) {
@@ -99,9 +180,7 @@ final callAlertProvider = Provider<CallAlertController>((ref) {
 
 /// Instance unique du veilleur : elle conserve la mémoire des étapes déjà
 /// notifiées d'un ticket à l'autre.
-final _notificationWatcherProvider = Provider<TicketNotificationWatcher>((
-  ref,
-) {
+final _notificationWatcherProvider = Provider<TicketNotificationWatcher>((ref) {
   final watcher = TicketNotificationWatcher(
     service: ref.watch(notificationServiceProvider),
     localizations: () => _resolveLocalizations(ref),

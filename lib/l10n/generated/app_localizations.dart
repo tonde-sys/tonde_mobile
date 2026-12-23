@@ -3573,6 +3573,480 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucune date disponible ce mois-ci.'**
   String get rdvCalendarEmptyMonth;
+
+  /// No description provided for @rdvModeMine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes RDV'**
+  String get rdvModeMine;
+
+  /// No description provided for @rdvModeSlots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneaux'**
+  String get rdvModeSlots;
+
+  /// No description provided for @rdvReferenceCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code RDV'**
+  String get rdvReferenceCode;
+
+  /// No description provided for @rdvArrivalNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Présentez-vous 10 min avant à l\'accueil ou scannez votre code RDV'**
+  String get rdvArrivalNotice;
+
+  /// No description provided for @rdvDirections.
+  ///
+  /// In fr, this message translates to:
+  /// **'Itinéraire'**
+  String get rdvDirections;
+
+  /// No description provided for @rdvReschedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprogrammer'**
+  String get rdvReschedule;
+
+  /// No description provided for @rdvRescheduleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprogrammer le rendez-vous'**
+  String get rdvRescheduleTitle;
+
+  /// No description provided for @rdvRescheduleSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendez-vous reprogrammé'**
+  String get rdvRescheduleSuccess;
+
+  /// No description provided for @rdvRescheduleFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de la reprogrammation'**
+  String get rdvRescheduleFailed;
+
+  /// No description provided for @rdvConvertToTicket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transformer en ticket à l\'arrivée'**
+  String get rdvConvertToTicket;
+
+  /// No description provided for @rdvConvertSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket créé dans la file d\'attente'**
+  String get rdvConvertSuccess;
+
+  /// No description provided for @rdvConvertTicketNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre numéro de ticket'**
+  String get rdvConvertTicketNumber;
+
+  /// No description provided for @rdvViewMyTicket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir mon ticket'**
+  String get rdvViewMyTicket;
+
+  /// No description provided for @rdvConvertFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de convertir ce rendez-vous'**
+  String get rdvConvertFailed;
+
+  /// No description provided for @rdvCancelShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get rdvCancelShort;
+
+  /// No description provided for @rdvFlowTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre un RDV'**
+  String get rdvFlowTitle;
+
+  /// No description provided for @rdvStep1Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Institution, agence et service'**
+  String get rdvStep1Title;
+
+  /// No description provided for @rdvStep2Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date et heure'**
+  String get rdvStep2Title;
+
+  /// No description provided for @rdvStep3Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos informations'**
+  String get rdvStep3Title;
+
+  /// No description provided for @rdvStep4Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'RDV confirmé'**
+  String get rdvStep4Title;
+
+  /// No description provided for @rdvStepShort1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Service'**
+  String get rdvStepShort1;
+
+  /// No description provided for @rdvStepShort2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneau'**
+  String get rdvStepShort2;
+
+  /// No description provided for @rdvStepShort3.
+  ///
+  /// In fr, this message translates to:
+  /// **'Infos'**
+  String get rdvStepShort3;
+
+  /// No description provided for @rdvStepShort4.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmé'**
+  String get rdvStepShort4;
+
+  /// No description provided for @rdvInstitutionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Institution'**
+  String get rdvInstitutionLabel;
+
+  /// No description provided for @rdvChooseInstitutionHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez une institution pour commencer'**
+  String get rdvChooseInstitutionHint;
+
+  /// No description provided for @rdvAvgDurationLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Durée moyenne'**
+  String get rdvAvgDurationLabel;
+
+  /// No description provided for @rdvDocumentsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pièce d\'identité et référence de dossier si demandés.'**
+  String get rdvDocumentsHint;
+
+  /// No description provided for @rdvMorning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Matin'**
+  String get rdvMorning;
+
+  /// No description provided for @rdvAfternoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après-midi'**
+  String get rdvAfternoon;
+
+  /// No description provided for @rdvSlotAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible'**
+  String get rdvSlotAvailable;
+
+  /// No description provided for @rdvUpdatedJustNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneaux mis à jour à l\'instant'**
+  String get rdvUpdatedJustNow;
+
+  /// No description provided for @rdvSlotsFromCache.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne — affichage des derniers créneaux connus'**
+  String get rdvSlotsFromCache;
+
+  /// No description provided for @rdvNoSlotsThisWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun créneau disponible cette semaine'**
+  String get rdvNoSlotsThisWeek;
+
+  /// No description provided for @rdvTakeOnSiteTicket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre un ticket sur place'**
+  String get rdvTakeOnSiteTicket;
+
+  /// No description provided for @rdvNotifyIfSlotOpens.
+  ///
+  /// In fr, this message translates to:
+  /// **'Me prévenir si un créneau se libère'**
+  String get rdvNotifyIfSlotOpens;
+
+  /// No description provided for @rdvAlertSubscribed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous serez prévenu via la cloche de notifications si un créneau se libère.'**
+  String get rdvAlertSubscribed;
+
+  /// No description provided for @rdvAlertAlreadyOpenNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des créneaux sont déjà disponibles — choisissez directement une date.'**
+  String get rdvAlertAlreadyOpenNow;
+
+  /// No description provided for @rdvAlertFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'enregistrer l\'alerte pour le moment'**
+  String get rdvAlertFailed;
+
+  /// No description provided for @rdvFullNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom complet'**
+  String get rdvFullNameLabel;
+
+  /// No description provided for @rdvPhoneLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone'**
+  String get rdvPhoneLabel;
+
+  /// No description provided for @rdvNotesLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Motif ou notes (optionnel)'**
+  String get rdvNotesLabel;
+
+  /// No description provided for @rdvAddToCalendar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter au calendrier du téléphone'**
+  String get rdvAddToCalendar;
+
+  /// No description provided for @rdvAddedToCalendar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Événement ajouté au calendrier'**
+  String get rdvAddedToCalendar;
+
+  /// No description provided for @rdvCalendarAddFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir le calendrier du téléphone'**
+  String get rdvCalendarAddFailed;
+
+  /// No description provided for @rdvViewMyRdv.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir mes RDV'**
+  String get rdvViewMyRdv;
+
+  /// No description provided for @rdvShareReceipt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager / Exporter le reçu'**
+  String get rdvShareReceipt;
+
+  /// No description provided for @rdvReceiptTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu de rendez-vous'**
+  String get rdvReceiptTitle;
+
+  /// No description provided for @rdvErrSlotFull.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce créneau vient d\'être pris. Choisissez-en un autre.'**
+  String get rdvErrSlotFull;
+
+  /// No description provided for @rdvErrAlreadyActive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez déjà un RDV actif pour ce service.'**
+  String get rdvErrAlreadyActive;
+
+  /// No description provided for @rdvErrNotCancellable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce rendez-vous ne peut plus être annulé.'**
+  String get rdvErrNotCancellable;
+
+  /// No description provided for @rdvErrNotToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'La conversion en ticket est possible uniquement le jour du rendez-vous.'**
+  String get rdvErrNotToday;
+
+  /// No description provided for @rdvErrNotConfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seul un rendez-vous confirmé peut être transformé en ticket.'**
+  String get rdvErrNotConfirmed;
+
+  /// No description provided for @rdvErrOfflineRetry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion. Vérifiez votre réseau puis réessayez.'**
+  String get rdvErrOfflineRetry;
+
+  /// No description provided for @rdvErrForbidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action non autorisée pour ce compte.'**
+  String get rdvErrForbidden;
+
+  /// No description provided for @rdvSearchSlotsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une institution ou un service'**
+  String get rdvSearchSlotsHint;
+
+  /// No description provided for @rdvChipThisWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette semaine'**
+  String get rdvChipThisWeek;
+
+  /// No description provided for @rdvChipSectorUniversity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Université'**
+  String get rdvChipSectorUniversity;
+
+  /// No description provided for @rdvProximityChip.
+  ///
+  /// In fr, this message translates to:
+  /// **'À proximité'**
+  String get rdvProximityChip;
+
+  /// No description provided for @rdvProximityUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Position indisponible — affichage sans distance'**
+  String get rdvProximityUnavailable;
+
+  /// No description provided for @rdvBadgeOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneaux ouverts'**
+  String get rdvBadgeOpen;
+
+  /// No description provided for @rdvBadgeFullWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complet cette semaine'**
+  String get rdvBadgeFullWeek;
+
+  /// No description provided for @rdvExplorerEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun service ne correspond à votre recherche'**
+  String get rdvExplorerEmpty;
+
+  /// No description provided for @rdvSeeSlotsCta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les créneaux / Prendre RDV'**
+  String get rdvSeeSlotsCta;
+
+  /// No description provided for @rdvTakeTicketCta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre un ticket'**
+  String get rdvTakeTicketCta;
+
+  /// No description provided for @rdvSlotSelectorTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un créneau'**
+  String get rdvSlotSelectorTitle;
+
+  /// No description provided for @rdvMyOrgsFilterAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes'**
+  String get rdvMyOrgsFilterAll;
+
+  /// No description provided for @rdvAgencyLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Agence'**
+  String get rdvAgencyLabel;
+
+  /// No description provided for @rdvPendingInfoShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmé sous 15 min maximum par l\'agence'**
+  String get rdvPendingInfoShort;
+
+  /// No description provided for @rdvSlotGridEmptyDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun créneau à cette date'**
+  String get rdvSlotGridEmptyDay;
+
+  /// No description provided for @rdvUpdatedAgo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneaux mis à jour il y a {minutes} min'**
+  String rdvUpdatedAgo(int minutes);
+
+  /// No description provided for @rdvFreeTomorrowAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libre demain à {time}'**
+  String rdvFreeTomorrowAt(String time);
+
+  /// No description provided for @rdvFreeTodayAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libre aujourd\'hui à {time}'**
+  String rdvFreeTodayAt(String time);
+
+  /// No description provided for @rdvFreeOnDateAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libre le {date} à {time}'**
+  String rdvFreeOnDateAt(String date, String time);
+
+  /// No description provided for @rdvSlotsTodayCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 créneau aujourd\'hui} other{{count} créneaux aujourd\'hui}}'**
+  String rdvSlotsTodayCount(int count);
+
+  /// No description provided for @rdvRequirementsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prérequis'**
+  String get rdvRequirementsLabel;
+
+  /// No description provided for @rdvReminderScheduled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel programmé 10 min avant le rendez-vous'**
+  String get rdvReminderScheduled;
+
+  /// No description provided for @rdvPreparingTicket.
+  ///
+  /// In fr, this message translates to:
+  /// **'Création du ticket en cours…'**
+  String get rdvPreparingTicket;
+
+  /// No description provided for @rdvDirectionsUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Itinéraire indisponible pour cette agence'**
+  String get rdvDirectionsUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -12,12 +12,12 @@
 
 | Tâche | Domaine | Statut | PR | Date | Responsable | Notes |
 |-------|---------|--------|----|------|-------------|-------|
-| 1 — Ressources assignables | Créneaux | ⬜ À faire | — | — | — | |
-| 2 — Capacité des pending | RDV | ⬜ À faire | — | — | — | |
-| 3 — Récurrences renforcées | Créneaux | ⬜ À faire | — | — | — | |
+| 1 — Ressources assignables | Créneaux | 🔵 En cours | backend #23, #24 | — | WorkBuddy | `resource_id` exposé dans le contrat slot et mobile ; UI d'affectation web dans `tonde-web` |
+| 2 — Capacité des pending | RDV | 🔵 En cours | backend #23, #24 | — | WorkBuddy | `pending` compte dans `booked_count` / capacité bloquée ; TTL 15 min si confirmation requise |
+| 3 — Récurrences renforcées | Créneaux | 🔵 En cours | à ouvrir | — | WorkBuddy | Règles fériés/fermetures/absences en préparation |
 | 4 — Cloche notifications | Mobile | ✅ Terminé | #17 | 2026-12-16 | Arena Agent | Cloche + badge non lues sur l'accueil ; onglet Notifications hors barre basse |
-| 5 — Réservations staff_created | RDV | ⬜ À faire | — | — | — | |
-| 6 — Protections techniques | Transverse | ⬜ À faire | — | — | — | |
+| 5 — Réservations staff_created | RDV | 🔵 En cours | backend #24 | — | WorkBuddy | `origin` (`self_service`/`staff_created`) exposé côté mobile ; formulaire web `tonde-web` en cours |
+| 6 — Protections techniques | Transverse | 🔵 En cours | backend #23, #24, #25 | — | WorkBuddy | Idempotence `Idempotency-Key`, concurrence atomique, isolement `org_id`, fuseau agence, audit, tâches idempotentes |
 
 ## Legend des statuts
 

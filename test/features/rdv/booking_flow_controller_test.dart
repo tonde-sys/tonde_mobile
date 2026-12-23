@@ -48,8 +48,7 @@ class FakeSlotService implements SlotService {
     required String agencyId,
     required String serviceId,
     required DateTime month,
-  }) async =>
-      const <DateTime>{};
+  }) async => const <DateTime>{};
 }
 
 /// Service de réservations fictif : enregistre les appels, peut lever un
@@ -89,13 +88,71 @@ class FakeBookingService implements BookingService {
       slotId: slotId,
       status: BookingStatus.confirmed,
       visitorLabel: visitorLabel,
-      slotStartAt: DateTime.now().add(const Duration(days: 1)).toIso8601String(),
+      slotStartAt: DateTime.now()
+          .add(const Duration(days: 1))
+          .toIso8601String(),
     );
   }
 
   @override
-  Future<void> cancel(String organizationId, String bookingId,
-      {String? reason}) async {}
+  Future<List<Booking>> myBookingsEverywhere() => myBookings('');
+
+  @override
+  Future<Booking> bookFull({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+    String? customerName,
+    String? customerPhone,
+    String? notes,
+    String? clientActionId,
+  }) => book(
+    organizationId: organizationId,
+    agencyId: agencyId,
+    serviceId: serviceId,
+    slotId: slotId,
+    visitorLabel: customerName ?? visitorLabel,
+  );
+
+  @override
+  Future<Booking> reschedule({
+    required String organizationId,
+    required String bookingId,
+    required String newSlotId,
+    String? reason,
+  }) async => Booking(
+    id: bookingId,
+    organizationId: organizationId,
+    agencyId: 'ag-1',
+    serviceId: 'sv-1',
+    slotId: newSlotId,
+    status: BookingStatus.confirmed,
+  );
+
+  @override
+  Future<BookingConversion> convertToTicket({
+    required String organizationId,
+    required String bookingId,
+  }) async => BookingConversion(
+    booking: Booking(
+      id: bookingId,
+      organizationId: organizationId,
+      agencyId: 'ag-1',
+      serviceId: 'sv-1',
+      slotId: 'slot-1',
+      status: BookingStatus.completed,
+    ),
+    ticketNumber: 'B-101',
+  );
+
+  @override
+  Future<void> cancel(
+    String organizationId,
+    String bookingId, {
+    String? reason,
+  }) async {}
 }
 
 ProviderContainer _container({
@@ -108,7 +165,8 @@ ProviderContainer _container({
         MockOrganizationRepository(latency: Duration.zero),
       ),
       authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
-      if (slotService != null) slotServiceProvider.overrideWithValue(slotService),
+      if (slotService != null)
+        slotServiceProvider.overrideWithValue(slotService),
       if (bookingService != null)
         bookingServiceProvider.overrideWithValue(bookingService),
     ],
@@ -152,65 +210,76 @@ void main() {
       expect(state.services, isNotEmpty);
     });
 
-    test('une nouvelle liste d\'agences invalide la sélection antérieure',
-        () async {
-      final container = _container();
-      await container.read(authControllerProvider.future);
-      final controller = container.read(bookingFlowControllerProvider.notifier);
-      await controller.loadAgencies();
-      final agency = container
-          .read(bookingFlowControllerProvider)
-          .agencies
-          .first;
-      await controller.selectAgency(agency);
-      expect(container.read(bookingFlowControllerProvider).hasAgency, isTrue);
+    test(
+      'une nouvelle liste d\'agences invalide la sélection antérieure',
+      () async {
+        final container = _container();
+        await container.read(authControllerProvider.future);
+        final controller = container.read(
+          bookingFlowControllerProvider.notifier,
+        );
+        await controller.loadAgencies();
+        final agency = container
+            .read(bookingFlowControllerProvider)
+            .agencies
+            .first;
+        await controller.selectAgency(agency);
+        expect(container.read(bookingFlowControllerProvider).hasAgency, isTrue);
 
-      await controller.loadAgencies();
+        await controller.loadAgencies();
 
-      expect(container.read(bookingFlowControllerProvider).selectedAgency, isNull);
-    });
+        expect(
+          container.read(bookingFlowControllerProvider).selectedAgency,
+          isNull,
+        );
+      },
+    );
 
-    test('choisir un service puis une date charge les créneaux du jour',
-        () async {
-      final date = DateTime(2026, 12, 20);
-      final slots = <Slot>[
-        Slot(
-          id: 's1',
-          agencyId: 'ag-1',
-          serviceId: 'sv-1',
-          startAt: date.toIso8601String(),
-          durationMinutes: 30,
-          capacity: 2,
-          status: SlotStatus.open,
-          remaining: 2,
-          available: true,
-        ),
-      ];
-      final slotService = FakeSlotService(slots: slots);
-      final container = _container(slotService: slotService);
-      await container.read(authControllerProvider.future);
-      final controller = container.read(bookingFlowControllerProvider.notifier);
-      await controller.loadAgencies();
-      final agency = container
-          .read(bookingFlowControllerProvider)
-          .agencies
-          .first;
-      await controller.selectAgency(agency);
-      final service = container
-          .read(bookingFlowControllerProvider)
-          .services
-          .first;
+    test(
+      'choisir un service puis une date charge les créneaux du jour',
+      () async {
+        final date = DateTime(2026, 12, 20);
+        final slots = <Slot>[
+          Slot(
+            id: 's1',
+            agencyId: 'ag-1',
+            serviceId: 'sv-1',
+            startAt: date.toIso8601String(),
+            durationMinutes: 30,
+            capacity: 2,
+            status: SlotStatus.open,
+            remaining: 2,
+            available: true,
+          ),
+        ];
+        final slotService = FakeSlotService(slots: slots);
+        final container = _container(slotService: slotService);
+        await container.read(authControllerProvider.future);
+        final controller = container.read(
+          bookingFlowControllerProvider.notifier,
+        );
+        await controller.loadAgencies();
+        final agency = container
+            .read(bookingFlowControllerProvider)
+            .agencies
+            .first;
+        await controller.selectAgency(agency);
+        final service = container
+            .read(bookingFlowControllerProvider)
+            .services
+            .first;
 
-      controller.selectService(service);
-      await controller.selectDate(date);
+        controller.selectService(service);
+        await controller.selectDate(date);
 
-      final state = container.read(bookingFlowControllerProvider);
-      expect(state.selectedService?.id, equals(service.id));
-      expect(state.selectedDate, equals(date));
-      expect(state.slots, hasLength(1));
-      expect(slotService.availableSlotsCalls, equals(1));
-      expect(slotService.lastDate, equals(date));
-    });
+        final state = container.read(bookingFlowControllerProvider);
+        expect(state.selectedService?.id, equals(service.id));
+        expect(state.selectedDate, equals(date));
+        expect(state.slots, hasLength(1));
+        expect(slotService.availableSlotsCalls, equals(1));
+        expect(slotService.lastDate, equals(date));
+      },
+    );
 
     test('les créneaux sont triés par horaire croissant', () async {
       final date = DateTime(2026, 12, 20);

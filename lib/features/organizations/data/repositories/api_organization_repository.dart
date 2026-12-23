@@ -107,6 +107,13 @@ Agency? _agencyFrom(Object? document) {
     isOpen: document['is_open'] is bool ? document['is_open'] as bool : true,
     opensAt: _asHour(document['opens_at']),
     closesAt: _asHour(document['closes_at']),
+    latitude: document['latitude'] is num
+        ? (document['latitude'] as num).toDouble()
+        : null,
+    longitude: document['longitude'] is num
+        ? (document['longitude'] as num).toDouble()
+        : null,
+    city: _asString(document['city']),
   );
 }
 
@@ -136,6 +143,12 @@ AgencyService? _serviceFrom(Object? document) {
     // expose sur cette même route : le client voit l'estimation avant même
     // de s'engager dans la file. `null` = capacité inconnue, pas d'erreur.
     estimatedWaitMinutes: _nullableInt(document['estimated_wait_minutes']),
+    avgDurationMinutes: _nullableInt(document['avg_duration_minutes']),
+    requirements: document['requirements'] is String
+        ? document['requirements'] as String
+        : null,
+    bookingRequiresConfirmation:
+        document['booking_requires_confirmation'] as bool? ?? false,
   );
 }
 

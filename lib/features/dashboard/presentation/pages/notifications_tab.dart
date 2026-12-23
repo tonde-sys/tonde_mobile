@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
+import 'package:tonde/features/dashboard/presentation/controllers/dashboard_tab_provider.dart';
 import 'package:tonde/features/notifications/domain/entities/tonde_notification.dart';
 import 'package:tonde/features/notifications/presentation/controllers/notification_providers.dart';
+import 'package:tonde/features/rdv/presentation/controllers/rdv_tab_mode_provider.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Notifications : historique des alertes reçues pendant la session.
@@ -99,6 +103,8 @@ class NotificationCenterBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Déclenche la récupération des notifications serveur (RDV, créneau libéré).
+    ref.watch(serverNotificationsSyncProvider);
     final l10n = AppLocalizations.of(context);
     final notifications = ref.watch(notificationCenterProvider);
     final center = ref.read(notificationCenterProvider.notifier);
@@ -106,23 +112,53 @@ class NotificationCenterBody extends ConsumerWidget {
     if (notifications.isEmpty) {
       return const _EmptyState();
     }
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 8),
-      children: [
-        for (final section in _sections(l10n, notifications))
-          _Section(
-            label: section.label,
-            children: [
-              for (final item in section.items)
-                _NotificationTile(
-                  notification: item,
-                  onMarkRead: () => center.markRead(item.dedupKey),
-                  onRemove: () => center.remove(item.dedupKey),
-                ),
-            ],
-          ),
-      ],
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(serverNotificationsSyncProvider),
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 8),
+        children: [
+          for (final section in _sections(l10n, notifications))
+            _Section(
+              label: section.label,
+              children: [
+                for (final item in section.items)
+                  _NotificationTile(
+                    notification: item,
+                    onMarkRead: () => center.markRead(item.dedupKey),
+                    onOpen: _hasRdvTarget(item)
+                        ? () => _openNotificationTarget(context, ref, item)
+                        : null,
+                    onRemove: () => center.remove(item.dedupKey),
+                  ),
+              ],
+            ),
+        ],
+      ),
     );
+  }
+
+  static bool _hasRdvTarget(TondeNotification item) =>
+      item.kind == TondeNotificationKind.bookingUpdate ||
+      item.kind == TondeNotificationKind.slotAvailable;
+
+  static void _openNotificationTarget(
+    BuildContext context,
+    WidgetRef ref,
+    TondeNotification item,
+  ) {
+    if (!_hasRdvTarget(item)) return;
+    ref.read(notificationCenterProvider.notifier).markRead(item.dedupKey);
+    ref
+        .read(rdvTabModeProvider.notifier)
+        .select(
+          item.kind == TondeNotificationKind.slotAvailable
+              ? RdvTabModeNotifier.slotsExplorer
+              : RdvTabModeNotifier.myRdv,
+        );
+    ref
+        .read(dashboardTabProvider.notifier)
+        .select(DashboardTabNotifier.rendezvous);
+    context.go(AppRoutes.home);
   }
 
   /// Groupe les alertes par jour, du plus récent au plus ancien.
@@ -138,8 +174,8 @@ class NotificationCenterBody extends ConsumerWidget {
       final label = day == today
           ? l10n.notifSectionToday
           : day == yesterday
-              ? l10n.notifSectionYesterday
-              : l10n.notifSectionEarlier;
+          ? l10n.notifSectionYesterday
+          : l10n.notifSectionEarlier;
       final last = sections.isNotEmpty ? sections.last : null;
       if (last != null && last.label == label) {
         last.items.add(notification);
@@ -238,11 +274,13 @@ class _NotificationTile extends StatelessWidget {
     required this.notification,
     required this.onMarkRead,
     required this.onRemove,
+    this.onOpen,
   });
 
   final TondeNotification notification;
   final VoidCallback onMarkRead;
   final VoidCallback onRemove;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -261,19 +299,23 @@ class _NotificationTile extends StatelessWidget {
           color: colorScheme.errorContainer,
           borderRadius: BorderRadius.circular(TondeRadius.md),
         ),
-        child: Icon(
-          Icons.delete_outline,
-          color: colorScheme.onErrorContainer,
-        ),
+        child: Icon(Icons.delete_outline, color: colorScheme.onErrorContainer),
       ),
       onDismissed: (_) => onRemove(),
       child: Card(
         margin: const EdgeInsets.only(bottom: 8),
         // Une alerte non lue se repère au premier regard : fond teinté et
         // titre en gras. Une fois lue, elle redevient une carte neutre.
-        color: unread ? colorScheme.primaryContainer.withValues(alpha: 0.35) : null,
+        color: unread
+            ? colorScheme.primaryContainer.withValues(alpha: 0.35)
+            : null,
         child: ListTile(
-          onTap: unread ? onMarkRead : null,
+          onTap: (unread || onOpen != null)
+              ? () {
+                  if (unread) onMarkRead();
+                  onOpen?.call();
+                }
+              : null,
           // Suppression directe : l'historique est un confort, l'usager doit
           // pouvoir faire le ménage sans passer par un menu. Le balayage
           // (Dismissible) est un moyen supplémentaire.
@@ -346,8 +388,7 @@ class _NotificationTile extends StatelessWidget {
                         margin: const EdgeInsets.only(right: 8),
                         decoration: BoxDecoration(
                           color: colorScheme.surfaceContainerHighest,
-                          borderRadius:
-                              BorderRadius.circular(TondeRadius.pill),
+                          borderRadius: BorderRadius.circular(TondeRadius.pill),
                         ),
                         child: Text(
                           notification.ticketNumber,
@@ -400,6 +441,9 @@ class _NotificationTile extends StatelessWidget {
       TondeNotificationKind.inService => Icons.support_agent_outlined,
       TondeNotificationKind.counterChanged => Icons.swap_horiz_rounded,
       TondeNotificationKind.cancelled => Icons.cancel_outlined,
+      TondeNotificationKind.bookingUpdate => Icons.event_note_outlined,
+      TondeNotificationKind.slotAvailable =>
+        Icons.notifications_active_outlined,
     };
   }
 }

@@ -66,12 +66,51 @@ class _EmptyBookingService implements BookingService {
     required String serviceId,
     required String slotId,
     String? visitorLabel,
-  }) async =>
-      throw const BookingConflictException('Aucune réservation');
+  }) async => throw const BookingConflictException('Aucune réservation');
 
   @override
-  Future<void> cancel(String organizationId, String bookingId,
-      {String? reason}) async {}
+  Future<void> cancel(
+    String organizationId,
+    String bookingId, {
+    String? reason,
+  }) async {}
+
+  @override
+  Future<List<Booking>> myBookingsEverywhere() async =>
+      myBookings('org-horizon');
+
+  @override
+  Future<Booking> bookFull({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+    String? customerName,
+    String? customerPhone,
+    String? notes,
+    String? clientActionId,
+  }) => book(
+    organizationId: organizationId,
+    agencyId: agencyId,
+    serviceId: serviceId,
+    slotId: slotId,
+    visitorLabel: customerName ?? visitorLabel,
+  );
+
+  @override
+  Future<Booking> reschedule({
+    required String organizationId,
+    required String bookingId,
+    required String newSlotId,
+    String? reason,
+  }) async => throw const BookingConflictException('Indisponible');
+
+  @override
+  Future<BookingConversion> convertToTicket({
+    required String organizationId,
+    required String bookingId,
+  }) async => throw const BookingConflictException('Indisponible');
 }
 
 class _FailingBookingService implements BookingService {
@@ -86,12 +125,51 @@ class _FailingBookingService implements BookingService {
     required String serviceId,
     required String slotId,
     String? visitorLabel,
-  }) async =>
-      throw Exception('Erreur réseau');
+  }) async => throw Exception('Erreur réseau');
 
   @override
-  Future<void> cancel(String organizationId, String bookingId,
-      {String? reason}) async {}
+  Future<void> cancel(
+    String organizationId,
+    String bookingId, {
+    String? reason,
+  }) async {}
+
+  @override
+  Future<List<Booking>> myBookingsEverywhere() async =>
+      myBookings('org-horizon');
+
+  @override
+  Future<Booking> bookFull({
+    required String organizationId,
+    required String agencyId,
+    required String serviceId,
+    required String slotId,
+    String? visitorLabel,
+    String? customerName,
+    String? customerPhone,
+    String? notes,
+    String? clientActionId,
+  }) => book(
+    organizationId: organizationId,
+    agencyId: agencyId,
+    serviceId: serviceId,
+    slotId: slotId,
+    visitorLabel: customerName ?? visitorLabel,
+  );
+
+  @override
+  Future<Booking> reschedule({
+    required String organizationId,
+    required String bookingId,
+    required String newSlotId,
+    String? reason,
+  }) async => throw const BookingConflictException('Indisponible');
+
+  @override
+  Future<BookingConversion> convertToTicket({
+    required String organizationId,
+    required String bookingId,
+  }) async => throw const BookingConflictException('Indisponible');
 }
 
 class _FailingSlotService implements SlotService {
@@ -101,8 +179,7 @@ class _FailingSlotService implements SlotService {
     required String agencyId,
     required String serviceId,
     required DateTime date,
-  }) async =>
-      throw Exception('Erreur réseau');
+  }) async => throw Exception('Erreur réseau');
 
   @override
   Future<Set<DateTime>?> availableDates({
@@ -110,8 +187,7 @@ class _FailingSlotService implements SlotService {
     required String agencyId,
     required String serviceId,
     required DateTime month,
-  }) async =>
-      throw Exception('Erreur réseau');
+  }) async => throw Exception('Erreur réseau');
 }
 
 /// Un seul créneau, déjà complet.
@@ -145,8 +221,7 @@ class _FullSlotService implements SlotService {
     required String agencyId,
     required String serviceId,
     required DateTime month,
-  }) async =>
-      const <DateTime>{};
+  }) async => const <DateTime>{};
 }
 
 /// Aucun créneau ce jour.
@@ -157,8 +232,7 @@ class _NoSlotService implements SlotService {
     required String agencyId,
     required String serviceId,
     required DateTime date,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<Set<DateTime>?> availableDates({
@@ -313,10 +387,7 @@ Future<void> _pumpApp(
 }
 
 /// Construit un rendez-vous fictif (données du code) pour le détail.
-Booking _booking({
-  required BookingStatus status,
-  String? cancelledAt,
-}) {
+Booking _booking({required BookingStatus status, String? cancelledAt}) {
   // Un jour ouvré à 09 h 30, comme dans les données fictives du dépôt.
   final start = status == BookingStatus.cancelled
       ? DateTime(2026, 12, 15, 10, 0)
