@@ -12,12 +12,12 @@
 
 | Tâche | Domaine | Statut | PR | Date | Responsable | Notes |
 |-------|---------|--------|----|------|-------------|-------|
-| 1 — Ressources assignables | Créneaux | 🔵 En cours | backend #23, #24 | — | WorkBuddy | `resource_id` exposé dans le contrat slot et mobile ; UI d'affectation web dans `tonde-web` |
-| 2 — Capacité des pending | RDV | 🔵 En cours | backend #23, #24 | — | WorkBuddy | `pending` compte dans `booked_count` / capacité bloquée ; TTL 15 min si confirmation requise |
-| 3 — Récurrences renforcées | Créneaux | 🔵 En cours | à ouvrir | — | WorkBuddy | Règles fériés/fermetures/absences en préparation |
-| 4 — Cloche notifications | Mobile | ✅ Terminé | #17 | 2026-12-16 | Arena Agent | Cloche + badge non lues sur l'accueil ; onglet Notifications hors barre basse |
-| 5 — Réservations staff_created | RDV | 🔵 En cours | backend #24 | — | WorkBuddy | `origin` (`self_service`/`staff_created`) exposé côté mobile ; formulaire web `tonde-web` en cours |
-| 6 — Protections techniques | Transverse | 🔵 En cours | backend #23, #24, #25 | — | WorkBuddy | Idempotence `Idempotency-Key`, concurrence atomique, isolement `org_id`, fuseau agence, audit, tâches idempotentes |
+| 1 — Ressources assignables | Créneaux | 🔵 En cours | backend #23, #24, mobile #26 | — | WorkBuddy | `resource_id` exposé dans le contrat slot et mobile (PR mobile #26) ; UI d'affectation web dans `tonde-web` |
+| 2 — Capacité des pending | RDV | 🔵 En cours | backend #23, #24, mobile #26 | — | WorkBuddy | `pending` compte dans `booked_count` / capacité bloquée ; TTL 15 min si confirmation requise ; géré côté mobile (PR #26) |
+| 3 — Récurrences renforcées | Créneaux | 🔵 En cours | à ouvrir | — | WorkBuddy | Règles fériés/fermetures/horaires spéciaux/absences en cours (backend + UI web T3) |
+| 4 — Cloche notifications | Mobile | ✅ Terminé | #17 | 2026-12-16 | Arena Agent | Cloche + badge non lues sur l'accueil ; fusionnée avec alertes de créneaux libérés et push RDV (mobile #26) |
+| 5 — Réservations staff_created | RDV | 🔵 En cours | backend #24, mobile #26 | — | WorkBuddy | `origin` (`self_service`/`staff_created`) exposé et affiché côté mobile (PR #26) ; formulaire web `tonde-web` (T5) en cours |
+| 6 — Protections techniques | Transverse | 🔵 En cours | backend #23, #24, #25, mobile #26 | — | WorkBuddy | Idempotence `Idempotency-Key` côté client (PR mobile #26), concurrence atomique, isolement `org_id`, fuseau agence, audit |
 
 ## Legend des statuts
 
