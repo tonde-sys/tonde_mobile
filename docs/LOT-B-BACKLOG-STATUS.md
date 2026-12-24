@@ -12,11 +12,11 @@
 
 | Tâche | Domaine | Statut | PR | Date | Responsable | Notes |
 |-------|---------|--------|----|------|-------------|-------|
-| 1 — Ressources assignables | Créneaux | 🔵 En cours | backend #23, #24, mobile #26 | — | WorkBuddy | `resource_id` exposé dans le contrat slot et mobile (PR mobile #26) ; UI d'affectation web dans `tonde-web` |
-| 2 — Capacité des pending | RDV | 🔵 En cours | backend #23, #24, mobile #26 | — | WorkBuddy | `pending` compte dans `booked_count` / capacité bloquée ; TTL 15 min si confirmation requise ; géré côté mobile (PR #26) |
-| 3 — Récurrences renforcées | Créneaux | 🔵 En cours | à ouvrir | — | WorkBuddy | Règles fériés/fermetures/horaires spéciaux/absences en cours (backend + UI web T3) |
+| 1 — Ressources assignables | Créneaux | 🔵 En cours | backend #23, #24, mobile #26, web #9 | — | WorkBuddy | `resource_id` exposé côté mobile (#26) et saisie/affichage `resource_id` dans le web (#9) |
+| 2 — Capacité des pending | RDV | 🔵 En cours | backend #23, #24, mobile #26, web #9 | — | WorkBuddy | `pending` compte dans la capacité, TTL 15 min ; affichage `expires_at` côté web (#9) et mobile (#26) |
+| 3 — Récurrences renforcées | Créneaux | 🔵 En cours | backend #27, web #9 | — | WorkBuddy | Backend `slot_rules` + migration `033` (PR #27) ; UI web T3 « Règles & exceptions » (PR web #9) |
 | 4 — Cloche notifications | Mobile | ✅ Terminé | #17 | 2026-12-16 | Arena Agent | Cloche + badge non lues sur l'accueil ; fusionnée avec alertes de créneaux libérés et push RDV (mobile #26) |
-| 5 — Réservations staff_created | RDV | 🔵 En cours | backend #24, mobile #26 | — | WorkBuddy | `origin` (`self_service`/`staff_created`) exposé et affiché côté mobile (PR #26) ; formulaire web `tonde-web` (T5) en cours |
+| 5 — Réservations staff_created | RDV | 🔵 En cours | backend #24, mobile #26, web #9 | — | WorkBuddy | `origin` exposé/filtré côté mobile (#26) ; formulaire web T5 et badge/filtre d'origine dans `tonde-web` (#9) |
 | 6 — Protections techniques | Transverse | 🔵 En cours | backend #23, #24, #25, mobile #26 | — | WorkBuddy | Idempotence `Idempotency-Key` côté client (PR mobile #26), concurrence atomique, isolement `org_id`, fuseau agence, audit |
 
 ## Legend des statuts
