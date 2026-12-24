@@ -10,6 +10,7 @@ import 'package:tonde/features/organizations/presentation/controllers/organizati
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
+import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Étape intermédiaire entre l'agence et le ticket : le choix du service.
@@ -99,6 +100,16 @@ class AgencyServicesPage extends ConsumerWidget {
                           for (final service in services)
                             _ServiceTile(
                               service: service,
+                              onBookRdv: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => NewBookingPage(
+                                    organizationId: organizationId,
+                                    agencyId: agencyId,
+                                    serviceId: service.id,
+                                    initialService: service,
+                                  ),
+                                ),
+                              ),
                               onTap: () => context.push(
                                 AppRoutes.agencyTicketPath(
                                   organizationId: organizationId,
@@ -235,10 +246,15 @@ class _AgencyHeader extends StatelessWidget {
 }
 
 class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.service, required this.onTap});
+  const _ServiceTile({
+    required this.service,
+    required this.onTap,
+    required this.onBookRdv,
+  });
 
   final AgencyService service;
   final VoidCallback onTap;
+  final VoidCallback onBookRdv;
 
   @override
   Widget build(BuildContext context) {
@@ -248,61 +264,85 @@ class _ServiceTile extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
+      child: InkWell(
         onTap: onTap,
-        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-        leading: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(
-            serviceIconFor(service.name),
-            size: 20,
-            color: scheme.primary,
-          ),
-        ),
-        title: Text(
-          service.name,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (service.description.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  service.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                l10n.queueAhead(service.waitingCount),
-                style: theme.textTheme.labelSmall?.copyWith(
+                child: Icon(
+                  serviceIconFor(service.name),
+                  size: 19,
                   color: scheme.primary,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _EstimatedWaitBadge(minutes: service.estimatedWaitMinutes),
-            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service.name,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (service.description.isNotEmpty)
+                      Text(
+                        service.description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    Text(
+                      l10n.queueAhead(service.waitingCount),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _EstimatedWaitBadge(minutes: service.estimatedWaitMinutes),
+                  const SizedBox(height: 4),
+                  OutlinedButton.icon(
+                    key: ValueKey('service-rdv-${service.id}'),
+                    onPressed: onBookRdv,
+                    icon: const Icon(Icons.calendar_month_outlined, size: 13),
+                    label: Text(
+                      l10n.rdvFlowTitle,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(0, 26),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -342,9 +382,7 @@ class _EstimatedWaitBadge extends StatelessWidget {
                 ? Icons.hourglass_top_outlined
                 : Icons.timer_outlined,
             size: 14,
-            color: minutes == null
-                ? scheme.onSurfaceVariant
-                : scheme.primary,
+            color: minutes == null ? scheme.onSurfaceVariant : scheme.primary,
           ),
           const SizedBox(width: 4),
           Text(
@@ -352,9 +390,7 @@ class _EstimatedWaitBadge extends StatelessWidget {
                 ? l10n.serviceEstimatedWaitUnavailable
                 : l10n.serviceEstimatedWait(minutes!),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: minutes == null
-                  ? scheme.onSurfaceVariant
-                  : scheme.primary,
+              color: minutes == null ? scheme.onSurfaceVariant : scheme.primary,
               fontWeight: FontWeight.w700,
             ),
           ),

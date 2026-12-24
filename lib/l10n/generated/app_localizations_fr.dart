@@ -1996,4 +1996,275 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rdvCalendarEmptyMonth => 'Aucune date disponible ce mois-ci.';
+
+  @override
+  String get rdvModeMine => 'Mes RDV';
+
+  @override
+  String get rdvModeSlots => 'Créneaux';
+
+  @override
+  String get rdvReferenceCode => 'Code RDV';
+
+  @override
+  String get rdvArrivalNotice =>
+      'Présentez-vous 10 min avant à l\'accueil ou scannez votre code RDV';
+
+  @override
+  String get rdvDirections => 'Itinéraire';
+
+  @override
+  String get rdvReschedule => 'Reprogrammer';
+
+  @override
+  String get rdvRescheduleTitle => 'Reprogrammer le rendez-vous';
+
+  @override
+  String get rdvRescheduleSuccess => 'Rendez-vous reprogrammé';
+
+  @override
+  String get rdvRescheduleFailed => 'Échec de la reprogrammation';
+
+  @override
+  String get rdvConvertToTicket => 'Transformer en ticket à l\'arrivée';
+
+  @override
+  String get rdvConvertSuccess => 'Ticket créé dans la file d\'attente';
+
+  @override
+  String get rdvConvertTicketNumber => 'Votre numéro de ticket';
+
+  @override
+  String get rdvViewMyTicket => 'Voir mon ticket';
+
+  @override
+  String get rdvConvertFailed => 'Impossible de convertir ce rendez-vous';
+
+  @override
+  String get rdvCancelShort => 'Annuler';
+
+  @override
+  String get rdvFlowTitle => 'Prendre un RDV';
+
+  @override
+  String get rdvStep1Title => 'Institution, agence et service';
+
+  @override
+  String get rdvStep2Title => 'Date et heure';
+
+  @override
+  String get rdvStep3Title => 'Vos informations';
+
+  @override
+  String get rdvStep4Title => 'RDV confirmé';
+
+  @override
+  String get rdvStepShort1 => 'Service';
+
+  @override
+  String get rdvStepShort2 => 'Créneau';
+
+  @override
+  String get rdvStepShort3 => 'Infos';
+
+  @override
+  String get rdvStepShort4 => 'Confirmé';
+
+  @override
+  String get rdvInstitutionLabel => 'Institution';
+
+  @override
+  String get rdvChooseInstitutionHint =>
+      'Sélectionnez une institution pour commencer';
+
+  @override
+  String get rdvAvgDurationLabel => 'Durée moyenne';
+
+  @override
+  String get rdvDocumentsHint =>
+      'Pièce d\'identité et référence de dossier si demandés.';
+
+  @override
+  String get rdvMorning => 'Matin';
+
+  @override
+  String get rdvAfternoon => 'Après-midi';
+
+  @override
+  String get rdvSlotAvailable => 'Disponible';
+
+  @override
+  String get rdvUpdatedJustNow => 'Créneaux mis à jour à l\'instant';
+
+  @override
+  String get rdvSlotsFromCache =>
+      'Hors ligne — affichage des derniers créneaux connus';
+
+  @override
+  String get rdvNoSlotsThisWeek => 'Aucun créneau disponible cette semaine';
+
+  @override
+  String get rdvTakeOnSiteTicket => 'Prendre un ticket sur place';
+
+  @override
+  String get rdvNotifyIfSlotOpens => 'Me prévenir si un créneau se libère';
+
+  @override
+  String get rdvAlertSubscribed =>
+      'Vous serez prévenu via la cloche de notifications si un créneau se libère.';
+
+  @override
+  String get rdvAlertAlreadyOpenNow =>
+      'Des créneaux sont déjà disponibles — choisissez directement une date.';
+
+  @override
+  String get rdvAlertFailed =>
+      'Impossible d\'enregistrer l\'alerte pour le moment';
+
+  @override
+  String get rdvFullNameLabel => 'Nom complet';
+
+  @override
+  String get rdvPhoneLabel => 'Téléphone';
+
+  @override
+  String get rdvNotesLabel => 'Motif ou notes (optionnel)';
+
+  @override
+  String get rdvAddToCalendar => 'Ajouter au calendrier du téléphone';
+
+  @override
+  String get rdvAddedToCalendar => 'Événement ajouté au calendrier';
+
+  @override
+  String get rdvCalendarAddFailed =>
+      'Impossible d\'ouvrir le calendrier du téléphone';
+
+  @override
+  String get rdvViewMyRdv => 'Voir mes RDV';
+
+  @override
+  String get rdvShareReceipt => 'Partager / Exporter le reçu';
+
+  @override
+  String get rdvReceiptTitle => 'Reçu de rendez-vous';
+
+  @override
+  String get rdvErrSlotFull =>
+      'Ce créneau vient d\'être pris. Choisissez-en un autre.';
+
+  @override
+  String get rdvErrAlreadyActive =>
+      'Vous avez déjà un RDV actif pour ce service.';
+
+  @override
+  String get rdvErrNotCancellable => 'Ce rendez-vous ne peut plus être annulé.';
+
+  @override
+  String get rdvErrNotToday =>
+      'La conversion en ticket est possible uniquement le jour du rendez-vous.';
+
+  @override
+  String get rdvErrNotConfirmed =>
+      'Seul un rendez-vous confirmé peut être transformé en ticket.';
+
+  @override
+  String get rdvErrOfflineRetry =>
+      'Pas de connexion. Vérifiez votre réseau puis réessayez.';
+
+  @override
+  String get rdvErrForbidden => 'Action non autorisée pour ce compte.';
+
+  @override
+  String get rdvSearchSlotsHint => 'Rechercher une institution ou un service';
+
+  @override
+  String get rdvChipThisWeek => 'Cette semaine';
+
+  @override
+  String get rdvChipSectorUniversity => 'Université';
+
+  @override
+  String get rdvProximityChip => 'À proximité';
+
+  @override
+  String get rdvProximityUnavailable =>
+      'Position indisponible — affichage sans distance';
+
+  @override
+  String get rdvBadgeOpen => 'Créneaux ouverts';
+
+  @override
+  String get rdvBadgeFullWeek => 'Complet cette semaine';
+
+  @override
+  String get rdvExplorerEmpty =>
+      'Aucun service ne correspond à votre recherche';
+
+  @override
+  String get rdvSeeSlotsCta => 'Voir les créneaux / Prendre RDV';
+
+  @override
+  String get rdvTakeTicketCta => 'Prendre un ticket';
+
+  @override
+  String get rdvSlotSelectorTitle => 'Choisir un créneau';
+
+  @override
+  String get rdvMyOrgsFilterAll => 'Toutes';
+
+  @override
+  String get rdvAgencyLabel => 'Agence';
+
+  @override
+  String get rdvPendingInfoShort =>
+      'Confirmé sous 15 min maximum par l\'agence';
+
+  @override
+  String get rdvSlotGridEmptyDay => 'Aucun créneau à cette date';
+
+  @override
+  String rdvUpdatedAgo(int minutes) {
+    return 'Créneaux mis à jour il y a $minutes min';
+  }
+
+  @override
+  String rdvFreeTomorrowAt(String time) {
+    return 'Libre demain à $time';
+  }
+
+  @override
+  String rdvFreeTodayAt(String time) {
+    return 'Libre aujourd\'hui à $time';
+  }
+
+  @override
+  String rdvFreeOnDateAt(String date, String time) {
+    return 'Libre le $date à $time';
+  }
+
+  @override
+  String rdvSlotsTodayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count créneaux aujourd\'hui',
+      one: '1 créneau aujourd\'hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rdvRequirementsLabel => 'Prérequis';
+
+  @override
+  String get rdvReminderScheduled =>
+      'Rappel programmé 10 min avant le rendez-vous';
+
+  @override
+  String get rdvPreparingTicket => 'Création du ticket en cours…';
+
+  @override
+  String get rdvDirectionsUnavailable =>
+      'Itinéraire indisponible pour cette agence';
 }

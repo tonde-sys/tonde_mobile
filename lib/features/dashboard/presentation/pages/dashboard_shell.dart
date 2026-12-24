@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/core/layout/app_breakpoints.dart';
+import 'package:tonde/features/dashboard/presentation/controllers/dashboard_tab_provider.dart';
 import 'package:tonde/features/dashboard/presentation/pages/assistance_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/home_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/more_tab.dart';
@@ -23,12 +24,12 @@ class DashboardShell extends ConsumerStatefulWidget {
 }
 
 class _DashboardShellState extends ConsumerState<DashboardShell> {
-  int _index = 0;
-
-  void _select(int index) => setState(() => _index = index);
+  void _select(int index) =>
+      ref.read(dashboardTabProvider.notifier).select(index);
 
   @override
   Widget build(BuildContext context) {
+    final currentIndex = ref.watch(dashboardTabProvider);
     final l10n = AppLocalizations.of(context);
     final useRail = AppBreakpoints.of(context).usesRail;
 
@@ -64,12 +65,12 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
     ];
 
     final content = IndexedStack(
-      index: _index,
+      index: currentIndex,
       children: [
         // L'IndexedStack garde tous les onglets vivants : on coupe le Ticker
         // de la sphère du hero dès que l'accueil n'est plus affiché.
         TickerMode(
-          enabled: _index == 0,
+          enabled: currentIndex == 0,
           child: HomeTab(onAssistance: () => _select(3)),
         ),
         const TicketsTab(),
@@ -84,7 +85,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         body: Row(
           children: [
             NavigationRail(
-              selectedIndex: _index,
+              selectedIndex: currentIndex,
               onDestinationSelected: _select,
               labelType: NavigationRailLabelType.all,
               destinations: [
@@ -119,7 +120,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         children: [
           const OfflineBanner(),
           TondeNavigationBar(
-            selectedIndex: _index,
+            selectedIndex: currentIndex,
             onDestinationSelected: _select,
             destinations: destinations,
           ),

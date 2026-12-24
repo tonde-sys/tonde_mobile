@@ -9,6 +9,7 @@ import 'package:tonde/features/organizations/presentation/controllers/organizati
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
 import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
+import 'package:tonde/features/rdv/presentation/widgets/slots_explorer_view.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Détail d'une organisation : en-tête et liste de ses agences.
@@ -41,6 +42,73 @@ class OrganizationDetailPage extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _OrganizationHeader(organization: organization),
+              const SizedBox(height: 16),
+              agenciesAsync.when(
+                data: (agencies) => Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('org-take-ticket-cta'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                        ),
+                        onPressed: () => _takeTicket(context, agencies),
+                        icon: const Icon(
+                          Icons.confirmation_number_outlined,
+                          size: 18,
+                        ),
+                        label: Text(
+                          l10n.rdvTakeTicketCta,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        key: const ValueKey('org-see-slots-cta'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => Scaffold(
+                                appBar: AppBar(title: Text(organization.name)),
+                                body: SafeArea(
+                                  child: SlotsExplorerView(
+                                    fixedOrganizationId: organizationId,
+                                    fixedOrganizationName: organization.name,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.event_available_outlined,
+                          size: 18,
+                        ),
+                        label: Text(
+                          l10n.rdvSeeSlotsCta,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                loading: () => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
+              ),
               const SizedBox(height: 24),
               Text(
                 l10n.agenciesTitle,
@@ -85,6 +153,48 @@ class OrganizationDetailPage extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _takeTicket(BuildContext context, List<Agency> agencies) async {
+    if (agencies.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).agenciesEmpty)),
+      );
+      return;
+    }
+    if (agencies.length == 1) {
+      await context.push(
+        AppRoutes.agencyServicesPath(
+          organizationId: organizationId,
+          agencyId: agencies.first.id,
+        ),
+      );
+      return;
+    }
+    final selected = await showModalBottomSheet<Agency>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final agency in agencies)
+              ListTile(
+                title: Text(agency.name),
+                subtitle: Text(agency.address),
+                onTap: () => Navigator.of(sheetContext).pop(agency),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !context.mounted) return;
+    await context.push(
+      AppRoutes.agencyServicesPath(
+        organizationId: organizationId,
+        agencyId: selected.id,
       ),
     );
   }

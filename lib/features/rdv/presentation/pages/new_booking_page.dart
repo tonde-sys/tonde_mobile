@@ -1,1143 +1,1009 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tonde/app/theme/tonde_colors.dart';
+import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
-import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tonde/features/dashboard/presentation/controllers/dashboard_tab_provider.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
+import 'package:tonde/features/organizations/domain/entities/organization.dart';
+import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/rdv/data/rdv_device_actions.dart';
+import 'package:tonde/features/rdv/data/slot_explorer_service_provider.dart';
 import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
+import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
-import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
-import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
+import 'package:tonde/features/rdv/presentation/controllers/rdv_tab_mode_provider.dart';
+import 'package:tonde/features/rdv/presentation/rdv_error_message.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
+import 'package:tonde/features/rdv/presentation/widgets/slot_day_picker.dart';
+import 'package:tonde/features/tickets/presentation/pages/ticket_page.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
-/// Écran de nouvelle réservation — lot B (RDV & créneaux).
+/// Parcours A en 4 étapes pour « Prendre un RDV » :
 ///
-/// Parcours visiteur en six étapes : agence → service → date → créneau →
-/// récapitulatif → confirmation. Chaque étape est un choix, jamais une
-/// action irréversible : la réservation n'est créée qu'au dernier écran, sur
-/// un bouton explicite. Un créneau complet reste affiché mais grisé.
+/// 1. Institution → agence → service (durée moyenne et prérequis affichés avant l'heure) ;
+/// 2. Bandeau horizontal de dates + grille Matin / Après-midi (capacité restante,
+///    « mis à jour il y a … », repli cache hors ligne) ;
+/// 3. Nom / téléphone préremplis, notes optionnelles, récapitulatif, re-vérification serveur ;
+/// 4. Carte « RDV confirmé » (QR, code de référence, rappel) avec ajout direct au
+///    calendrier, « Voir mes RDV » et « Partager / Exporter le reçu ».
+///
+/// Si [initialSlot] est fourni (depuis l'explorateur B1 ou un sélecteur), le parcours
+/// démarre directement à l'étape 2 (date et créneau).
 class NewBookingPage extends ConsumerStatefulWidget {
-  const NewBookingPage({super.key});
+  const NewBookingPage({
+    super.key,
+    this.organizationId,
+    this.agencyId,
+    this.serviceId,
+    this.initialSlot,
+    this.initialService,
+  });
+
+  final String? organizationId;
+  final String? agencyId;
+  final String? serviceId;
+  final Slot? initialSlot;
+  final AgencyService? initialService;
 
   @override
   ConsumerState<NewBookingPage> createState() => _NewBookingPageState();
 }
 
 class _NewBookingPageState extends ConsumerState<NewBookingPage> {
-  /// Étape de récapitulatif : le créneau est choisi, il reste à confirmer.
-  bool _reviewing = false;
+  int _step = 0;
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _notesController;
+  String? _stepError;
+  bool _bootstrapping = false;
+  String? _bootstrappedOrgId;
+  bool _alertSubscribed = false;
+  Booking? _confirmedBooking;
+  bool _contactPrefilled = false;
+
+  BookingFlowController get _controller =>
+      ref.read(bookingFlowControllerProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController();
+    _phoneController = TextEditingController();
+    _notesController = TextEditingController();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+  }
 
   @override
   void dispose() {
-    _reviewing = false;
+    _nameController.dispose();
+    _phoneController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
-  void _startReview() {
-    final slot = ref.read(bookingFlowControllerProvider).selectedSlot;
-    // Le récapitulatif n'est proposé que pour un créneau réellement
-    // réservable : un slot devenu indisponible entre-temps ne doit pas
-    // déboucher sur une confirmation.
-    if (slot == null || !slot.available) return;
-    setState(() => _reviewing = true);
-  }
+  Future<void> _bootstrap() async {
+    if (_bootstrapping) return;
+    _prefillContact();
+    final user = ref.read(authControllerProvider).value;
+    final orgId = widget.organizationId ?? user?.organization;
+    if (orgId == null || _bootstrappedOrgId == orgId) return;
 
-  void _backToSlots() {
-    setState(() => _reviewing = false);
-  }
-
-  Future<void> _pickDate(DateTime initial) async {
-    // Écran de calendrier pleine page : il montre le mois et les jours qui ont
-    // un créneau, au lieu du sélecteur `CupertinoDatePicker` précédent.
-    final picked = await Navigator.of(context).push<DateTime>(
-      MaterialPageRoute(
-        builder: (_) => BookingCalendarPage(initialDate: initial),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    await ref.read(bookingFlowControllerProvider.notifier).selectDate(picked);
-  }
-
-  Future<void> _book(Slot slot) async {
+    _bootstrapping = true;
+    _bootstrappedOrgId = orgId;
     try {
-      final booking = await ref
-          .read(bookingFlowControllerProvider.notifier)
-          .book(slot);
+      await _bootstrapForOrg(orgId);
+    } finally {
+      _bootstrapping = false;
+    }
+  }
+
+  Future<void> _bootstrapForOrg(String orgId) async {
+    await _controller.initForOrganization(
+      orgId,
+      service: widget.initialService,
+    );
+    if (!mounted) return;
+
+    if (widget.agencyId != null) {
+      final agencies = ref.read(bookingFlowControllerProvider).agencies;
+      final match = agencies.where((a) => a.id == widget.agencyId).firstOrNull;
+      if (match != null) await _controller.selectAgency(match);
+    }
+    if (!mounted) return;
+
+    final sid = widget.serviceId ?? widget.initialService?.id;
+    if (sid != null) {
+      final services = ref.read(bookingFlowControllerProvider).services;
+      final svc =
+          services.where((s) => s.id == sid).firstOrNull ??
+          (widget.initialService?.id == sid ? widget.initialService : null);
+      if (svc != null) {
+        _controller.selectService(svc);
+        await _enterSlotStep(initialSlot: widget.initialSlot);
+      }
+    }
+  }
+
+  void _prefillContact() {
+    if (_contactPrefilled) return;
+    final user = ref.read(authControllerProvider).value;
+    if (user != null) {
+      if (_nameController.text.isEmpty) {
+        _nameController.text = user.name;
+      }
+      if (_phoneController.text.isEmpty && user.phone != null) {
+        _phoneController.text = user.phone!;
+      }
+      _contactPrefilled = true;
+      unawaited(_restoreDraft());
+    }
+  }
+
+  Future<void> _restoreDraft() async {
+    try {
+      final draft = await _controller.loadDraft();
+      if (!mounted || draft == null) return;
+      final name = draft['name'] as String?;
+      final phone = draft['phone'] as String?;
+      final notes = draft['notes'] as String?;
+      if (name != null && name.isNotEmpty) {
+        _nameController.text = name;
+      }
+      if (phone != null && phone.isNotEmpty) {
+        _phoneController.text = phone;
+      }
+      if (notes != null && notes.isNotEmpty) {
+        _notesController.text = notes;
+      }
+    } on Object {
+      // Brouillon facultatif.
+    }
+  }
+
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  Future<void> _enterSlotStep({Slot? initialSlot}) async {
+    unawaited(_controller.loadAvailableDatesWindow());
+    if (initialSlot != null && initialSlot.startDateTime != null) {
+      final dt = initialSlot.startDateTime!.toLocal();
+      final day = DateTime(dt.year, dt.month, dt.day);
+      setState(() {
+        _step = 1;
+        _stepError = null;
+      });
+      await _controller.selectDate(day);
+      if (mounted) _controller.selectSlot(initialSlot);
+      return;
+    }
+    final current = ref.read(bookingFlowControllerProvider).selectedDate;
+    setState(() {
+      _step = 1;
+      _stepError = null;
+    });
+    await _controller.selectDate(current ?? _today);
+  }
+
+  Future<void> _confirmBooking() async {
+    final flow = ref.read(bookingFlowControllerProvider);
+    final slot = flow.selectedSlot;
+    final agency = flow.selectedAgency;
+    final service = flow.selectedService;
+    final orgId = flow.organizationId;
+    final l10n = AppLocalizations.of(context);
+    if (slot == null || agency == null || service == null || orgId == null) {
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final orgs = ref.read(organizationsProvider).value ?? const [];
+    final orgName = _orgNameFor(orgs, orgId);
+
+    // Garde-fou hors-ligne : brouillon local et notes persistés avant l'envoi.
+    await _controller.saveDraft(
+      name: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
+      notes: _notesController.text.trim(),
+    );
+
+    var slotToBook = slot;
+    try {
+      final fresh = await _controller.verifySlotAvailability(slot);
+      if (fresh.available && fresh.status == SlotStatus.open) {
+        slotToBook = fresh;
+      } else if (!flow.slotsFromCache) {
+        // Le créneau a été pris entre-temps : on revient à l'étape 2.
+        await _controller.selectDate(flow.selectedDate ?? _today);
+        if (!mounted) return;
+        setState(() {
+          _step = 1;
+          _stepError = l10n.rdvErrSlotFull;
+        });
+        return;
+      }
+    } on Object {
+      // Hors ligne au moment de la re-vérification : `book` tente la réservation
+      // idempotente et le serveur reste l'autorité finale.
+    }
+
+    if (!mounted) return;
+    try {
+      final booking = await _controller.book(
+        slotToBook,
+        customerName: _nameController.text.trim().isEmpty
+            ? null
+            : _nameController.text.trim(),
+        customerPhone: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+      );
       if (!mounted) return;
-      await _showSuccess(booking);
+      setState(() {
+        _confirmedBooking = _enrichBooking(
+          booking,
+          slot: slotToBook,
+          orgName: orgName,
+          agency: agency,
+          service: service,
+        );
+        _step = 3;
+        _stepError = null;
+      });
     } on BookingConflictException catch (e) {
       if (!mounted) return;
-      _showError(e.message);
-      // Le créneau n'est plus disponible : on revient à la liste et on
-      // recharge le jour pour montrer l'état réel de la file.
-      _backToSlots();
-      final date = ref.read(bookingFlowControllerProvider).selectedDate;
-      if (date != null) {
-        await ref
-            .read(bookingFlowControllerProvider.notifier)
-            .selectDate(date);
-      }
-    } catch (e) {
+      final message = rdvErrorMessage(l10n, e);
+      await _controller.selectDate(flow.selectedDate ?? _today);
       if (!mounted) return;
-      _showError(e.toString());
+      setState(() {
+        _step = 1;
+        _stepError = message;
+      });
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _stepError = rdvErrorMessage(l10n, e));
+      messenger.showSnackBar(SnackBar(content: Text(_stepError!)));
     }
   }
 
-  /// Accusé de réservation : confirmation, rappel de l'horaire, puis retour
-  /// à l'onglet Rendez-vous où le nouveau rendez-vous apparaît.
-  Future<void> _showSuccess(Booking booking) async {
+  Booking _enrichBooking(
+    Booking booking, {
+    required Slot slot,
+    required String? orgName,
+    required Agency agency,
+    required AgencyService service,
+  }) {
+    final start = booking.slotStartAt != null
+        ? DateTime.tryParse(booking.slotStartAt!) ?? slot.startDateTime
+        : slot.startDateTime;
+    final end = start?.add(Duration(minutes: slot.durationMinutes));
+    return Booking(
+      id: booking.id,
+      organizationId: booking.organizationId,
+      agencyId: booking.agencyId,
+      serviceId: booking.serviceId,
+      slotId: booking.slotId,
+      status: booking.status,
+      visitorLabel: booking.visitorLabel ?? _nameController.text.trim(),
+      slotStartAt: start?.toIso8601String(),
+      slotDurationMinutes: booking.slotDurationMinutes ?? slot.durationMinutes,
+      reminderSentAt: booking.reminderSentAt,
+      cancelledAt: booking.cancelledAt,
+      createdAt: booking.createdAt,
+      referenceCode: booking.referenceCode ?? 'RDV-${booking.id}',
+      organizationName: booking.organizationName ?? orgName,
+      branchName: booking.branchName ?? agency.name,
+      serviceName: booking.serviceName ?? service.name,
+      branchAddress: booking.branchAddress ?? agency.address,
+      branchCity: booking.branchCity ?? agency.city,
+      branchLatitude: booking.branchLatitude ?? agency.latitude,
+      branchLongitude: booking.branchLongitude ?? agency.longitude,
+      slotEndAt: booking.slotEndAt ?? end?.toIso8601String(),
+      requirements: booking.requirements ?? service.requirements,
+      notes: booking.notes ?? _notesController.text.trim(),
+      customerPhone: booking.customerPhone ?? _phoneController.text.trim(),
+      linkedTicketId: booking.linkedTicketId,
+      origin: booking.origin ?? 'self_service',
+    );
+  }
+
+  Future<void> _subscribeAlert() async {
+    final flow = ref.read(bookingFlowControllerProvider);
+    final orgId = flow.organizationId;
+    final service = flow.selectedService;
+    if (orgId == null || service == null) return;
     final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context);
-    final scheme = Theme.of(context).colorScheme;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => PopScope(
-        canPop: false,
-        child: Dialog(
-          backgroundColor: scheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TondeRadius.xl),
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final alert = await ref
+          .read(slotExplorerServiceProvider)
+          .subscribeAlert(
+            organizationId: orgId,
+            serviceId: service.id,
+            branchId: flow.selectedAgency?.id,
+          );
+      if (!mounted) return;
+      setState(() => _alertSubscribed = alert.active);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            alert.availableNow
+                ? l10n.rdvAlertAlreadyOpenNow
+                : l10n.rdvAlertSubscribed,
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: RdvSuccessMark(
-              // Le statut renvoyé par le backend dicte le message : une
-              // demande `pending` n'est pas encore un rendez-vous confirmé.
-              label: booking.status == BookingStatus.pending
-                  ? l10n.rdvBookingPendingTitle
-                  : l10n.rdvBookingConfirmed,
-              body: booking.status == BookingStatus.pending
-                  ? '${l10n.rdvBookingPendingBody}\n\n'
-                      '${l10n.rdvSlotLabel} : '
-                      '${_formatSlotStart(booking.slotStartAt, locale)}'
-                  : '${l10n.rdvBookingConfirmedBody}\n\n'
-                      '${l10n.rdvSlotLabel} : '
-                      '${_formatSlotStart(booking.slotStartAt, locale)}',
-              onClose: () => Navigator.of(context).pop(),
-            ),
-          ),
+        ),
+      );
+    } on Object {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.rdvAlertFailed)));
+      }
+    }
+  }
+
+  void _takeOnSiteTicket() {
+    final flow = ref.read(bookingFlowControllerProvider);
+    final orgId = flow.organizationId;
+    final agency = flow.selectedAgency;
+    final service = flow.selectedService;
+    if (orgId == null || agency == null || service == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TicketPage(
+          organizationId: orgId,
+          agencyId: agency.id,
+          serviceId: service.id,
         ),
       ),
     );
-    if (mounted) Navigator.of(context).pop();
   }
 
-  String _formatSlotStart(String? iso, Locale locale) {
-    final parsed = DateTime.tryParse(iso ?? '');
-    if (parsed == null) return '—';
-    return RdvFormats.full(parsed.toLocal(), locale);
-  }
-
-  void _showError(String message) {
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${l10n.rdvBookingFailed} : $message')),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // ref.watch sur l'identité async : le widget rebuild dès qu'elle se
-    // résout. Dès qu'une organisation est connue, on déclenche loadAgencies()
-    // via un microtask (hors du build, pour respecter la règle Riverpod).
-    final auth = ref.watch(authControllerProvider);
-    if (auth.value?.organization != null) {
-      Future.microtask(() {
-        if (!mounted) return;
-        final st = ref.read(bookingFlowControllerProvider);
-        if (st.agencies.isEmpty && !st.isLoadingAgencies) {
-          ref.read(bookingFlowControllerProvider.notifier).loadAgencies();
-        }
+  void _goBack() {
+    if (_step == 0) {
+      Navigator.of(context).maybePop();
+    } else if (_step == 3) {
+      _goToMyRdv();
+    } else {
+      setState(() {
+        _step--;
+        _stepError = null;
       });
     }
-    final l10n = AppLocalizations.of(context);
-    final state = ref.watch(bookingFlowControllerProvider);
-    // Horloge injectée : le champ de date et le calendrier s'ouvrent sur le
-    // même jour, y compris dans les captures où le temps est figé.
-    final now = ref.watch(rdvClockProvider)();
+  }
 
-    // Le récapitulatif remplace la liste tant qu'il est ouvert ; il se
-    // referme tout seul après la confirmation.
-    final reviewing = _reviewing && state.selectedSlot != null;
+  void _goToMyRdv() {
+    ref.read(rdvTabModeProvider.notifier).select(RdvTabModeNotifier.myRdv);
+    ref
+        .read(dashboardTabProvider.notifier)
+        .select(DashboardTabNotifier.rendezvous);
+    unawaited(ref.read(bookingsControllerProvider.notifier).refresh());
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.go(AppRoutes.home);
+    } else {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    ref.listen(authControllerProvider, (_, next) {
+      if (next.value != null) unawaited(_bootstrap());
+    });
+
+    final flow = ref.watch(bookingFlowControllerProvider);
+    _prefillContact();
+
+    final titles = [
+      l10n.rdvStep1Title,
+      l10n.rdvStep2Title,
+      l10n.rdvStep3Title,
+      l10n.rdvStep4Title,
+    ];
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: l10n.rdvBack,
+          onPressed: _goBack,
+          icon: const Icon(CupertinoIcons.chevron_back),
+        ),
+        title: Text(_step == 3 ? l10n.rdvStep4Title : l10n.rdvNewBookingTitle),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: Text(
+                '${_step + 1}/4',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  if (reviewing)
-                    IconButton(
-                      tooltip: l10n.rdvBack,
-                      onPressed: _backToSlots,
-                      icon: const Icon(CupertinoIcons.arrow_left),
-                    ),
-                  Expanded(
-                    child: BrandHeader(
-                      titleRegion: Text(
-                        l10n.rdvNewBookingTitle,
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                titles[_step],
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: reviewing
-                    ? _ReviewPane(
-                        state: state,
-                        now: now,
-                        onConfirm: () => _book(state.selectedSlot!),
-                        onBack: _backToSlots,
-                      )
-                    : state.error != null && state.agencies.isEmpty
-                        ? _ErrorState(
-                            message: state.error!,
-                            onRetry: () => _retry(state),
-                          )
-                        : state.isLoadingAgencies
-                            ? const _LoadingState()
-                            : ListView(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                children: [
-                                  _StepSection(
-                                    index: 1,
-                                    label: l10n.rdvStepAgency,
-                                    child: _AgencyList(
-                                      state: state,
-                                      onTap: (agency) => ref
-                                          .read(bookingFlowControllerProvider
-                                              .notifier)
-                                          .selectAgency(agency),
-                                    ),
-                                  ),
-                                  if (state.hasAgency)
-                                    _StepSection(
-                                      index: 2,
-                                      label: l10n.rdvStepService,
-                                      child: _ServiceList(
-                                        state: state,
-                                        onTap: (service) => ref
-                                            .read(bookingFlowControllerProvider
-                                                .notifier)
-                                            .selectService(service),
-                                      ),
-                                    ),
-                                  if (state.hasService)
-                                    _StepSection(
-                                      index: 3,
-                                      label: l10n.rdvStepDate,
-                                      child: _DatePickerField(
-                                        date: state.selectedDate,
-                                        now: now,
-                                        onTap: () => _pickDate(
-                                          state.selectedDate ?? now,
-                                        ),
-                                      ),
-                                    ),
-                                  if (state.hasService)
-                                    _StepSection(
-                                      index: 4,
-                                      label: l10n.rdvStepSlot,
-                                      child: _SlotList(
-                                        state: state,
-                                        onSelect: (slot) => ref
-                                            .read(bookingFlowControllerProvider
-                                                .notifier)
-                                            .selectSlot(slot),
-                                        onContinue: _startReview,
-                                      ),
-                                    ),
-                                ],
-                              ),
-              ),
+              const SizedBox(height: 12),
+              if (_step == 0) ..._buildStep1(flow, l10n),
+              if (_step == 1) ..._buildStep2(flow, l10n),
+              if (_step == 2) ..._buildStep3(flow, l10n),
+              if (_step == 3) ..._buildStep4(l10n),
             ],
           ),
         ),
       ),
+      bottomNavigationBar: _buildBottomBar(flow, l10n),
     );
   }
 
-  void _retry(BookingFlowState state) {
-    if (state.agencies.isEmpty) {
-      ref.read(bookingFlowControllerProvider.notifier).loadAgencies();
-    } else if (state.selectedAgency != null && state.services.isEmpty) {
-      ref
-          .read(bookingFlowControllerProvider.notifier)
-          .selectAgency(state.selectedAgency!);
-    } else if (state.selectedService != null) {
-      ref
-          .read(bookingFlowControllerProvider.notifier)
-          .selectDate(
-            state.selectedDate ?? ref.read(rdvClockProvider)(),
-          );
-    }
-  }
-}
-
-/// Libellé du jour sélectionné : « Aujourd'hui » / « Demain » quand c'en est
-/// un, sinon la date complète.
-String _dayLabel(
-  DateTime? date,
-  AppLocalizations l10n,
-  Locale locale,
-  DateTime now,
-) {
-  if (date == null) return l10n.rdvPickDate;
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(date.year, date.month, date.day);
-  if (day == today) return l10n.rdvToday;
-  if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-  return RdvFormats.dayShort(date, locale);
-}
-
-/// En-tête d'étape avec son numéro.
-class _StepSection extends StatelessWidget {
-  const _StepSection({
-    required this.index,
-    required this.label,
-    required this.child,
-  });
-
-  final int index;
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(TondeRadius.md),
-                ),
-                child: Text(
-                  '$index',
-                  style: TextStyle(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+  List<Widget> _buildStep1(BookingFlowState flow, AppLocalizations l10n) {
+    if (flow.organizationId == null) {
+      final orgsAsync = ref.watch(organizationsProvider);
+      return [
+        Text(
+          l10n.rdvChooseInstitutionHint,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 12),
+        ...orgsAsync.when(
+          loading: () => const [
+            SkeletonList(count: 3, padding: EdgeInsets.zero, shrinkWrap: true),
+          ],
+          error: (_, _) => [
+            Text(l10n.rdvErrorTitle),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => ref.invalidate(organizationsProvider),
+              child: Text(l10n.rdvRetry),
+            ),
+          ],
+          data: (orgs) => [
+            for (final org in orgs)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    title: Text(org.name),
+                    trailing: const Icon(
+                      CupertinoIcons.chevron_forward,
+                      size: 18,
+                    ),
+                    onTap: () => _controller.initForOrganization(org.id),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+          ],
+        ),
+      ];
+    }
+
+    if (flow.isLoadingAgencies) {
+      return const [
+        SkeletonList(count: 3, padding: EdgeInsets.zero, shrinkWrap: true),
+      ];
+    }
+
+    return [
+      if (_stepError != null) ...[
+        _ErrorBanner(message: _stepError!),
+        const SizedBox(height: 12),
+      ],
+      Text(
+        l10n.rdvStepAgency,
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      if (flow.agencies.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(l10n.rdvNoAgency),
+        )
+      else
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final agency in flow.agencies)
+              ChoiceChip(
+                label: Text(agency.name),
+                selected: flow.selectedAgency?.id == agency.id,
+                onSelected: (_) {
+                  _controller.selectAgency(agency);
+                },
               ),
-            ],
+          ],
+        ),
+      const SizedBox(height: 16),
+      if (flow.isLoadingServices)
+        const Center(child: CupertinoActivityIndicator())
+      else if (flow.selectedAgency != null && flow.services.isEmpty)
+        Text(l10n.rdvNoService)
+      else ...[
+        Text(
+          l10n.rdvStepService,
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        for (final service in flow.services) ...[
+          _ServiceOptionCard(
+            service: service,
+            selected: flow.selectedService?.id == service.id,
+            onTap: () => _controller.selectService(service),
           ),
           const SizedBox(height: 8),
-          child,
         ],
-      ),
-    );
+      ],
+    ];
   }
-}
 
-/// Liste des agences de l'organisation (étape 1).
-class _AgencyList extends StatelessWidget {
-  const _AgencyList({required this.state, required this.onTap});
+  List<Widget> _buildStep2(BookingFlowState flow, AppLocalizations l10n) {
+    final agency = flow.selectedAgency;
+    final service = flow.selectedService;
+    final selectedDate = flow.selectedDate ?? _today;
+    return [
+      if (_stepError != null) ...[
+        _ErrorBanner(message: _stepError!),
+        const SizedBox(height: 12),
+      ],
+      if (agency != null || service != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            [agency?.name, service?.name].whereType<String>().join(' · '),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      if (service?.requirements != null && service!.requirements!.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            '${l10n.rdvRequirementsLabel} : ${service.requirements}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      SlotDayPicker(
+        selectedDate: selectedDate,
+        availableDates: flow.availableDatesSet,
+        slots: flow.slots,
+        isLoading: flow.isLoadingSlots,
+        error: flow.slots.isEmpty ? flow.error : null,
+        updatedAt: flow.slotsUpdatedAt,
+        fromCache: flow.slotsFromCache,
+        availabilityUnknown: flow.availabilityUnknown,
+        selectedSlotId: flow.selectedSlot?.id,
+        alertSubscribed: _alertSubscribed,
+        onRetry: () => _controller.selectDate(selectedDate),
+        onDateSelected: (day) => _controller.selectDate(day),
+        onSlotSelected: (slot) => _controller.selectSlot(slot),
+        onTakeOnSiteTicket: _takeOnSiteTicket,
+        onSubscribeAlert: _subscribeAlert,
+      ),
+    ];
+  }
 
-  final BookingFlowState state;
-  final ValueChanged<Agency> onTap;
+  List<Widget> _buildStep3(BookingFlowState flow, AppLocalizations l10n) {
+    final locale = Localizations.localeOf(context);
+    final slot = flow.selectedSlot;
+    final service = flow.selectedService;
+    final agency = flow.selectedAgency;
+    final dateStr = slot?.startDateTime != null
+        ? RdvFormats.day(slot!.startDateTime!.toLocal(), locale)
+        : RdvFormats.day(flow.selectedDate ?? _today, locale);
+    final timeStr =
+        slot?.startTime ??
+        (slot?.startDateTime != null
+            ? RdvFormats.time(slot!.startDateTime!.toLocal(), locale)
+            : '');
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    if (state.agencies.isEmpty) {
-      return _InlineHint(message: AppLocalizations.of(context).rdvNoAgency);
-    }
-    return Column(
-      children: [
-        for (final agency in state.agencies)
-          RdvTapCard(
-            onTap: () => onTap(agency),
-            child: RdvCard(
-              child: Row(
-                children: [
-                  RdvIconChip(
-                    icon: CupertinoIcons.location,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          agency.name,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          agency.address,
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+    return [
+      Text(
+        l10n.rdvConfirmSummary,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      const SizedBox(height: 12),
+      RdvCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (service != null)
+              RdvInfoLine(label: l10n.rdvSummaryService, value: service.name),
+            if (agency != null) ...[
+              const SizedBox(height: 8),
+              RdvInfoLine(label: l10n.rdvSummaryAgency, value: agency.name),
+            ],
+            const SizedBox(height: 8),
+            RdvInfoLine(
+              label: l10n.rdvSummaryDate,
+              value: timeStr.isEmpty ? dateStr : '$dateStr · $timeStr',
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        key: const ValueKey('booking-name-field'),
+        controller: _nameController,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(
+          labelText: l10n.rdvFullNameLabel,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey('booking-phone-field'),
+        controller: _phoneController,
+        keyboardType: TextInputType.phone,
+        decoration: InputDecoration(
+          labelText: l10n.rdvPhoneLabel,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey('booking-notes-field'),
+        controller: _notesController,
+        maxLines: 2,
+        onChanged: _controller.setNotes,
+        decoration: InputDecoration(
+          labelText: l10n.rdvNotesLabel,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      if (_stepError != null) ...[
+        const SizedBox(height: 12),
+        _ErrorBanner(message: _stepError!),
+      ],
+    ];
+  }
+
+  List<Widget> _buildStep4(AppLocalizations l10n) {
+    final booking = _confirmedBooking;
+    if (booking == null) return const [SizedBox.shrink()];
+    final pending = booking.status == BookingStatus.pending;
+    final locale = Localizations.localeOf(context);
+    final start = booking.slotStartAt == null
+        ? null
+        : DateTime.tryParse(booking.slotStartAt!)?.toLocal();
+    final dateLabel = start == null ? '—' : RdvFormats.full(start, locale);
+
+    return [
+      const SizedBox(height: 8),
+      RdvCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            RdvSuccessMark(
+              label: pending ? l10n.rdvBookingPendingTitle : l10n.rdvStep4Title,
+              body: pending
+                  ? l10n.rdvBookingPendingBody
+                  : l10n.rdvBookingConfirmedBody,
+            ),
+            const SizedBox(height: 16),
+            QrImageView(
+              data: booking.qrPayload,
+              size: 168,
+              backgroundColor: Colors.white,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${l10n.rdvReferenceCode} : ${booking.referenceCode ?? booking.id}',
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const Divider(height: 24),
+            RdvInfoLine(
+              label: l10n.rdvSummaryService,
+              value: booking.serviceName ?? booking.serviceId,
+            ),
+            if (booking.branchName != null) ...[
+              const SizedBox(height: 8),
+              RdvInfoLine(
+                label: l10n.rdvSummaryAgency,
+                value: booking.branchName!,
+              ),
+            ],
+            const SizedBox(height: 8),
+            RdvInfoLine(label: l10n.rdvSummaryDate, value: dateLabel),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      RdvCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  CupertinoIcons.info_circle,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.rdvArrivalNotice,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (state.selectedAgency?.id == agency.id)
-                    Icon(
-                      CupertinoIcons.checkmark_circle_fill,
-                      color: scheme.primary,
-                      size: 22,
-                    ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  CupertinoIcons.bell,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pending
+                        ? l10n.rdvPendingInfoShort
+                        : l10n.rdvReminderScheduled,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        key: const ValueKey('rdv-add-calendar'),
+        onPressed: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          final ok = await ref.read(calendarAdderProvider).addBooking(booking);
+          if (!mounted) return;
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                ok ? l10n.rdvAddedToCalendar : l10n.rdvCalendarAddFailed,
               ),
             ),
-          ),
-      ],
-    );
+          );
+        },
+        icon: const Icon(CupertinoIcons.calendar_badge_plus),
+        label: Text(l10n.rdvAddToCalendar),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: const ValueKey('rdv-share-receipt'),
+        onPressed: () => ref
+            .read(receiptSharerProvider)
+            .shareReceipt(
+              buildRdvReceiptText(l10n, booking),
+              subject: l10n.rdvReceiptTitle,
+            ),
+        icon: const Icon(CupertinoIcons.share),
+        label: Text(l10n.rdvShareReceipt),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: const ValueKey('rdv-view-my-rdv'),
+        onPressed: _goToMyRdv,
+        icon: const Icon(CupertinoIcons.list_bullet),
+        label: Text(l10n.rdvViewMyRdv),
+      ),
+    ];
   }
-}
 
-/// Liste des services de l'agence sélectionnée (étape 2).
-class _ServiceList extends StatelessWidget {
-  const _ServiceList({required this.state, required this.onTap});
-
-  final BookingFlowState state;
-  final ValueChanged<AgencyService> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    if (state.isLoadingServices) {
-      return const _ServiceListSkeleton();
-    }
-    if (state.services.isEmpty) {
-      return _InlineHint(message: AppLocalizations.of(context).rdvNoService);
-    }
-    return Column(
-      children: [
-        for (final service in state.services)
-          RdvTapCard(
-            onTap: () => onTap(service),
-            child: RdvCard(
-              child: Row(
-                children: [
-                  RdvIconChip(
-                    icon: CupertinoIcons.square_on_square,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          service.name,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (service.description.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            service.description,
-                            style: text.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (state.selectedService?.id == service.id)
-                    Icon(
-                      CupertinoIcons.checkmark_circle_fill,
-                      color: scheme.primary,
-                      size: 22,
-                    ),
-                ],
-              ),
+  Widget? _buildBottomBar(BookingFlowState flow, AppLocalizations l10n) {
+    switch (_step) {
+      case 0:
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: flow.selectedService == null
+                  ? null
+                  : () => _enterSlotStep(),
+              child: Text(l10n.rdvContinue),
             ),
           ),
-      ],
-    );
+        );
+      case 1:
+        final canContinue =
+            flow.selectedSlot != null && flow.selectedSlot!.available;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: canContinue
+                  ? () {
+                      setState(() {
+                        _step = 2;
+                        _stepError = null;
+                      });
+                    }
+                  : null,
+              child: Text(l10n.rdvContinue),
+            ),
+          ),
+        );
+      case 2:
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: flow.isBooking ? null : _confirmBooking,
+              child: flow.isBooking
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CupertinoActivityIndicator(),
+                    )
+                  : Text(l10n.rdvConfirmBook),
+            ),
+          ),
+        );
+      default:
+        return null;
+    }
+  }
+
+  static String? _orgNameFor(List<Organization> orgs, String orgId) {
+    for (final o in orgs) {
+      if (o.id == orgId) return o.name;
+    }
+    return null;
   }
 }
 
-/// Charge des services d'une agence : squelette, pas un spinner centré.
-class _ServiceListSkeleton extends StatelessWidget {
-  const _ServiceListSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Skeleton(
-      child: Column(
-        children: const [
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-        ],
-      ),
-    );
-  }
-}
-
-/// Champ de date (étape 3) : ouvre le sélecteur.
-class _DatePickerField extends StatelessWidget {
-  const _DatePickerField({
-    required this.date,
-    required this.now,
+class _ServiceOptionCard extends StatelessWidget {
+  const _ServiceOptionCard({
+    required this.service,
+    required this.selected,
     required this.onTap,
   });
 
-  final DateTime? date;
-  final DateTime now;
+  final AgencyService service;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TondeRadius.md),
-          ),
-        ),
-        icon: const Icon(CupertinoIcons.calendar_today, size: 18),
-        label: Text(
-          _dayLabel(date, l10n, Localizations.localeOf(context), now),
-        ),
-      ),
-    );
-  }
-}
-
-/// Rappel du contexte de la journée : date en toutes lettres, puis agence et
-/// service. Le visiteur arrive ici après trois choix ; sans ce rappel, il doit
-/// remonter la page pour vérifier où et quand il réserve.
-class _SlotContextLine extends StatelessWidget {
-  const _SlotContextLine({required this.state, required this.date});
-
-  final BookingFlowState state;
-  final DateTime date;
-
-  @override
-  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final locale = Localizations.localeOf(context);
-    final agency = state.selectedAgency?.name ?? '';
-    final service = state.selectedService?.name ?? '';
-    final where = [agency, service].where((e) => e.isNotEmpty).join(' · ');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          RdvFormats.day(date, locale),
-          style: text.bodyMedium?.copyWith(
-            color: scheme.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        if (where.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            where,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Liste des créneaux du jour (étape 4). Choisir un créneau ne réserve pas :
-/// il active « Continuer », qui ouvre le récapitulatif — dernière étape avant
-/// la confirmation.
-class _SlotList extends StatelessWidget {
-  const _SlotList({
-    required this.state,
-    required this.onSelect,
-    required this.onContinue,
-  });
-
-  final BookingFlowState state;
-  final ValueChanged<Slot> onSelect;
-  final VoidCallback onContinue;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final date = state.selectedDate;
-
-    if (state.error != null) {
-      // Le chargement des créneaux a échoué après coup : on le dit dans
-      // l'étape plutôt que de laisser l'utilisateur devant une liste vide.
-      return _SlotErrorHint(message: state.error!);
-    }
-    if (date == null) {
-      return _InlineHint(message: l10n.rdvChooseDateHint);
-    }
-    if (state.isLoadingSlots) {
-      return const _SlotListSkeleton();
-    }
-    if (state.slots.isEmpty) {
-      return _SlotEmptyHint(message: l10n.rdvNoSlots);
-    }
-    final selected = state.selectedSlot;
-    // Un créneau choisi mais devenu indisponible ne peut pas être confirmé.
-    final canContinue =
-        selected != null && selected.available && !state.isBooking;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SlotContextLine(state: state, date: date),
-        const SizedBox(height: 12),
-        for (final slot in state.slots)
-          _SlotCard(
-            slot: slot,
-            selected: selected?.id == slot.id,
-            onSelect: () => onSelect(slot),
-          ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            // Tant qu'aucun créneau réservable n'est choisi, le bouton est
-            // inactif : la réservation reste un geste délibéré.
-            onPressed: canContinue ? onContinue : null,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(TondeRadius.md),
-              ),
-            ),
-            child: Text(l10n.rdvContinue),
-          ),
-        ),
-        if (selected == null) ...[
-          const SizedBox(height: 8),
-          Text(
-            l10n.rdvChooseSlotHint,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Carte de créneau : horaire, durée, places restantes.
-///
-/// Un créneau fermé (ou complet) reste affiché, grisé et non sélectionnable
-/// — on sait ainsi que l'horaire existe mais n'est pas prenable.
-class _SlotCard extends StatelessWidget {
-  const _SlotCard({
-    required this.slot,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final Slot slot;
-  final bool selected;
-  final VoidCallback onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final time = _formatTime(slot.startAt, Localizations.localeOf(context));
-    final closed = slot.status == SlotStatus.closed;
-    final unavailable = !slot.available;
-    final accent = closed || slot.isFull
-        ? scheme.onSurfaceVariant
-        : TondeColors.success;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: RdvTapCard(
-        // Un créneau indisponible reste affiché mais n'est pas tapable.
-        onTap: unavailable ? null : onSelect,
-        child: RdvCard(
+    return Material(
+      color: selected
+          ? scheme.primaryContainer.withValues(alpha: 0.5)
+          : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(TondeRadius.xl),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(TondeRadius.xl),
+        child: Container(
           padding: const EdgeInsets.all(14),
-          child: Container(
-            decoration: selected
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(TondeRadius.md),
-                    border: Border.all(
-                      color: scheme.primary,
-                      width: 2,
-                    ),
-                  )
-                : null,
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                RdvIconChip(
-                  icon: closed
-                      ? CupertinoIcons.lock_fill
-                      : CupertinoIcons.clock_fill,
-                  color: accent,
-                  size: 40,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        time,
-                        style: text.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        closed
-                            ? l10n.rdvSlotClosed
-                            : slot.isFull
-                                ? l10n.rdvSlotFull
-                                : '${l10n.rdvSlotRemaining} ${slot.remaining}',
-                        style: text.bodySmall?.copyWith(color: accent),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${l10n.rdvSlotDuration} : '
-                        '${slot.durationMinutes} ${l10n.rdvMinutesUnit}',
-                        style: text.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Icon(
-                    CupertinoIcons.checkmark_circle_fill,
-                    color: scheme.primary,
-                    size: 22,
-                  )
-                else if (slot.isFull && !closed)
-                  Icon(
-                    CupertinoIcons.xmark_circle_fill,
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
-                  ),
-              ],
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(TondeRadius.xl),
+            border: Border.all(
+              color: selected ? scheme.primary : Colors.transparent,
+              width: selected ? 1.5 : 1,
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-
-  String _formatTime(String? iso, Locale locale) {
-    final parsed = DateTime.tryParse(iso ?? '');
-    if (parsed == null) return '—';
-    return RdvFormats.time(parsed.toLocal(), locale);
-  }
-}
-
-/// Charge des créneaux : squelette de cartes, pas un spinner centré.
-class _SlotListSkeleton extends StatelessWidget {
-  const _SlotListSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Skeleton(
-      child: Column(
-        children: const [
-          SkeletonBox(height: 92, radius: TondeRadius.xl),
-          SizedBox(height: 10),
-          SkeletonBox(height: 92, radius: TondeRadius.xl),
-          SizedBox(height: 10),
-          SkeletonBox(height: 92, radius: TondeRadius.xl),
-        ],
-      ),
-    );
-  }
-}
-
-/// Aucun créneau ce jour : icône, explication, invitation à changer de jour.
-class _SlotEmptyHint extends StatelessWidget {
-  const _SlotEmptyHint({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return RdvCard(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        children: [
-          RdvIconChip(
-            icon: CupertinoIcons.calendar_badge_minus,
-            color: scheme.onSurfaceVariant,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.rdvNoSlotsHint,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Le chargement des créneaux a échoué : on reste dans le parcours, avec une
-/// invitation à réessayer plutôt qu'un écran mort.
-class _SlotErrorHint extends StatelessWidget {
-  const _SlotErrorHint({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return RdvCard(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        children: [
-          RdvIconChip(
-            icon: CupertinoIcons.wifi_slash,
-            color: scheme.error,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.rdvErrorTitle,
-            textAlign: TextAlign.center,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.rdvErrorHint,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Message court dans une étape (pas assez grave pour un écran d'erreur).
-class _InlineHint extends StatelessWidget {
-  const _InlineHint({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(
-            CupertinoIcons.info_circle,
-            size: 18,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Écran de chargement du flux : squelette d'étapes.
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Skeleton(
-      child: Column(
-        children: const [
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-          SizedBox(height: 12),
-          SkeletonBox(height: 76, radius: TondeRadius.xl),
-        ],
-      ),
-    );
-  }
-}
-
-/// Le flux est en erreur avant même d'avoir chargé une agence : on affiche
-/// l'erreur à la place de la liste, avec un bouton pour réessayer.
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RdvIconChip(
-            icon: CupertinoIcons.exclamationmark_triangle,
-            color: scheme.error,
-            size: 56,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.rdvErrorTitle,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.rdvErrorHint,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(CupertinoIcons.arrow_clockwise, size: 18),
-            label: Text(l10n.rdvRefresh),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Dernière étape : le récapitulatif, puis la confirmation.
-///
-/// Il reprend les quatre choix du parcours et ne réserve qu'à l'appui du
-/// bouton de confirmation — jamais au simple choix du créneau.
-class _ReviewPane extends StatelessWidget {
-  const _ReviewPane({
-    required this.state,
-    required this.now,
-    required this.onConfirm,
-    required this.onBack,
-  });
-
-  final BookingFlowState state;
-  final DateTime now;
-  final VoidCallback onConfirm;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final agency = state.selectedAgency;
-    final service = state.selectedService;
-    final slot = state.selectedSlot;
-
-    if (agency == null || service == null || slot == null) {
-      return _InlineHint(message: l10n.rdvChooseSlotHint);
-    }
-
-    final date = state.selectedDate;
-    final dateLabel =
-        date == null
-            ? '—'
-            : _dayLabel(date, l10n, Localizations.localeOf(context), now);
-
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 8),
-      children: [
-        RdvCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  RdvIconChip(
-                    icon: CupertinoIcons.doc_text,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 14),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.rdvConfirmTitle,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.rdvConfirmSummary,
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      service.name,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
+                  if (selected)
+                    Icon(
+                      CupertinoIcons.checkmark_circle_fill,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
                 ],
               ),
-              const SizedBox(height: 16),
-              RdvInfoLine(
-                icon: CupertinoIcons.location,
-                label: l10n.rdvSummaryAgency,
-                value: agency.name,
-              ),
-              if (agency.address.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                RdvInfoLine(
-                  icon: CupertinoIcons.map_pin,
-                  label: l10n.rdvSummaryAddress,
-                  value: agency.address,
+              if (service.avgDurationMinutes != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '${l10n.rdvAvgDurationLabel} : ${service.avgDurationMinutes} ${l10n.rdvMinutesUnit}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: scheme.primary),
                 ),
               ],
-              const SizedBox(height: 10),
-              RdvInfoLine(
-                icon: CupertinoIcons.square_on_square,
-                label: l10n.rdvSummaryService,
-                value: service.name,
-              ),
-              const SizedBox(height: 10),
-              RdvInfoLine(
-                icon: CupertinoIcons.calendar,
-                label: l10n.rdvSummaryDate,
-                value: dateLabel,
-              ),
-              const SizedBox(height: 10),
-              RdvInfoLine(
-                icon: CupertinoIcons.clock,
-                label: l10n.rdvSummarySlot,
-                value: _formatTime(
-                  slot.startAt,
-                  Localizations.localeOf(context),
+              if (service.requirements != null &&
+                  service.requirements!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '${l10n.rdvRequirementsLabel} : ${service.requirements}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              RdvInfoLine(
-                icon: CupertinoIcons.timer,
-                label: l10n.rdvSlotDuration,
-                value: '${slot.durationMinutes} ${l10n.rdvMinutesUnit}',
-              ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: state.isBooking ? null : onConfirm,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(TondeRadius.md),
-              ),
-            ),
-            child: state.isBooking
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.rdvConfirmBook),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: TextButton(
-            onPressed: onBack,
-            child: Text(l10n.rdvBack),
-          ),
-        ),
-      ],
+      ),
     );
-  }
-
-  String _formatTime(String? iso, Locale locale) {
-    final parsed = DateTime.tryParse(iso ?? '');
-    if (parsed == null) return '—';
-    return RdvFormats.time(parsed.toLocal(), locale);
   }
 }
 
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(TondeRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            CupertinoIcons.exclamationmark_circle_fill,
+            size: 18,
+            color: scheme.onErrorContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                color: scheme.onErrorContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
