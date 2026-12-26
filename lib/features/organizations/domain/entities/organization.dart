@@ -12,8 +12,8 @@ enum OrganizationType {
   /// Traduit le `sector` du backend en catégorie d'affichage.
   static OrganizationType fromSector(Object? sector) {
     return switch (sector) {
-      'bank' => OrganizationType.bank,
-      'health' => OrganizationType.health,
+      'bank' || 'banque' => OrganizationType.bank,
+      'health' || 'hospital' || 'sante' || 'santé' => OrganizationType.health,
       _ => OrganizationType.other,
     };
   }

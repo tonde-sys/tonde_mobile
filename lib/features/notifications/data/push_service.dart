@@ -11,31 +11,55 @@ import 'package:flutter/foundation.dart';
 /// identifie la personne (voir `fcm_gateway.build_message` côté serveur).
 @immutable
 final class PushTap {
-  const PushTap({required this.ticketId, this.type});
+  const PushTap({this.ticketId = '', this.type, this.bookingId});
 
   final String ticketId;
   final String? type;
 
-  /// Lit un payload FCM. Retourne null si le message ne désigne aucun ticket :
-  /// un appui sans cible ne doit pas ouvrir un écran au hasard.
+  /// Renseigné quand le push concerne un rendez-vous plutôt qu'un ticket.
+  final String? bookingId;
+
+  bool get isSlotAvailable => type == 'slot_available';
+
+  bool get isBookingEvent =>
+      bookingId != null ||
+      isSlotAvailable ||
+      (ticketId.isEmpty && (type?.startsWith('booking') ?? false));
+
+  /// Lit un payload FCM. Retourne null si le message ne désigne ni un ticket
+  /// ni un rendez-vous / créneau (un appui sans cible ne doit pas ouvrir un
+  /// écran au hasard).
   static PushTap? fromData(Map<String, dynamic> data) {
     final ticketId = data['ticket_id'];
-    if (ticketId is! String || ticketId.isEmpty) {
-      return null;
+    final type = data['type'] is String ? data['type'] as String : null;
+    final bookingId =
+        data['booking_id'] is String &&
+            (data['booking_id'] as String).isNotEmpty
+        ? data['booking_id'] as String
+        : null;
+    if (ticketId is String && ticketId.isNotEmpty) {
+      return PushTap(ticketId: ticketId, type: type);
     }
-    final type = data['type'];
-    return PushTap(ticketId: ticketId, type: type is String ? type : null);
+    if (type == 'slot_available' ||
+        bookingId != null ||
+        (type != null && type.startsWith('booking'))) {
+      return PushTap(ticketId: '', type: type, bookingId: bookingId);
+    }
+    return null;
   }
 
   @override
   bool operator ==(Object other) =>
-      other is PushTap && other.ticketId == ticketId && other.type == type;
+      other is PushTap &&
+      other.ticketId == ticketId &&
+      other.type == type &&
+      other.bookingId == bookingId;
 
   @override
-  int get hashCode => Object.hash(ticketId, type);
+  int get hashCode => Object.hash(ticketId, type, bookingId);
 
   @override
-  String toString() => 'PushTap($ticketId, $type)';
+  String toString() => 'PushTap($ticketId, $type, $bookingId)';
 }
 
 /// Accès aux notifications push de la plateforme.

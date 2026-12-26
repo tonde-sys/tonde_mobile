@@ -43,10 +43,7 @@ abstract final class AppRoutes {
   static String phoneSignInPath({String? phone}) =>
       phone == null || phone.isEmpty
       ? phoneSignIn
-      : Uri(
-          path: phoneSignIn,
-          queryParameters: {'phone': phone},
-        ).toString();
+      : Uri(path: phoneSignIn, queryParameters: {'phone': phone}).toString();
 
   /// Routes accessibles sans session.
   ///
@@ -77,6 +74,26 @@ abstract final class AppRoutes {
   /// Étape 2 : confirmation de la prise de ticket pour un service donné.
   static const String agencyTicket =
       '/organizations/:organizationId/agencies/:agencyId/services/:serviceId';
+
+  /// Parcours A « Prendre un RDV » (paramètres optionnels en query :
+  /// `organizationId`, `agencyId`, `serviceId`).
+  static const String bookingNew = '/rendez-vous/nouveau';
+
+  static String bookingNewPath({
+    String? organizationId,
+    String? agencyId,
+    String? serviceId,
+  }) {
+    final params = <String, String>{
+      'organizationId': ?organizationId,
+      'agencyId': ?agencyId,
+      'serviceId': ?serviceId,
+    };
+    return Uri(
+      path: bookingNew,
+      queryParameters: params.isEmpty ? null : params,
+    ).toString();
+  }
 
   static const String foundation = '/socle';
   static const String profile = '/profil';

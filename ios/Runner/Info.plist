@@ -28,6 +28,8 @@
 		<string>rn</string>
 		<string>en</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TONDE utilise votre position uniquement lorsque vous activez le tri par proximité pour trouver les créneaux près de chez vous.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>TONDE utilise la caméra pour lire le QR code de votre ticket papier.</string>
 	<key>LSRequiresIPhoneOS</key>

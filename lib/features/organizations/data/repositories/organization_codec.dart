@@ -52,6 +52,9 @@ Map<String, Object?> agencyToJson(Agency agency) {
     'isOpen': agency.isOpen,
     'opensAt': agency.opensAt,
     'closesAt': agency.closesAt,
+    'latitude': agency.latitude,
+    'longitude': agency.longitude,
+    'city': agency.city,
   };
 }
 
@@ -72,10 +75,19 @@ Agency? agencyFromJson(Object? document) {
     address: document['address'] is String ? document['address'] as String : '',
     waitingCount: waitingCount is int ? waitingCount : 0,
     isOpen: isOpen is bool ? isOpen : true,
-    opensAt: document['opensAt'] is String ? document['opensAt'] as String : null,
+    opensAt: document['opensAt'] is String
+        ? document['opensAt'] as String
+        : null,
     closesAt: document['closesAt'] is String
         ? document['closesAt'] as String
         : null,
+    latitude: document['latitude'] is num
+        ? (document['latitude'] as num).toDouble()
+        : null,
+    longitude: document['longitude'] is num
+        ? (document['longitude'] as num).toDouble()
+        : null,
+    city: document['city'] is String ? document['city'] as String : null,
   );
 }
 
@@ -86,6 +98,9 @@ Map<String, Object?> agencyServiceToJson(AgencyService service) {
     'description': service.description,
     'waitingCount': service.waitingCount,
     'estimatedWaitMinutes': service.estimatedWaitMinutes,
+    'avgDurationMinutes': service.avgDurationMinutes,
+    'requirements': service.requirements,
+    'bookingRequiresConfirmation': service.bookingRequiresConfirmation,
   };
 }
 
@@ -108,6 +123,14 @@ AgencyService? agencyServiceFromJson(Object? document) {
         : '',
     waitingCount: waitingCount is int ? waitingCount : 0,
     estimatedWaitMinutes: eta is int ? eta : null,
+    avgDurationMinutes: document['avgDurationMinutes'] is int
+        ? document['avgDurationMinutes'] as int
+        : null,
+    requirements: document['requirements'] is String
+        ? document['requirements'] as String
+        : null,
+    bookingRequiresConfirmation:
+        document['bookingRequiresConfirmation'] as bool? ?? false,
   );
 }
 

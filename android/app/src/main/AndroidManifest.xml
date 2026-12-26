@@ -5,6 +5,10 @@
     <!-- Notifications de file d'attente (Android 13+ demande l'accord explicite,
          demandé à la première prise de ticket, jamais pendant la présentation). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Proximité réelle des agences pour le Parcours B1 : optionnelle (refus
+         = repli gracieux sans tri par distance), jamais demandée au démarrage. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <!-- Vibration à l'appel du guichet. `HapticFeedback` de Flutter ne fait
          vibrer que le moteur haptique de l'interface : en mode vibreur, ou
          écran verrouillé, il ne se passe rien. Le canal natif utilise le vrai
@@ -90,6 +94,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="geo"/>
         </intent>
         <!-- Centre d'aide : appeler, écrire, ouvrir WhatsApp. Déclarés pour
              qu'Android 11+ laisse l'application résoudre ces liens. -->

@@ -1,24 +1,25 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
+import 'package:tonde/features/rdv/presentation/controllers/rdv_tab_mode_provider.dart';
 import 'package:tonde/features/rdv/presentation/pages/booking_detail_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
+import 'package:tonde/features/rdv/presentation/widgets/booking_action_sheets.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
+import 'package:tonde/features/rdv/presentation/widgets/slots_explorer_view.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
-/// Onglet Rendez-vous : mes rendez-vous réservés via le lot B.
-///
-/// L'onglet remplace l'historique Notifications : au lieu de lister ce que
-/// l'application a raté, il centralise ce que l'usager a réservé. Deux
-/// onglets — « À venir » et « Historique » — séparent les rendez-vous actifs
-/// des passés ; chaque carte affiche l'horaire du créneau et le statut, et
-/// se retire par balayage pour annuler la réservation.
+/// Onglet Rendez-vous en deux modes :
+/// - « Mes RDV » : À venir / Historique avec QR, code de référence, Itinéraire,
+///   Reprogrammer, Annuler et « Transformer en ticket à l'arrivée » ;
+/// - « Créneaux » : explorateur groupé des créneaux publiés (Parcours B1).
 class RendezvousTab extends ConsumerStatefulWidget {
   const RendezvousTab({super.key});
 
@@ -26,24 +27,29 @@ class RendezvousTab extends ConsumerStatefulWidget {
   ConsumerState<RendezvousTab> createState() => _RendezvousTabState();
 }
 
-enum _RdvTab { upcoming, history }
+enum _RdvSubTab { upcoming, history }
 
 class _RendezvousTabState extends ConsumerState<RendezvousTab> {
-  _RdvTab _tab = _RdvTab.upcoming;
+  _RdvSubTab _subTab = _RdvSubTab.upcoming;
+
+  void _openNewBooking() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const NewBookingPage()));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(bookingsControllerProvider);
-    final upcoming = state.upcoming;
-    final past = state.past;
-    final hasAny = state.bookings.isNotEmpty;
+    final mode = ref.watch(rdvTabModeProvider);
+    final isMine = mode == RdvTabModeNotifier.myRdv;
+    final bookingsState = ref.watch(bookingsControllerProvider);
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             BrandHeader(
               titleRegion: Text(
@@ -52,109 +58,137 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              trailing: Row(
-                children: [
-                  IconButton(
-                    tooltip: l10n.rdvRefresh,
-                    onPressed:
-                        state.isRefreshing || state.isLoading
-                            ? null
-                            : ref.read(bookingsControllerProvider.notifier).refresh,
-                    icon: Icon(
-                      state.isRefreshing
-                          ? CupertinoIcons.clock
-                          : CupertinoIcons.arrow_clockwise,
-                      size: 22,
-                      color: state.isRefreshing
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.rdvNewBooking,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const NewBookingPage()),
-                    ),
-                    icon: const Icon(CupertinoIcons.plus),
-                  ),
-                ],
-              ),
+              trailing: isMine
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: l10n.rdvRefresh,
+                          onPressed:
+                              bookingsState.isRefreshing ||
+                                  bookingsState.isLoading
+                              ? null
+                              : ref
+                                    .read(bookingsControllerProvider.notifier)
+                                    .refresh,
+                          icon: Icon(
+                            bookingsState.isRefreshing
+                                ? CupertinoIcons.clock
+                                : CupertinoIcons.arrow_clockwise,
+                            size: 22,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.rdvNewBooking,
+                          onPressed: _openNewBooking,
+                          icon: const Icon(CupertinoIcons.add),
+                        ),
+                      ],
+                    )
+                  : null,
             ),
-            const SizedBox(height: 16),
-            if (hasAny)
-              Row(
-                children: [
-                  Expanded(
-                    child: _TabSwitch(
-                      labels: [l10n.rdvUpcomingTab, l10n.rdvHistoryTab],
-                      index: _tab == _RdvTab.upcoming ? 0 : 1,
-                      onChanged: (i) => setState(
-                        () => _tab =
-                            i == 0 ? _RdvTab.upcoming : _RdvTab.history,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 14),
+            _TabSwitch(
+              labels: [l10n.rdvModeMine, l10n.rdvModeSlots],
+              index: isMine ? 0 : 1,
+              onChanged: (i) => ref.read(rdvTabModeProvider.notifier).select(i),
+            ),
             const SizedBox(height: 12),
             Expanded(
-              child: state.error != null && !hasAny
-                  ? _ErrorState(
-                      message: state.error!,
-                      onRetry: () => ref
-                          .read(bookingsControllerProvider.notifier)
-                          .refresh(),
-                    )
-                  : state.isLoading
-                      ? const _LoadingState()
-                      : !hasAny
-                          ? _EmptyState(
-                              onNewBooking: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const NewBookingPage(),
-                                ),
-                              ),
-                            )
-                          : _tab == _RdvTab.upcoming
-                              ? (upcoming.isEmpty
-                                  ? _EmptyState(
-                                      onNewBooking: () =>
-                                          Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const NewBookingPage(),
-                                        ),
-                                      ),
-                                    )
-                                  : _RdvList(
-                                      bookings: upcoming,
-                                      onCancel: (booking) =>
-                                          _cancel(context, ref, booking),
-                                    ))
-                              : (past.isEmpty
-                                  ? _EmptyHistoryState(
-                                      onNewBooking: () =>
-                                          Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const NewBookingPage(),
-                                        ),
-                                      ),
-                                    )
-                                  : _RdvList(
-                                      bookings: past,
-                                      onCancel: (booking) =>
-                                          _cancel(context, ref, booking),
-                                    )),
+              child: isMine
+                  ? _buildMyRdv(context, l10n, bookingsState)
+                  : const SlotsExplorerView(),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildMyRdv(
+    BuildContext context,
+    AppLocalizations l10n,
+    BookingsState state,
+  ) {
+    final hasAny = state.bookings.isNotEmpty;
+    final list = _subTab == _RdvSubTab.upcoming ? state.upcoming : state.past;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const ValueKey('rdv-new-cta'),
+            onPressed: _openNewBooking,
+            icon: const Icon(CupertinoIcons.calendar_badge_plus, size: 18),
+            label: Text(l10n.rdvFlowTitle),
+          ),
+        ),
+        if (hasAny) ...[
+          const SizedBox(height: 10),
+          _TabSwitch(
+            labels: [l10n.rdvUpcomingTab, l10n.rdvHistoryTab],
+            index: _subTab == _RdvSubTab.upcoming ? 0 : 1,
+            onChanged: (i) => setState(
+              () => _subTab = i == 0 ? _RdvSubTab.upcoming : _RdvSubTab.history,
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Expanded(
+          child: state.error != null && !hasAny
+              ? _ErrorState(
+                  message: state.error!,
+                  onRetry: () =>
+                      ref.read(bookingsControllerProvider.notifier).refresh(),
+                )
+              : state.isLoading
+              ? const _LoadingState()
+              : !hasAny
+              ? _EmptyState(onNewBooking: _openNewBooking)
+              : list.isEmpty
+              ? RefreshIndicator(
+                  onRefresh: ref
+                      .read(bookingsControllerProvider.notifier)
+                      .refresh,
+                  child: ListView(
+                    children: [
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.35,
+                        child: Center(
+                          child: Text(
+                            _subTab == _RdvSubTab.upcoming
+                                ? l10n.rdvEmptyTitle
+                                : l10n.rdvEmptyHistoryTitle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: ref
+                      .read(bookingsControllerProvider.notifier)
+                      .refresh,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, i) => _BookingCard(booking: list[i]),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
 }
 
-/// Commutateur À venir / Historique.
+/// Commutateur à deux positions (Mes RDV / Créneaux, À venir / Historique).
 class _TabSwitch extends StatelessWidget {
   const _TabSwitch({
     required this.labels,
@@ -183,7 +217,7 @@ class _TabSwitch extends StatelessWidget {
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
                   duration: TondeMotion.fast,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == index ? scheme.primary : Colors.transparent,
@@ -210,51 +244,220 @@ class _TabSwitch extends StatelessWidget {
   }
 }
 
-/// Liste de cartes de rendez-vous, avec ouverture en détail.
-class _RdvList extends StatelessWidget {
-  const _RdvList({
-    required this.bookings,
-    required this.onCancel,
-  });
+/// Carte d'un RDV : référence + QR, créneau, agence, consigne jour J et actions.
+class _BookingCard extends ConsumerWidget {
+  const _BookingCard({required this.booking});
 
-  final List<Booking> bookings;
-  final Future<bool> Function(Booking) onCancel;
+  final Booking booking;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 8),
-      itemCount: bookings.length,
-      itemBuilder: (context, i) {
-        final booking = bookings[i];
-        return _RdvTile(
-          booking: booking,
-          onCancel: () => onCancel(booking),
-          onOpen: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => BookingDetailPage(booking: booking),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context);
+    final time = _formatTime(booking.slotStartAt, locale);
+    final day = _formatDay(booking.slotStartAt, l10n, locale);
+    final active = booking.status.isActive;
+    final title =
+        booking.serviceName ?? booking.organizationName ?? l10n.rdvSlotLabel;
+
+    return RdvTapCard(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BookingDetailPage(booking: booking),
+        ),
+      ),
+      child: RdvCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (active) ...[
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(TondeRadius.sm),
+                    ),
+                    child: QrImageView(
+                      data: booking.qrPayload,
+                      size: 64,
+                      padding: EdgeInsets.zero,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${l10n.rdvSlotLabel} · $day · $time',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (booking.branchName != null &&
+                          booking.branchName!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          booking.branchName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      if (booking.referenceCode != null &&
+                          booking.referenceCode!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '${l10n.rdvReferenceCode} : ${booking.referenceCode}',
+                          style: text.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                RdvStatusBadge(status: booking.status, l10n: l10n),
+              ],
             ),
-          ),
-        );
-      },
+            if (booking.isToday && active) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(TondeRadius.md),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      CupertinoIcons.info_circle,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.rdvArrivalNotice,
+                        style: text.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (active) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => launchBookingDirections(context, booking),
+                    icon: const Icon(CupertinoIcons.location, size: 15),
+                    label: Text(l10n.rdvDirections),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                  if (booking.canReschedule)
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          showRescheduleBookingSheet(context, booking),
+                      icon: const Icon(CupertinoIcons.calendar, size: 15),
+                      label: Text(l10n.rdvReschedule),
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        cancelBookingWithConfirmation(context, ref, booking),
+                    icon: const Icon(CupertinoIcons.xmark_circle, size: 15),
+                    label: Text(l10n.rdvCancelShort),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: scheme.error,
+                    ),
+                  ),
+                ],
+              ),
+              if (booking.canConvertToTicket) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    onPressed: () =>
+                        convertBookingToTicket(context, ref, booking),
+                    icon: const Icon(CupertinoIcons.ticket, size: 17),
+                    label: Text(
+                      l10n.rdvConvertToTicket,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
     );
+  }
+
+  String _formatTime(String? iso, Locale locale) {
+    final parsed = DateTime.tryParse(iso ?? '');
+    if (parsed == null) return '—';
+    return RdvFormats.time(parsed.toLocal(), locale);
+  }
+
+  String _formatDay(String? iso, AppLocalizations l10n, Locale locale) {
+    final parsed = DateTime.tryParse(iso ?? '');
+    if (parsed == null) return '—';
+    final local = parsed.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(local.year, local.month, local.day);
+    if (day == today) return l10n.rdvToday;
+    if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
+    return RdvFormats.dayShort(local, locale);
   }
 }
 
-/// Charge initiale des rendez-vous : squelette de cartes.
 class _LoadingState extends StatelessWidget {
   const _LoadingState();
 
   @override
   Widget build(BuildContext context) {
     return Skeleton(
-      child: Column(
-        children: const [
-          SkeletonBox(height: 84, radius: TondeRadius.xl),
+      child: const Column(
+        children: [
+          SkeletonBox(height: 120, radius: TondeRadius.xl),
           SizedBox(height: 12),
-          SkeletonBox(height: 84, radius: TondeRadius.xl),
+          SkeletonBox(height: 120, radius: TondeRadius.xl),
           SizedBox(height: 12),
-          SkeletonBox(height: 84, radius: TondeRadius.xl),
+          SkeletonBox(height: 120, radius: TondeRadius.xl),
         ],
       ),
     );
@@ -276,16 +479,16 @@ class _ErrorState extends StatelessWidget {
         children: [
           Icon(
             CupertinoIcons.exclamationmark_triangle,
-            size: 48,
+            size: 44,
             color: scheme.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           FilledButton(
@@ -309,248 +512,34 @@ class _EmptyState extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RdvIconChip(
-            icon: CupertinoIcons.calendar_circle_fill,
-            color: scheme.primary,
-            size: 64,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.rdvEmptyTitle,
-            textAlign: TextAlign.center,
-            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.rdvEmptyBody,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onNewBooking,
-            icon: const Icon(CupertinoIcons.plus, size: 18),
-            label: Text(l10n.rdvNewBooking),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Historique vide : le visiteur n'a pas encore de rendez-vous passé.
-class _EmptyHistoryState extends StatelessWidget {
-  const _EmptyHistoryState({required this.onNewBooking});
-
-  final VoidCallback onNewBooking;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RdvIconChip(
-            icon: CupertinoIcons.clock,
-            color: scheme.onSurfaceVariant,
-            size: 64,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.rdvEmptyHistoryTitle,
-            textAlign: TextAlign.center,
-            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.rdvEmptyHistoryMessage,
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onNewBooking,
-            icon: const Icon(CupertinoIcons.plus, size: 18),
-            label: Text(l10n.rdvEmptyHistoryAction),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Carte d'un rendez-vous : horaire du créneau, statut, annulation au balayage.
-class _RdvTile extends StatelessWidget {
-  const _RdvTile({
-    required this.booking,
-    required this.onCancel,
-    required this.onOpen,
-  });
-
-  final Booking booking;
-  final Future<bool> Function() onCancel;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    final locale = Localizations.localeOf(context);
-    final time = _formatTime(booking.slotStartAt, locale);
-    final canCancel = booking.status.isActive;
-
-    final card = Tooltip(
-      message: l10n.rdvViewDetail,
-      child: RdvTapCard(
-        onTap: onOpen,
-        child: RdvCard(
-          child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               RdvIconChip(
-                icon: booking.status == BookingStatus.completed
-                    ? CupertinoIcons.checkmark_circle_fill
-                    : CupertinoIcons.calendar,
+                icon: CupertinoIcons.calendar_circle_fill,
                 color: scheme.primary,
+                size: 60,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      time,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${l10n.rdvSlotLabel} · '
-                      '${_formatDay(booking.slotStartAt, l10n, locale)}',
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (booking.visitorLabel != null &&
-                        booking.visitorLabel!.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '${l10n.rdvVisitor} : ${booking.visitorLabel!}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              const SizedBox(height: 14),
+              Text(
+                l10n.rdvEmptyTitle,
+                textAlign: TextAlign.center,
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
-              RdvStatusBadge(status: booking.status, l10n: l10n),
+              const SizedBox(height: 4),
+              Text(
+                l10n.rdvEmptyBody,
+                textAlign: TextAlign.center,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
             ],
           ),
         ),
       ),
     );
-
-    // Seuls les rendez-vous encore actifs se retirent par balayage.
-    if (!canCancel) return card;
-    return Dismissible(
-      key: ValueKey(booking.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(TondeRadius.md),
-        ),
-        child: Icon(
-          CupertinoIcons.xmark_circle_fill,
-          color: scheme.onErrorContainer,
-        ),
-      ),
-      // Le balayage ne fait qu'**proposer** : la confirmation décide. Si
-      // elle est refusée, `confirmDismiss` renvoie false et la tuile reste
-      // en place (un `onDismissed` direct l'aurait effacée sans retour).
-      confirmDismiss: (_) => onCancel(),
-      onDismissed: (_) {},
-      child: card,
-    );
   }
-
-  String _formatTime(String? iso, Locale locale) {
-    final parsed = DateTime.tryParse(iso ?? '');
-    if (parsed == null) return '—';
-    return RdvFormats.time(parsed.toLocal(), locale);
-  }
-
-  /// Jour du rendez-vous : « Aujourd'hui », « Demain », sinon la date.
-  String _formatDay(String? iso, AppLocalizations l10n, Locale locale) {
-    final parsed = DateTime.tryParse(iso ?? '');
-    if (parsed == null) return '—';
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(parsed.year, parsed.month, parsed.day);
-    if (day == today) return l10n.rdvToday;
-    if (day == today.add(const Duration(days: 1))) return l10n.rdvTomorrow;
-    return RdvFormats.dayShort(parsed.toLocal(), locale);
-  }
-}
-
-/// Annulation d'un rendez-vous depuis l'onglet.
-///
-/// Le balayage est un geste rapide, facile à faire par mégarde : il ouvre
-/// une confirmation. Renvoie true seulement si le rendez-vous a été
-/// annulé — l'appelant (un `Dismissible.confirmDismiss`) sait ainsi s'il
-/// doit retirer la tuile ou la remettre en place.
-Future<bool> _cancel(
-  BuildContext context,
-  WidgetRef ref,
-  Booking booking,
-) async {
-  final l10n = AppLocalizations.of(context);
-  final confirmed = await showCupertinoDialog<bool>(
-    context: context,
-    builder: (context) => CupertinoAlertDialog(
-      title: Text(l10n.rdvCancel),
-      content: Text(l10n.rdvCancelConfirmBody),
-      actions: [
-        CupertinoDialogAction(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.rdvCancelConfirmNo),
-        ),
-        CupertinoDialogAction(
-          isDestructiveAction: true,
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.rdvCancelConfirmYes),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true) return false;
-  if (!context.mounted) return false;
-
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await ref.read(bookingsControllerProvider.notifier).cancel(booking.id);
-  } on Object catch (_) {
-    if (!context.mounted) return false;
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.rdvCancelFailed)),
-    );
-    return false;
-  }
-  messenger.showSnackBar(SnackBar(content: Text(l10n.rdvCancelled)));
-  return true;
 }

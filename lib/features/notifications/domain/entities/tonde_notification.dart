@@ -39,6 +39,13 @@ enum TondeNotificationKind {
 
   /// Le ticket a été annulé ou a expiré sans être servi.
   cancelled,
+
+  /// Événement de rendez-vous (confirmé, rappel, reprogrammé, annulé…).
+  bookingUpdate,
+
+  /// Un créneau s'est libéré pour une alerte « Me prévenir » à laquelle le
+  /// visiteur s'était abonné.
+  slotAvailable,
 }
 
 /// Poids d'une notification pour l'utilisateur, donc son canal Android.
@@ -74,6 +81,7 @@ final class TondeNotification {
     this.read = false,
     this.step,
     this.ticketId,
+    this.serverId,
   });
 
   final TondeNotificationKind kind;
@@ -111,6 +119,10 @@ final class TondeNotification {
   /// se remplacent au lieu de s'empiler.
   final String? ticketId;
 
+  /// Identifiant de la ligne `notifications` du serveur (pour la fusion avec
+  /// la boîte de réception serveur sans doublon).
+  final String? serverId;
+
   /// Vrai une fois que l'usager a ouvert la notification dans l'application.
   ///
   /// Une alerte non lue se distingue visuellement et compte dans la pastille ;
@@ -129,13 +141,17 @@ final class TondeNotification {
       read: read ?? this.read,
       step: step,
       ticketId: ticketId,
+      serverId: serverId,
     );
   }
 
-  /// Clé d'unicité : une même étape ne se répète pas pour un même ticket.
-  String get dedupKey => step == null
-      ? '${kind.name}:$ticketNumber'
-      : '${kind.name}:$ticketNumber:$step';
+  /// Clé d'unicité : une même étape ne se répète pas pour un même ticket, et
+  /// une ligne serveur est identifiée par son propre id.
+  String get dedupKey => serverId != null
+      ? 'server:$serverId'
+      : (step == null
+            ? '${kind.name}:$ticketNumber'
+            : '${kind.name}:$ticketNumber:$step');
 }
 
 /// Suivi en direct d'un ticket, affiché dans le tiroir du téléphone.
@@ -171,5 +187,6 @@ final class LiveTicketNotification {
       other.progress == progress;
 
   @override
-  int get hashCode => Object.hash(ticketNumber, ticketId, title, body, progress);
+  int get hashCode =>
+      Object.hash(ticketNumber, ticketId, title, body, progress);
 }

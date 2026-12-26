@@ -1983,4 +1983,261 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get rdvCalendarEmptyMonth => 'Nta italiki irabonetse muri uku kwezi';
+
+  @override
+  String get rdvModeMine => 'Amagendekanwa anje';
+
+  @override
+  String get rdvModeSlots => 'Ibigumbikira';
+
+  @override
+  String get rdvReferenceCode => 'Kode y\'amagendekanwa';
+
+  @override
+  String get rdvArrivalNotice =>
+      'Sana umusinzi 10 gusa mbere mu kibanza cyakira cyangwa ureke kode yawe';
+
+  @override
+  String get rdvDirections => 'Inzira';
+
+  @override
+  String get rdvReschedule => 'Hindura ighe';
+
+  @override
+  String get rdvRescheduleTitle => 'Hindura ighe ry\'amagendekanwa';
+
+  @override
+  String get rdvRescheduleSuccess => 'Amagendekanwa yahinduwe';
+
+  @override
+  String get rdvRescheduleFailed => 'Guhindura amagendekanwa byanze';
+
+  @override
+  String get rdvConvertToTicket => 'Kora tiketi iyo urageze';
+
+  @override
+  String get rdvConvertSuccess => 'Tiketi yaremwe mu rugendo';
+
+  @override
+  String get rdvConvertTicketNumber => 'Inomero yawe ya tiketi';
+
+  @override
+  String get rdvViewMyTicket => 'Reba tiketi yanjye';
+
+  @override
+  String get rdvConvertFailed => 'Ntibishoboka guhindura aya magendekanwa';
+
+  @override
+  String get rdvCancelShort => 'Reka';
+
+  @override
+  String get rdvFlowTitle => 'Gusaba ighe';
+
+  @override
+  String get rdvStep1Title => 'Ikigo, ishami n\'umusaruro';
+
+  @override
+  String get rdvStep2Title => 'Itariki n\'ighe';
+
+  @override
+  String get rdvStep3Title => 'Amakuru yawe';
+
+  @override
+  String get rdvStep4Title => 'Amagendekanwa yemejwe';
+
+  @override
+  String get rdvStepShort1 => 'Serivisi';
+
+  @override
+  String get rdvStepShort2 => 'Ighe';
+
+  @override
+  String get rdvStepShort3 => 'Amakuru';
+
+  @override
+  String get rdvStepShort4 => 'Yemejwe';
+
+  @override
+  String get rdvInstitutionLabel => 'Ikigo';
+
+  @override
+  String get rdvChooseInstitutionHint => 'Hitamo ikigo kugira utangire';
+
+  @override
+  String get rdvAvgDurationLabel => 'Ighe rimwe';
+
+  @override
+  String get rdvDocumentsHint => 'Indangamuntu n\'inyandiko niba bisabwa.';
+
+  @override
+  String get rdvMorning => 'Mu gitondo';
+
+  @override
+  String get rdvAfternoon => 'Nyuza';
+
+  @override
+  String get rdvSlotAvailable => 'Iriho';
+
+  @override
+  String get rdvUpdatedJustNow => 'Ibigumbikira bigurishijwe ubu';
+
+  @override
+  String get rdvSlotsFromCache => 'Nta internet — bigaragazwa mu bukule';
+
+  @override
+  String get rdvNoSlotsThisWeek => 'Nta bigumbikira bihari muri iki cyumweru';
+
+  @override
+  String get rdvTakeOnSiteTicket => 'Fata tiketi kuri site';
+
+  @override
+  String get rdvNotifyIfSlotOpens => 'Nmbwire niba ighe riboneka';
+
+  @override
+  String get rdvAlertSubscribed => 'Tuzagutumira ubutumwa niba ighe riboneka.';
+
+  @override
+  String get rdvAlertAlreadyOpenNow =>
+      'Ibigumbikira birahari — hitamo itariki.';
+
+  @override
+  String get rdvAlertFailed => 'Kubika inkurunziza byanze';
+
+  @override
+  String get rdvFullNameLabel => 'Izina ryuzuye';
+
+  @override
+  String get rdvPhoneLabel => 'Telefone';
+
+  @override
+  String get rdvNotesLabel => 'Impamvu (ntibitegetswe)';
+
+  @override
+  String get rdvAddToCalendar => 'Shyiraho muri kalenda ya telefone';
+
+  @override
+  String get rdvAddedToCalendar => 'Ighe ryashyizwe muri kalenda';
+
+  @override
+  String get rdvCalendarAddFailed => 'Ntibishoboka gufungura kalenda';
+
+  @override
+  String get rdvViewMyRdv => 'Reba amagendekanwa anje';
+
+  @override
+  String get rdvShareReceipt => 'Sangiza / sohoza ikiterezwa';
+
+  @override
+  String get rdvReceiptTitle => 'Ikiterezwa cy\'amagendekanwa';
+
+  @override
+  String get rdvErrSlotFull => 'Igihe cyarafashwe. Hitamo ikindi.';
+
+  @override
+  String get rdvErrAlreadyActive => 'Usanzwe ufite amagendekanwa ku serivisi.';
+
+  @override
+  String get rdvErrNotCancellable => 'Aya magendekanwa ntishobora guhagarikwa.';
+
+  @override
+  String get rdvErrNotToday => 'Guhindura muri tiketi ni uyu munsi gusa.';
+
+  @override
+  String get rdvErrNotConfirmed =>
+      'Amagendekanwa yemejwe gusa ari aguhindurwa.';
+
+  @override
+  String get rdvErrOfflineRetry => 'Nta internet. Gerageza nanone.';
+
+  @override
+  String get rdvErrForbidden => 'Igikorwa ntibikwiriye kuri konti.';
+
+  @override
+  String get rdvSearchSlotsHint => 'Shakira ikigo cyangwa serivisi';
+
+  @override
+  String get rdvChipThisWeek => 'Iki cyumweru';
+
+  @override
+  String get rdvChipSectorUniversity => 'Yuniversite';
+
+  @override
+  String get rdvProximityChip => 'Hafi';
+
+  @override
+  String get rdvProximityUnavailable => 'Aho uri ntibihagaze — nta ntera';
+
+  @override
+  String get rdvBadgeOpen => 'Ibigumbikira birafunguwe';
+
+  @override
+  String get rdvBadgeFullWeek => 'Biruzuye muri iki cyumweru';
+
+  @override
+  String get rdvExplorerEmpty => 'Nta serivisi ihuye n\'ishakwa';
+
+  @override
+  String get rdvSeeSlotsCta => 'Reba ibigumbikira / Gusaba ighe';
+
+  @override
+  String get rdvTakeTicketCta => 'Fata tiketi';
+
+  @override
+  String get rdvSlotSelectorTitle => 'Hitamo ighe';
+
+  @override
+  String get rdvMyOrgsFilterAll => 'Byose';
+
+  @override
+  String get rdvAgencyLabel => 'Ishami';
+
+  @override
+  String get rdvPendingInfoShort => 'Kugera 15 gusa gukemurwa';
+
+  @override
+  String get rdvSlotGridEmptyDay => 'Nta bigumbikira kuri iri tariki';
+
+  @override
+  String rdvUpdatedAgo(int minutes) {
+    return 'Ibigumbikira bigurishijwe nyuma y\'iminota $minutes';
+  }
+
+  @override
+  String rdvFreeTomorrowAt(String time) {
+    return 'Bihari ejo ku isaha $time';
+  }
+
+  @override
+  String rdvFreeTodayAt(String time) {
+    return 'Bihari uyu munsi ku isaha $time';
+  }
+
+  @override
+  String rdvFreeOnDateAt(String date, String time) {
+    return 'Bihari ku $date isaha $time';
+  }
+
+  @override
+  String rdvSlotsTodayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bigumbikira uyu munsi',
+      one: 'Ighe rimwe uyu munsi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rdvRequirementsLabel => 'Ibisabwa';
+
+  @override
+  String get rdvReminderScheduled =>
+      'Icyibutsa gitegurwa iminota 10 mbere y\'inama';
+
+  @override
+  String get rdvPreparingTicket => 'Ticket iri gutegurwa…';
+
+  @override
+  String get rdvDirectionsUnavailable => 'Inzira ntaboneka kuri iki biro';
 }

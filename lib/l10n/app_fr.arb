@@ -1941,127 +1941,368 @@
     "description": "Message quand le code n'a pas le bon nombre de chiffres."
   },
   "rdvNewBooking": "Nouvelle réservation",
-  "@rdvNewBooking": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNewBooking": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNewBookingTitle": "Nouvelle réservation",
-  "@rdvNewBookingTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNewBookingTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepAgency": "Agence",
-  "@rdvStepAgency": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepAgency": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepService": "Service",
-  "@rdvStepService": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepService": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepSlot": "Créneau",
-  "@rdvStepSlot": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepSlot": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvPickDate": "Choisir une date",
-  "@rdvPickDate": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvPickDate": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoAgency": "Aucune agence disponible.",
-  "@rdvNoAgency": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoAgency": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoService": "Aucun service pour cette agence.",
-  "@rdvNoService": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoService": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoSlots": "Aucun créneau ce jour. Essayez une autre date.",
-  "@rdvNoSlots": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoSlots": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSlotFull": "Complet",
-  "@rdvSlotFull": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSlotFull": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSlotRemaining": "Places restantes",
-  "@rdvSlotRemaining": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSlotRemaining": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingConfirmed": "Réservation confirmée",
-  "@rdvBookingConfirmed": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBookingConfirmed": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingConfirmedBody": "Votre rendez-vous est réservé. Vous le retrouverez dans l'onglet Rendez-vous.",
-  "@rdvBookingConfirmedBody": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBookingConfirmedBody": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingFailed": "Échec de la réservation",
-  "@rdvBookingFailed": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBookingFailed": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvDetailTitle": "Détails du rendez-vous",
-  "@rdvDetailTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvDetailTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvViewDetail": "Voir les détails",
-  "@rdvViewDetail": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvViewDetail": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvDuration": "Durée",
-  "@rdvDuration": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvDuration": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvMinutesUnit": "min",
-  "@rdvMinutesUnit": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvMinutesUnit": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCreatedOn": "Créé le",
-  "@rdvCreatedOn": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCreatedOn": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvReminderSent": "Rappel envoyé",
-  "@rdvReminderSent": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvReminderSent": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCancelledOn": "Annulé le",
-  "@rdvCancelledOn": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCancelledOn": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSlotClosed": "Fermé",
-  "@rdvSlotClosed": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSlotClosed": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvVisitor": "Visiteur",
-  "@rdvVisitor": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvVisitor": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSectionWhen": "Quand",
-  "@rdvSectionWhen": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSectionWhen": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvToday": "Aujourd'hui",
-  "@rdvToday": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvToday": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvTomorrow": "Demain",
-  "@rdvTomorrow": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvTomorrow": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvNoSlotsHint": "Essayez un autre jour ou une autre agence.",
-  "@rdvNoSlotsHint": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvNoSlotsHint": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCancelConfirmBody": "Voulez-vous vraiment annuler ce rendez-vous ? La place sera immédiatement libérée.",
-  "@rdvCancelConfirmBody": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCancelConfirmBody": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCancelConfirmYes": "Annuler",
-  "@rdvCancelConfirmYes": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCancelConfirmYes": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCancelConfirmNo": "Conserver",
-  "@rdvCancelConfirmNo": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCancelConfirmNo": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCancelled": "Rendez-vous annulé",
-  "@rdvCancelled": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCancelled": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCancelFailed": "Échec de l'annulation",
-  "@rdvCancelFailed": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvCancelFailed": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvClosedNotice": "Ce rendez-vous est clos. Vous ne pouvez plus l'annuler.",
-  "@rdvClosedNotice": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvClosedNotice": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvUpcomingNotice": "Votre rendez-vous est confirmé. Présentez-vous à l'agence à l'heure du créneau.",
-  "@rdvUpcomingNotice": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvUpcomingNotice": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvStepDate": "Date",
-  "@rdvStepDate": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvStepDate": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvChooseDateHint": "Choisissez d’abord une date pour voir les créneaux.",
-  "@rdvChooseDateHint": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvChooseDateHint": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvContinue": "Continuer",
-  "@rdvContinue": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvContinue": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvChooseSlotHint": "Choisissez un créneau pour continuer.",
-  "@rdvChooseSlotHint": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvChooseSlotHint": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSummaryDate": "Date",
-  "@rdvSummaryDate": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSummaryDate": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBack": "Retour",
-  "@rdvBack": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvBack": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvConfirmTitle": "Récapitulatif",
-  "@rdvConfirmTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvConfirmTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvConfirmSummary": "Vérifiez les détails avant de confirmer.",
-  "@rdvConfirmSummary": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvConfirmSummary": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvConfirmBook": "Confirmer le rendez-vous",
-  "@rdvConfirmBook": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvConfirmBook": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvHistoryTab": "Historique",
-  "@rdvHistoryTab": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvHistoryTab": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvUpcomingTab": "À venir",
-  "@rdvUpcomingTab": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvUpcomingTab": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvEmptyHistoryTitle": "Aucun rendez-vous passé",
-  "@rdvEmptyHistoryTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvEmptyHistoryTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvEmptyHistoryMessage": "Vos rendez-vous terminés ou annulés apparaîtront ici.",
-  "@rdvEmptyHistoryMessage": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvEmptyHistoryMessage": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvErrorTitle": "Impossible de charger",
-  "@rdvErrorTitle": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvErrorTitle": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSlotDuration": "Durée",
-  "@rdvSlotDuration": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSlotDuration": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSummaryAgency": "Agence",
-  "@rdvSummaryAgency": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSummaryAgency": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSummaryService": "Service",
-  "@rdvSummaryService": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSummaryService": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvSummarySlot": "Créneau",
-  "@rdvSummarySlot": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSummarySlot": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvErrorHint": "Vérifiez votre connexion puis réessayez.",
-  "@rdvErrorHint": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvErrorHint": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvEmptyHistoryAction": "Nouvelle réservation",
-  "@rdvEmptyHistoryAction": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvEmptyHistoryAction": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvBookingPendingTitle": "Demande envoyée",
-  "@rdvBookingPendingTitle": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
+  "@rdvBookingPendingTitle": {
+    "description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."
+  },
   "rdvBookingPendingBody": "Votre demande est en attente de confirmation par l'agence. Vous la retrouverez dans l'onglet Rendez-vous.",
-  "@rdvBookingPendingBody": {"description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."},
+  "@rdvBookingPendingBody": {
+    "description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."
+  },
   "rdvSummaryAddress": "Adresse",
-  "@rdvSummaryAddress": {"description": "Texte du flux de réservation (lot B)."},
+  "@rdvSummaryAddress": {
+    "description": "Texte du flux de réservation (lot B)."
+  },
   "rdvCalendarSelectedLabel": "Date choisie",
-  "@rdvCalendarSelectedLabel": {"description": "Texte du calendrier de réservation (lot B)."},
+  "@rdvCalendarSelectedLabel": {
+    "description": "Texte du calendrier de réservation (lot B)."
+  },
   "rdvCalendarLegendAvailable": "Disponible",
-  "@rdvCalendarLegendAvailable": {"description": "Texte du calendrier de réservation (lot B)."},
+  "@rdvCalendarLegendAvailable": {
+    "description": "Texte du calendrier de réservation (lot B)."
+  },
   "rdvCalendarLegendClosed": "Fermé",
-  "@rdvCalendarLegendClosed": {"description": "Texte du calendrier de réservation (lot B)."},
+  "@rdvCalendarLegendClosed": {
+    "description": "Texte du calendrier de réservation (lot B)."
+  },
   "rdvCalendarLegendUnknown": "Disponibilité non communiquée",
-  "@rdvCalendarLegendUnknown": {"description": "Texte du calendrier de réservation (lot B)."},
+  "@rdvCalendarLegendUnknown": {
+    "description": "Texte du calendrier de réservation (lot B)."
+  },
   "rdvCalendarEmptyMonth": "Aucune date disponible ce mois-ci.",
-  "@rdvCalendarEmptyMonth": {"description": "Texte du calendrier de réservation (lot B)."}
+  "@rdvCalendarEmptyMonth": {
+    "description": "Texte du calendrier de réservation (lot B)."
+  },
+  "rdvModeMine": "Mes RDV",
+  "rdvModeSlots": "Créneaux",
+  "rdvReferenceCode": "Code RDV",
+  "rdvArrivalNotice": "Présentez-vous 10 min avant à l'accueil ou scannez votre code RDV",
+  "rdvDirections": "Itinéraire",
+  "rdvReschedule": "Reprogrammer",
+  "rdvRescheduleTitle": "Reprogrammer le rendez-vous",
+  "rdvRescheduleSuccess": "Rendez-vous reprogrammé",
+  "rdvRescheduleFailed": "Échec de la reprogrammation",
+  "rdvConvertToTicket": "Transformer en ticket à l'arrivée",
+  "rdvConvertSuccess": "Ticket créé dans la file d'attente",
+  "rdvConvertTicketNumber": "Votre numéro de ticket",
+  "rdvViewMyTicket": "Voir mon ticket",
+  "rdvConvertFailed": "Impossible de convertir ce rendez-vous",
+  "rdvCancelShort": "Annuler",
+  "rdvFlowTitle": "Prendre un RDV",
+  "rdvStep1Title": "Institution, agence et service",
+  "rdvStep2Title": "Date et heure",
+  "rdvStep3Title": "Vos informations",
+  "rdvStep4Title": "RDV confirmé",
+  "rdvStepShort1": "Service",
+  "rdvStepShort2": "Créneau",
+  "rdvStepShort3": "Infos",
+  "rdvStepShort4": "Confirmé",
+  "rdvInstitutionLabel": "Institution",
+  "rdvChooseInstitutionHint": "Sélectionnez une institution pour commencer",
+  "rdvAvgDurationLabel": "Durée moyenne",
+  "rdvDocumentsHint": "Pièce d'identité et référence de dossier si demandés.",
+  "rdvMorning": "Matin",
+  "rdvAfternoon": "Après-midi",
+  "rdvSlotAvailable": "Disponible",
+  "rdvUpdatedJustNow": "Créneaux mis à jour à l'instant",
+  "rdvSlotsFromCache": "Hors ligne — affichage des derniers créneaux connus",
+  "rdvNoSlotsThisWeek": "Aucun créneau disponible cette semaine",
+  "rdvTakeOnSiteTicket": "Prendre un ticket sur place",
+  "rdvNotifyIfSlotOpens": "Me prévenir si un créneau se libère",
+  "rdvAlertSubscribed": "Vous serez prévenu via la cloche de notifications si un créneau se libère.",
+  "rdvAlertAlreadyOpenNow": "Des créneaux sont déjà disponibles — choisissez directement une date.",
+  "rdvAlertFailed": "Impossible d'enregistrer l'alerte pour le moment",
+  "rdvFullNameLabel": "Nom complet",
+  "rdvPhoneLabel": "Téléphone",
+  "rdvNotesLabel": "Motif ou notes (optionnel)",
+  "rdvAddToCalendar": "Ajouter au calendrier du téléphone",
+  "rdvAddedToCalendar": "Événement ajouté au calendrier",
+  "rdvCalendarAddFailed": "Impossible d'ouvrir le calendrier du téléphone",
+  "rdvViewMyRdv": "Voir mes RDV",
+  "rdvShareReceipt": "Partager / Exporter le reçu",
+  "rdvReceiptTitle": "Reçu de rendez-vous",
+  "rdvErrSlotFull": "Ce créneau vient d'être pris. Choisissez-en un autre.",
+  "rdvErrAlreadyActive": "Vous avez déjà un RDV actif pour ce service.",
+  "rdvErrNotCancellable": "Ce rendez-vous ne peut plus être annulé.",
+  "rdvErrNotToday": "La conversion en ticket est possible uniquement le jour du rendez-vous.",
+  "rdvErrNotConfirmed": "Seul un rendez-vous confirmé peut être transformé en ticket.",
+  "rdvErrOfflineRetry": "Pas de connexion. Vérifiez votre réseau puis réessayez.",
+  "rdvErrForbidden": "Action non autorisée pour ce compte.",
+  "rdvSearchSlotsHint": "Rechercher une institution ou un service",
+  "rdvChipThisWeek": "Cette semaine",
+  "rdvChipSectorUniversity": "Université",
+  "rdvProximityChip": "À proximité",
+  "rdvProximityUnavailable": "Position indisponible — affichage sans distance",
+  "rdvBadgeOpen": "Créneaux ouverts",
+  "rdvBadgeFullWeek": "Complet cette semaine",
+  "rdvExplorerEmpty": "Aucun service ne correspond à votre recherche",
+  "rdvSeeSlotsCta": "Voir les créneaux / Prendre RDV",
+  "rdvTakeTicketCta": "Prendre un ticket",
+  "rdvSlotSelectorTitle": "Choisir un créneau",
+  "rdvMyOrgsFilterAll": "Toutes",
+  "rdvAgencyLabel": "Agence",
+  "rdvPendingInfoShort": "Confirmé sous 15 min maximum par l'agence",
+  "rdvSlotGridEmptyDay": "Aucun créneau à cette date",
+  "rdvUpdatedAgo": "Créneaux mis à jour il y a {minutes} min",
+  "@rdvUpdatedAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "rdvFreeTomorrowAt": "Libre demain à {time}",
+  "@rdvFreeTomorrowAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rdvFreeTodayAt": "Libre aujourd'hui à {time}",
+  "@rdvFreeTodayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rdvFreeOnDateAt": "Libre le {date} à {time}",
+  "@rdvFreeOnDateAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rdvSlotsTodayCount": "{count, plural, =1{1 créneau aujourd'hui} other{{count} créneaux aujourd'hui}}",
+  "@rdvSlotsTodayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rdvRequirementsLabel": "Prérequis",
+  "rdvReminderScheduled": "Rappel programmé 10 min avant le rendez-vous",
+  "rdvPreparingTicket": "Création du ticket en cours…",
+  "rdvDirectionsUnavailable": "Itinéraire indisponible pour cette agence"
 }

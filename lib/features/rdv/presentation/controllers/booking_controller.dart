@@ -1,21 +1,20 @@
 /// Contrôleur des réservations — lot B (RDV & créneaux).
 ///
-/// Expose la liste de mes rendez-vous et les actions (réserver / annuler).
-/// L'[organizationId] courante vient du compte connecté (`User.organization`).
+/// Charge les rendez-vous de l'utilisateur TOUTES institutions confondues
+/// (`GET /bookings/mine`) : un visiteur peut avoir des RDV dans plusieurs
+/// banques ou cliniques et ne pas avoir d'`organization` rattachée au profil.
 library;
 
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/core/errors/app_exception.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tonde/features/rdv/data/booking_service_provider.dart';
 import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 
 /// État des rendez-vous de l'utilisateur.
-///
-/// `isLoading` pendant le premier chargement et chaque refresh ;
-/// `error` non null si le chargement a échoué.
 class BookingsState {
   const BookingsState({
     this.bookings = const <Booking>[],
@@ -62,85 +61,108 @@ class BookingsController extends Notifier<BookingsState> {
 
   @override
   BookingsState build() {
-    _service = ref.watch(bookingServiceProvider);
-    // État initial vide : l'onglet affiche son vide (ou un état vide) tant
-    // que le compte ne fournit pas d'organisation rattachée.
-    state = const BookingsState();
-    // Le compte peut ne pas être chargé au build : on observe l'identité.
-    final user = ref.watch(authControllerProvider).value;
-    _organizationId = user?.organization;
+    // `ref.read` + `ref.listen` : l'état n'est PAS réinitialisé quand le compte
+    // ou le service se reconstruit, seule la source change.
+    _service = ref.read(bookingServiceProvider);
+    ref.listen(bookingServiceProvider, (_, next) => _service = next);
     ref.listen(authControllerProvider, (_, next) {
       _organizationId = next.value?.organization;
-      if (_organizationId != null && state.bookings.isEmpty) {
-        unawaited(refresh());
-      }
+      unawaited(Future<void>.microtask(refresh));
     });
-    if (_organizationId != null) {
-      state = const BookingsState(isLoading: true);
-      unawaited(refresh());
-    }
-    return state;
+    _organizationId = ref.read(authControllerProvider).value?.organization;
+    // Après `build()` : `refresh()` lit `state`, pas encore initialisé pendant build.
+    unawaited(Future<void>.microtask(refresh));
+    return const BookingsState(isLoading: true);
   }
 
-  /// Recharge les rendez-vous depuis le service.
+  /// Recharge les rendez-vous depuis le service (toutes institutions).
   Future<void> refresh() async {
-    final org = _organizationId;
-    if (org == null) return;
-    if (state.bookings.isEmpty) {
-      state = state.copyWith(isLoading: true);
-    } else {
-      state = state.copyWith(isRefreshing: true);
-    }
+    if (state.isRefreshing) return;
+    state = state.copyWith(
+      isLoading: state.bookings.isEmpty,
+      isRefreshing: state.bookings.isNotEmpty,
+      clearError: true,
+    );
     try {
-      final bookings = await _service.myBookings(org);
-      state = BookingsState(
-        bookings: bookings,
-        isRefreshing: false,
-      );
+      List<Booking> bookings;
+      try {
+        bookings = await _service.myBookingsEverywhere();
+      } on ApiException catch (e) {
+        // Repli sur l'organisation du compte si un serveur ancien n'a pas `/bookings/mine`.
+        if (e.statusCode == 404 && _organizationId != null) {
+          bookings = await _service.myBookings(_organizationId!);
+        } else {
+          rethrow;
+        }
+      }
+      state = BookingsState(bookings: bookings);
     } on Object catch (e) {
-      state = state.copyWith(isRefreshing: false, error: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        isRefreshing: false,
+        error: e.toString(),
+      );
     }
   }
 
-  /// Réserve un créneau. Lève [BookingConflictException] si refusé.
+  /// Réserve un créneau (utilisé pour un test ciblé ou un appel direct).
   Future<Booking> book({
     required String agencyId,
     required String serviceId,
     required String slotId,
     String? visitorLabel,
+    String? organizationId,
   }) async {
-    final org = _organizationId;
+    final org = organizationId ?? _organizationId;
     if (org == null) {
       throw const BookingConflictException('Aucune organisation sélectionnée');
     }
-    try {
-      final booking = await _service.book(
-        organizationId: org,
-        agencyId: agencyId,
-        serviceId: serviceId,
-        slotId: slotId,
-        visitorLabel: visitorLabel,
-      );
-      await refresh();
-      return booking;
-    } on BookingConflictException {
-      rethrow;
-    } on Object catch (e) {
-      state = state.copyWith(error: e.toString());
-      rethrow;
-    }
+    final booking = await _service.book(
+      organizationId: org,
+      agencyId: agencyId,
+      serviceId: serviceId,
+      slotId: slotId,
+      visitorLabel: visitorLabel,
+    );
+    await refresh();
+    return booking;
   }
 
   /// Annule un rendez-vous (libère la place du créneau).
-  Future<void> cancel(String bookingId, {String? reason}) async {
-    final org = _organizationId;
+  Future<void> cancel(
+    String bookingId, {
+    String? reason,
+    String? organizationId,
+  }) async {
+    final org = organizationId ?? _organizationId;
     if (org == null) return;
-    try {
-      await _service.cancel(org, bookingId, reason: reason);
-      await refresh();
-    } on Object catch (e) {
-      state = state.copyWith(error: e.toString());
-      rethrow;
-    }
+    await _service.cancel(org, bookingId, reason: reason);
+    await refresh();
+  }
+
+  /// Reprogrammation légère (même service, nouveau créneau).
+  Future<Booking> reschedule(
+    Booking booking,
+    String newSlotId, {
+    String? reason,
+  }) async {
+    final updated = await _service.reschedule(
+      organizationId: booking.organizationId,
+      bookingId: booking.id,
+      newSlotId: newSlotId,
+      reason: reason,
+    );
+    await refresh();
+    return updated;
+  }
+
+  /// Transforme un RDV confirmé en ticket réel dans la file d'attente.
+  Future<BookingConversion> convertToTicket(Booking booking) async {
+    final result = await _service.convertToTicket(
+      organizationId: booking.organizationId,
+      bookingId: booking.id,
+    );
+    await refresh();
+    return result;
   }
 }

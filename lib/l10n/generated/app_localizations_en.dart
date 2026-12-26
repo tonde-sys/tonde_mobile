@@ -1979,4 +1979,268 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdvCalendarEmptyMonth => 'No date available this month.';
+
+  @override
+  String get rdvModeMine => 'My appointments';
+
+  @override
+  String get rdvModeSlots => 'Slots';
+
+  @override
+  String get rdvReferenceCode => 'Appointment code';
+
+  @override
+  String get rdvArrivalNotice =>
+      'Arrive 10 min before your slot at reception or scan your RDV code';
+
+  @override
+  String get rdvDirections => 'Directions';
+
+  @override
+  String get rdvReschedule => 'Reschedule';
+
+  @override
+  String get rdvRescheduleTitle => 'Reschedule appointment';
+
+  @override
+  String get rdvRescheduleSuccess => 'Appointment rescheduled';
+
+  @override
+  String get rdvRescheduleFailed => 'Reschedule failed';
+
+  @override
+  String get rdvConvertToTicket => 'Convert to ticket on arrival';
+
+  @override
+  String get rdvConvertSuccess => 'Ticket created in the queue';
+
+  @override
+  String get rdvConvertTicketNumber => 'Your ticket number';
+
+  @override
+  String get rdvViewMyTicket => 'View my ticket';
+
+  @override
+  String get rdvConvertFailed => 'Cannot convert this appointment';
+
+  @override
+  String get rdvCancelShort => 'Cancel';
+
+  @override
+  String get rdvFlowTitle => 'Book an appointment';
+
+  @override
+  String get rdvStep1Title => 'Institution, branch and service';
+
+  @override
+  String get rdvStep2Title => 'Date and time';
+
+  @override
+  String get rdvStep3Title => 'Your details';
+
+  @override
+  String get rdvStep4Title => 'Appointment confirmed';
+
+  @override
+  String get rdvStepShort1 => 'Service';
+
+  @override
+  String get rdvStepShort2 => 'Slot';
+
+  @override
+  String get rdvStepShort3 => 'Details';
+
+  @override
+  String get rdvStepShort4 => 'Confirmed';
+
+  @override
+  String get rdvInstitutionLabel => 'Institution';
+
+  @override
+  String get rdvChooseInstitutionHint => 'Select an institution to start';
+
+  @override
+  String get rdvAvgDurationLabel => 'Average duration';
+
+  @override
+  String get rdvDocumentsHint => 'ID card and file reference if requested.';
+
+  @override
+  String get rdvMorning => 'Morning';
+
+  @override
+  String get rdvAfternoon => 'Afternoon';
+
+  @override
+  String get rdvSlotAvailable => 'Available';
+
+  @override
+  String get rdvUpdatedJustNow => 'Slots updated just now';
+
+  @override
+  String get rdvSlotsFromCache => 'Offline — showing last known slots';
+
+  @override
+  String get rdvNoSlotsThisWeek => 'No slots available this week';
+
+  @override
+  String get rdvTakeOnSiteTicket => 'Get an on-site ticket';
+
+  @override
+  String get rdvNotifyIfSlotOpens => 'Notify me if a slot opens up';
+
+  @override
+  String get rdvAlertSubscribed =>
+      'You\'ll be notified via the bell when a slot opens.';
+
+  @override
+  String get rdvAlertAlreadyOpenNow =>
+      'Slots are already available — pick a date directly.';
+
+  @override
+  String get rdvAlertFailed => 'Could not save the alert right now';
+
+  @override
+  String get rdvFullNameLabel => 'Full name';
+
+  @override
+  String get rdvPhoneLabel => 'Phone';
+
+  @override
+  String get rdvNotesLabel => 'Reason or notes (optional)';
+
+  @override
+  String get rdvAddToCalendar => 'Add to phone calendar';
+
+  @override
+  String get rdvAddedToCalendar => 'Event added to calendar';
+
+  @override
+  String get rdvCalendarAddFailed => 'Could not open phone calendar';
+
+  @override
+  String get rdvViewMyRdv => 'View my appointments';
+
+  @override
+  String get rdvShareReceipt => 'Share / export receipt';
+
+  @override
+  String get rdvReceiptTitle => 'Appointment receipt';
+
+  @override
+  String get rdvErrSlotFull => 'This slot was just taken. Pick another one.';
+
+  @override
+  String get rdvErrAlreadyActive =>
+      'You already have an active appointment for this service.';
+
+  @override
+  String get rdvErrNotCancellable =>
+      'This appointment can no longer be cancelled.';
+
+  @override
+  String get rdvErrNotToday =>
+      'Conversion to ticket is only possible on the day of the appointment.';
+
+  @override
+  String get rdvErrNotConfirmed =>
+      'Only a confirmed appointment can be turned into a ticket.';
+
+  @override
+  String get rdvErrOfflineRetry =>
+      'No connection. Check your network and try again.';
+
+  @override
+  String get rdvErrForbidden => 'Action not allowed for this account.';
+
+  @override
+  String get rdvSearchSlotsHint => 'Search institution or service';
+
+  @override
+  String get rdvChipThisWeek => 'This week';
+
+  @override
+  String get rdvChipSectorUniversity => 'University';
+
+  @override
+  String get rdvProximityChip => 'Nearby';
+
+  @override
+  String get rdvProximityUnavailable =>
+      'Location unavailable — showing without distance';
+
+  @override
+  String get rdvBadgeOpen => 'Slots open';
+
+  @override
+  String get rdvBadgeFullWeek => 'Full this week';
+
+  @override
+  String get rdvExplorerEmpty => 'No service matches your search';
+
+  @override
+  String get rdvSeeSlotsCta => 'View slots / Book appointment';
+
+  @override
+  String get rdvTakeTicketCta => 'Get a ticket';
+
+  @override
+  String get rdvSlotSelectorTitle => 'Choose a slot';
+
+  @override
+  String get rdvMyOrgsFilterAll => 'All';
+
+  @override
+  String get rdvAgencyLabel => 'Branch';
+
+  @override
+  String get rdvPendingInfoShort => 'Confirmed by the branch within 15 min max';
+
+  @override
+  String get rdvSlotGridEmptyDay => 'No slots on this date';
+
+  @override
+  String rdvUpdatedAgo(int minutes) {
+    return 'Slots updated $minutes min ago';
+  }
+
+  @override
+  String rdvFreeTomorrowAt(String time) {
+    return 'Free tomorrow at $time';
+  }
+
+  @override
+  String rdvFreeTodayAt(String time) {
+    return 'Free today at $time';
+  }
+
+  @override
+  String rdvFreeOnDateAt(String date, String time) {
+    return 'Free on $date at $time';
+  }
+
+  @override
+  String rdvSlotsTodayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count slots today',
+      one: '1 slot today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rdvRequirementsLabel => 'Requirements';
+
+  @override
+  String get rdvReminderScheduled =>
+      'Reminder scheduled 10 min before your appointment';
+
+  @override
+  String get rdvPreparingTicket => 'Creating your ticket…';
+
+  @override
+  String get rdvDirectionsUnavailable =>
+      'Directions unavailable for this branch';
 }

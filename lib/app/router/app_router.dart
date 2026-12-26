@@ -23,6 +23,7 @@ import 'package:tonde/features/dashboard/presentation/pages/profile_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organizations_page.dart';
+import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/features/scan/presentation/scan_page.dart';
 import 'package:tonde/features/scan/presentation/scanned_ticket_page.dart';
 import 'package:tonde/features/tickets/presentation/pages/ticket_page.dart';
@@ -62,15 +63,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.resetPassword,
-        builder: (context, state) => ResetPasswordPage(
-          initialToken: state.uri.queryParameters['token'],
-        ),
+        builder: (context, state) =>
+            ResetPasswordPage(initialToken: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: AppRoutes.resetPasswordWeb,
-        builder: (context, state) => ResetPasswordPage(
-          initialToken: state.uri.queryParameters['token'],
-        ),
+        builder: (context, state) =>
+            ResetPasswordPage(initialToken: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -78,9 +77,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.phoneSignIn,
-        builder: (context, state) => PhoneSignInPage(
-          initialPhone: state.uri.queryParameters['phone'],
-        ),
+        builder: (context, state) =>
+            PhoneSignInPage(initialPhone: state.uri.queryParameters['phone']),
       ),
       GoRoute(
         path: AppRoutes.emailVerification,
@@ -114,6 +112,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           organizationId: state.pathParameters['organizationId']!,
           agencyId: state.pathParameters['agencyId']!,
           serviceId: state.pathParameters['serviceId']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.bookingNew,
+        builder: (context, state) => NewBookingPage(
+          organizationId: state.uri.queryParameters['organizationId'],
+          agencyId: state.uri.queryParameters['agencyId'],
+          serviceId: state.uri.queryParameters['serviceId'],
         ),
       ),
       GoRoute(
