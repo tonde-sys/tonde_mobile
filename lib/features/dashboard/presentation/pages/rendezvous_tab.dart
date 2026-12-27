@@ -14,6 +14,7 @@ import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/features/rdv/presentation/widgets/booking_action_sheets.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/features/rdv/presentation/widgets/slots_explorer_view.dart';
+import 'package:tonde/features/tickets/presentation/widgets/qr_fullscreen.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Onglet Rendez-vous en deux modes :
@@ -272,73 +273,115 @@ class _BookingCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Ligne date + statut en haut : deux éléments courts, aucun
+            // n'étrangle l'autre. Le service, l'agence et le code disposent
+            // ensuite de la largeur complète de la carte (plus de code RDV
+            // renvoyé sur trois lignes ni d'agence réduite à « Siège… »).
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (active) ...[
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(TondeRadius.sm),
-                    ),
-                    child: QrImageView(
-                      data: booking.qrPayload,
-                      size: 64,
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${l10n.rdvSlotLabel} · $day · $time',
-                        style: text.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (booking.branchName != null &&
-                          booking.branchName!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          booking.branchName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      if (booking.referenceCode != null &&
-                          booking.referenceCode!.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '${l10n.rdvReferenceCode} : ${booking.referenceCode}',
-                          style: text.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary,
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: Text(
+                    '$day · $time',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 RdvStatusBadge(status: booking.status, l10n: l10n),
               ],
             ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            if (booking.branchName != null &&
+                booking.branchName!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    CupertinoIcons.location_solid,
+                    size: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      booking.branchName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (booking.referenceCode != null &&
+                booking.referenceCode!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(TondeRadius.md),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${l10n.rdvReferenceCode} : ${booking.referenceCode}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    if (active) ...[
+                      const SizedBox(width: 10),
+                      Tooltip(
+                        message: l10n.rdvReferenceCode,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(TondeRadius.sm),
+                          onTap: () => showQrFullscreen(
+                            context,
+                            payload: booking.qrPayload,
+                            ticketNumber: booking.referenceCode ?? booking.id,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(
+                                TondeRadius.sm,
+                              ),
+                            ),
+                            child: QrImageView(
+                              data: booking.qrPayload,
+                              size: 34,
+                              padding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             if (booking.isToday && active) ...[
               const SizedBox(height: 10),
               Container(

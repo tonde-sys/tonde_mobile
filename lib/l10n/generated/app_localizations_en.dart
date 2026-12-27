@@ -288,7 +288,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabMore => 'More';
 
   @override
-  String get tabRendezvous => 'Rendez-vous';
+  String get tabRendezvous => 'Appointments';
 
   @override
   String get rdvRefresh => 'Refresh';
@@ -636,6 +636,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeService => 'Change service';
 
   @override
+  String get rdvChange => 'Change';
+
+  @override
   String get detailsService => 'Service';
 
   @override
@@ -859,6 +862,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authErrorGeneric => 'Sign-in failed. Try again.';
+
+  @override
+  String get authServerError =>
+      'The server is temporarily unavailable. Please try again shortly.';
 
   @override
   String get passwordTooShort =>
@@ -1826,7 +1833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdvBookingConfirmedBody =>
-      'Your appointment has been booked. You\'ll find it in the Rendez-vous tab.';
+      'Your appointment has been booked. You\'ll find it in the Appointments tab.';
 
   @override
   String get rdvBookingFailed => 'Booking failed';
@@ -1960,7 +1967,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdvBookingPendingBody =>
-      'Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.';
+      'Your request is awaiting confirmation by the agency. You will find it in the Appointments tab.';
 
   @override
   String get rdvSummaryAddress => 'Address';
@@ -1991,7 +1998,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdvArrivalNotice =>
-      'Arrive 10 min before your slot at reception or scan your RDV code';
+      'Arrive 10 min before your slot at reception or show your QR code';
 
   @override
   String get rdvDirections => 'Directions';

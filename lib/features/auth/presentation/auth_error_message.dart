@@ -21,9 +21,18 @@ String authErrorMessage(AppLocalizations l10n, Object? error) {
     EmailAlreadyTakenException() => l10n.emailTaken,
     InvalidOtpException() => l10n.otpInvalid,
     NetworkException() || RequestTimeoutException() => l10n.networkError,
-    // Validation côté serveur (mot de passe trop court, nom trop bref) : le
-    // message porte la contrainte exacte, la traduire ici la perdrait.
-    ApiException(:final serverMessage?) => serverMessage,
+    // Panne serveur (500 / SERVER_ERROR) : le message brut du backend est en
+    // français et technique. On le remplace par un libellé localisé, jamais
+    // par la phrase française recopiée au milieu d'une interface anglaise.
+    ApiException(:final statusCode, :final code)
+        when statusCode >= 500 || code == 'SERVER_ERROR' =>
+      l10n.authServerError,
+    // Erreur métier 4xx (validation serveur : mot de passe trop court, nom
+    // trop bref…) : le message porte la contrainte exacte, on le conserve.
+    ApiException(:final statusCode, :final serverMessage?)
+        when statusCode >= 400 && statusCode < 500 =>
+      serverMessage,
+    ApiException() => l10n.authErrorGeneric,
     _ => l10n.authErrorGeneric,
   };
 }

@@ -813,6 +813,7 @@
     "description": "Service introuvable (lien obsolète)."
   },
   "changeService": "Changer de service",
+  "rdvChange": "Modifier",
   "@changeService": {
     "description": "Retour au choix du service."
   },
@@ -1025,6 +1026,7 @@
   "accountDisabled": "Ce compte a été désactivé. Contactez votre organisation.",
   "accountLocked": "Trop de tentatives. Réessayez dans quelques minutes.",
   "authErrorGeneric": "La connexion a échoué. Réessayez.",
+  "authServerError": "Le serveur rencontre un problème temporaire. Réessayez dans un instant.",
   "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
   "assistanceMyTicket": "Mon ticket",
   "assistanceFaq": "Questions fréquentes",

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/router/app_routes.dart';
+import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/auth/presentation/controllers/auth_controller.dart';
@@ -68,6 +69,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   bool _bootstrapping = false;
   String? _bootstrappedOrgId;
   bool _alertSubscribed = false;
+  bool _changingOrg = false;
   Booking? _confirmedBooking;
   bool _contactPrefilled = false;
 
@@ -416,45 +418,104 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
       l10n.rdvStep4Title,
     ];
 
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final stepLabels = [
+      l10n.rdvStepShort1,
+      l10n.rdvStepShort2,
+      l10n.rdvStepShort3,
+      l10n.rdvStepShort4,
+    ];
+
     return Scaffold(
+      backgroundColor: scheme.surface,
       appBar: AppBar(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 0,
         leading: IconButton(
           tooltip: l10n.rdvBack,
           onPressed: _goBack,
           icon: const Icon(CupertinoIcons.chevron_back),
         ),
-        title: Text(_step == 3 ? l10n.rdvStep4Title : l10n.rdvNewBookingTitle),
+        // Taille maîtrisée (18 px) + titleSpacing 0 : « Appointment confirmed »
+        // tient en entier à l'étape 4 au lieu de « Appointment confi… ».
+        title: Text(
+          _step == 3 ? l10n.rdvStep4Title : l10n.rdvNewBookingTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.titleLarge?.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(TondeRadius.pill),
+              ),
               child: Text(
                 '${_step + 1}/4',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: text.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
               ),
             ),
           ),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                titles[_step],
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              _BookingStepper(
+                currentStep: _step,
+                labels: stepLabels,
+                onStepSelected: _step == 3
+                    ? null
+                    : (index) {
+                        if (index < _step) {
+                          setState(() {
+                            _step = index;
+                            _stepError = null;
+                          });
+                        }
+                      },
               ),
-              const SizedBox(height: 12),
-              if (_step == 0) ..._buildStep1(flow, l10n),
-              if (_step == 1) ..._buildStep2(flow, l10n),
-              if (_step == 2) ..._buildStep3(flow, l10n),
-              if (_step == 3) ..._buildStep4(l10n),
+              const SizedBox(height: 16),
+              // Transition d'entrée douce par étape, sans empilement de deux
+              // formulaires dans un Stack (zéro chevauchement pendant l'aller).
+              FadeSlideIn(
+                key: ValueKey<int>(_step),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      titles[_step],
+                      style: text.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 21,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (_step == 0) ..._buildStep1(flow, l10n),
+                    if (_step == 1) ..._buildStep2(flow, l10n),
+                    if (_step == 2) ..._buildStep3(flow, l10n),
+                    if (_step == 3) ..._buildStep4(l10n),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -464,14 +525,18 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   }
 
   List<Widget> _buildStep1(BookingFlowState flow, AppLocalizations l10n) {
-    if (flow.organizationId == null) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final showOrgPicker = flow.organizationId == null || _changingOrg;
+
+    if (showOrgPicker) {
       final orgsAsync = ref.watch(organizationsProvider);
       return [
         Text(
           l10n.rdvChooseInstitutionHint,
-          style: Theme.of(context).textTheme.bodyMedium,
+          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         ...orgsAsync.when(
           loading: () => const [
             SkeletonList(count: 3, padding: EdgeInsets.zero, shrinkWrap: true),
@@ -485,18 +550,42 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
             ),
           ],
           data: (orgs) => [
-            for (final org in orgs)
+            for (var i = 0; i < orgs.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    title: Text(org.name),
-                    trailing: const Icon(
-                      CupertinoIcons.chevron_forward,
-                      size: 18,
+                padding: const EdgeInsets.only(bottom: 10),
+                child: FadeSlideIn(
+                  order: i,
+                  child: RdvTapCard(
+                    onTap: () async {
+                      setState(() => _changingOrg = false);
+                      await _controller.initForOrganization(orgs[i].id);
+                    },
+                    child: RdvCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const RdvIconChip(
+                            icon: CupertinoIcons.building_2_fill,
+                            size: 42,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              orgs[i].name,
+                              style: text.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            CupertinoIcons.chevron_forward,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
                     ),
-                    onTap: () => _controller.initForOrganization(org.id),
                   ),
                 ),
               ),
@@ -511,17 +600,46 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
       ];
     }
 
+    final orgs = ref.watch(organizationsProvider).value ?? const [];
+    final orgName = flow.organizationId != null
+        ? _orgNameFor(orgs, flow.organizationId!)
+        : null;
+
     return [
       if (_stepError != null) ...[
         _ErrorBanner(message: _stepError!),
         const SizedBox(height: 12),
       ],
+      if (orgName != null && orgName.isNotEmpty) ...[
+        RdvCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              const RdvIconChip(icon: CupertinoIcons.building_2_fill, size: 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  orgName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (widget.organizationId == null)
+                TextButton(
+                  onPressed: () => setState(() => _changingOrg = true),
+                  child: Text(l10n.rdvChange),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
       Text(
         l10n.rdvStepAgency,
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
       ),
+      const SizedBox(height: 10),
       if (flow.agencies.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -533,41 +651,44 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
           runSpacing: 8,
           children: [
             for (final agency in flow.agencies)
-              ChoiceChip(
-                label: Text(agency.name),
+              _AgencyOptionPill(
+                agency: agency,
                 selected: flow.selectedAgency?.id == agency.id,
-                onSelected: (_) {
-                  _controller.selectAgency(agency);
-                },
+                onTap: () => _controller.selectAgency(agency),
               ),
           ],
         ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 20),
       if (flow.isLoadingServices)
-        const Center(child: CupertinoActivityIndicator())
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: CupertinoActivityIndicator(),
+          ),
+        )
       else if (flow.selectedAgency != null && flow.services.isEmpty)
         Text(l10n.rdvNoService)
       else ...[
         Text(
           l10n.rdvStepService,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         for (final service in flow.services) ...[
           _ServiceOptionCard(
             service: service,
             selected: flow.selectedService?.id == service.id,
             onTap: () => _controller.selectService(service),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
         ],
       ],
     ];
   }
 
   List<Widget> _buildStep2(BookingFlowState flow, AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final agency = flow.selectedAgency;
     final service = flow.selectedService;
     final selectedDate = flow.selectedDate ?? _today;
@@ -578,20 +699,85 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
       ],
       if (agency != null || service != null)
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            [agency?.name, service?.name].whereType<String>().join(' · '),
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          padding: const EdgeInsets.only(bottom: 10),
+          child: RdvCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const RdvIconChip(
+                  icon: CupertinoIcons.location_solid,
+                  size: 36,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (service != null)
+                        Text(
+                          service.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      if (agency != null)
+                        Text(
+                          agency.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.changeService,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    setState(() {
+                      _step = 0;
+                      _stepError = null;
+                    });
+                  },
+                  icon: Icon(
+                    CupertinoIcons.pencil,
+                    size: 17,
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       if (service?.requirements != null && service!.requirements!.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            '${l10n.rdvRequirementsLabel} : ${service.requirements}',
-            style: Theme.of(context).textTheme.bodySmall,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(TondeRadius.md),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(CupertinoIcons.doc_text, size: 16, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${l10n.rdvRequirementsLabel} : ${service.requirements}',
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurface,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       SlotDayPicker(
@@ -628,59 +814,126 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
             ? RdvFormats.time(slot!.startDateTime!.toLocal(), locale)
             : '');
 
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(TondeRadius.md),
+      borderSide: BorderSide(
+        color: scheme.outlineVariant.withValues(alpha: 0.6),
+      ),
+    );
+
     return [
       Text(
         l10n.rdvConfirmSummary,
-        style: Theme.of(context).textTheme.bodySmall,
+        style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
       const SizedBox(height: 12),
       RdvCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              children: [
+                const RdvIconChip(
+                  icon: CupertinoIcons.calendar_circle_fill,
+                  size: 42,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    dateStr,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (timeStr.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(TondeRadius.pill),
+                    ),
+                    child: Text(
+                      timeStr,
+                      style: text.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const Divider(height: 22),
             if (service != null)
               RdvInfoLine(label: l10n.rdvSummaryService, value: service.name),
             if (agency != null) ...[
               const SizedBox(height: 8),
               RdvInfoLine(label: l10n.rdvSummaryAgency, value: agency.name),
             ],
-            const SizedBox(height: 8),
-            RdvInfoLine(
-              label: l10n.rdvSummaryDate,
-              value: timeStr.isEmpty ? dateStr : '$dateStr · $timeStr',
-            ),
           ],
         ),
       ),
       const SizedBox(height: 16),
-      TextField(
-        key: const ValueKey('booking-name-field'),
-        controller: _nameController,
-        textCapitalization: TextCapitalization.words,
-        decoration: InputDecoration(
-          labelText: l10n.rdvFullNameLabel,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        key: const ValueKey('booking-phone-field'),
-        controller: _phoneController,
-        keyboardType: TextInputType.phone,
-        decoration: InputDecoration(
-          labelText: l10n.rdvPhoneLabel,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        key: const ValueKey('booking-notes-field'),
-        controller: _notesController,
-        maxLines: 2,
-        onChanged: _controller.setNotes,
-        decoration: InputDecoration(
-          labelText: l10n.rdvNotesLabel,
-          border: const OutlineInputBorder(),
+      RdvCard(
+        child: Column(
+          children: [
+            TextField(
+              key: const ValueKey('booking-name-field'),
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: l10n.rdvFullNameLabel,
+                prefixIcon: const Icon(CupertinoIcons.person, size: 20),
+                filled: true,
+                fillColor: scheme.surface,
+                border: inputBorder,
+                enabledBorder: inputBorder,
+                focusedBorder: inputBorder.copyWith(
+                  borderSide: BorderSide(color: scheme.primary, width: 1.6),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('booking-phone-field'),
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: l10n.rdvPhoneLabel,
+                prefixIcon: const Icon(CupertinoIcons.phone, size: 20),
+                filled: true,
+                fillColor: scheme.surface,
+                border: inputBorder,
+                enabledBorder: inputBorder,
+                focusedBorder: inputBorder.copyWith(
+                  borderSide: BorderSide(color: scheme.primary, width: 1.6),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('booking-notes-field'),
+              controller: _notesController,
+              maxLines: 2,
+              onChanged: _controller.setNotes,
+              decoration: InputDecoration(
+                labelText: l10n.rdvNotesLabel,
+                alignLabelWithHint: true,
+                filled: true,
+                fillColor: scheme.surface,
+                border: inputBorder,
+                enabledBorder: inputBorder,
+                focusedBorder: inputBorder.copyWith(
+                  borderSide: BorderSide(color: scheme.primary, width: 1.6),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
       if (_stepError != null) ...[
@@ -691,6 +944,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   }
 
   List<Widget> _buildStep4(AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
     final booking = _confirmedBooking;
     if (booking == null) return const [SizedBox.shrink()];
     final pending = booking.status == BookingStatus.pending;
@@ -703,6 +957,7 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
     return [
       const SizedBox(height: 8),
       RdvCard(
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -712,20 +967,41 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
                   ? l10n.rdvBookingPendingBody
                   : l10n.rdvBookingConfirmedBody,
             ),
-            const SizedBox(height: 16),
-            QrImageView(
-              data: booking.qrPayload,
-              size: 168,
-              backgroundColor: Colors.white,
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(TondeRadius.lg),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+              child: QrImageView(
+                data: booking.qrPayload,
+                size: 164,
+                backgroundColor: Colors.white,
+                padding: EdgeInsets.zero,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(
-              '${l10n.rdvReferenceCode} : ${booking.referenceCode ?? booking.id}',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              l10n.rdvReferenceCode,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            const Divider(height: 24),
+            const SizedBox(height: 3),
+            Text(
+              booking.referenceCode ?? booking.id,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const Divider(height: 26),
             RdvInfoLine(
               label: l10n.rdvSummaryService,
               value: booking.serviceName ?? booking.serviceId,
@@ -829,57 +1105,69 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
   }
 
   Widget? _buildBottomBar(BookingFlowState flow, AppLocalizations l10n) {
+    if (_step == 3) return null;
+    final scheme = Theme.of(context).colorScheme;
+    final buttonStyle = FilledButton.styleFrom(
+      minimumSize: const Size(double.infinity, 52),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TondeRadius.lg),
+      ),
+    );
+
+    final Widget button;
     switch (_step) {
       case 0:
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              onPressed: flow.selectedService == null
-                  ? null
-                  : () => _enterSlotStep(),
-              child: Text(l10n.rdvContinue),
-            ),
-          ),
+        button = FilledButton(
+          style: buttonStyle,
+          onPressed: flow.selectedService == null
+              ? null
+              : () => _enterSlotStep(),
+          child: Text(l10n.rdvContinue),
         );
       case 1:
         final canContinue =
             flow.selectedSlot != null && flow.selectedSlot!.available;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              onPressed: canContinue
-                  ? () {
-                      setState(() {
-                        _step = 2;
-                        _stepError = null;
-                      });
-                    }
-                  : null,
-              child: Text(l10n.rdvContinue),
-            ),
-          ),
-        );
-      case 2:
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              onPressed: flow.isBooking ? null : _confirmBooking,
-              child: flow.isBooking
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CupertinoActivityIndicator(),
-                    )
-                  : Text(l10n.rdvConfirmBook),
-            ),
-          ),
+        button = FilledButton(
+          style: buttonStyle,
+          onPressed: canContinue
+              ? () {
+                  setState(() {
+                    _step = 2;
+                    _stepError = null;
+                  });
+                }
+              : null,
+          child: Text(l10n.rdvContinue),
         );
       default:
-        return null;
+        button = FilledButton(
+          style: buttonStyle,
+          onPressed: flow.isBooking ? null : _confirmBooking,
+          child: flow.isBooking
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CupertinoActivityIndicator(),
+                )
+              : Text(l10n.rdvConfirmBook),
+        );
     }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.45)),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: button,
+        ),
+      ),
+    );
   }
 
   static String? _orgNameFor(List<Organization> orgs, String orgId) {
@@ -905,67 +1193,320 @@ class _ServiceOptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final hasMeta =
+        service.avgDurationMinutes != null ||
+        (service.requirements != null && service.requirements!.isNotEmpty);
+
     return Material(
-      color: selected
-          ? scheme.primaryContainer.withValues(alpha: 0.5)
-          : scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(TondeRadius.xl),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(TondeRadius.xl),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(TondeRadius.xl),
-            border: Border.all(
-              color: selected ? scheme.primary : Colors.transparent,
-              width: selected ? 1.5 : 1,
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(TondeRadius.lg),
+      child: PressScale(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TondeRadius.lg),
+          child: AnimatedContainer(
+            duration: TondeMotion.medium,
+            curve: TondeMotion.enter,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.primaryContainer.withValues(alpha: 0.42)
+                  : scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(TondeRadius.lg),
+              border: Border.all(
+                color: selected
+                    ? scheme.primary
+                    : scheme.outlineVariant.withValues(alpha: 0.45),
+                width: selected ? 1.8 : 1,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      service.name,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    RdvIconChip(
+                      icon: CupertinoIcons.doc_text,
+                      size: 40,
+                      color: selected
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        service.name,
+                        style: text.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  if (selected)
-                    Icon(
-                      CupertinoIcons.checkmark_circle_fill,
-                      size: 20,
-                      color: scheme.primary,
+                    const SizedBox(width: 10),
+                    AnimatedContainer(
+                      duration: TondeMotion.fast,
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected ? scheme.primary : Colors.transparent,
+                        border: Border.all(
+                          color: selected
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                          width: 1.6,
+                        ),
+                      ),
+                      child: selected
+                          ? Icon(
+                              CupertinoIcons.checkmark_alt,
+                              size: 14,
+                              color: scheme.onPrimary,
+                            )
+                          : null,
                     ),
-                ],
-              ),
-              if (service.avgDurationMinutes != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${l10n.rdvAvgDurationLabel} : ${service.avgDurationMinutes} ${l10n.rdvMinutesUnit}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: scheme.primary),
+                  ],
                 ),
-              ],
-              if (service.requirements != null &&
-                  service.requirements!.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${l10n.rdvRequirementsLabel} : ${service.requirements}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                if (hasMeta) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 52),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (service.avgDurationMinutes != null)
+                          Text(
+                            '${l10n.rdvAvgDurationLabel} : ${service.avgDurationMinutes} ${l10n.rdvMinutesUnit}',
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        if (service.requirements != null &&
+                            service.requirements!.isNotEmpty) ...[
+                          if (service.avgDurationMinutes != null)
+                            const SizedBox(height: 4),
+                          Text(
+                            '${l10n.rdvRequirementsLabel} : ${service.requirements}',
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AgencyOptionPill extends StatelessWidget {
+  const _AgencyOptionPill({
+    required this.agency,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Agency agency;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(TondeRadius.pill),
+      child: PressScale(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TondeRadius.pill),
+          child: AnimatedContainer(
+            duration: TondeMotion.fast,
+            curve: TondeMotion.enter,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.primaryContainer.withValues(alpha: 0.55)
+                  : scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+              border: Border.all(
+                color: selected
+                    ? scheme.primary
+                    : scheme.outlineVariant.withValues(alpha: 0.6),
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    selected
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.location_solid,
+                    size: 15,
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      agency.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? scheme.primary : scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stepper de progression du parcours en 4 étapes : pastilles numérotées qui
+/// deviennent une coche une fois franchies, barres de liaison teintées et
+/// libellés courts. Les étapes déjà visitées sont touchables pour revenir
+/// en arrière sans repasser par le bouton retour.
+class _BookingStepper extends StatelessWidget {
+  const _BookingStepper({
+    required this.currentStep,
+    required this.labels,
+    this.onStepSelected,
+  });
+
+  final int currentStep;
+  final List<String> labels;
+  final ValueChanged<int>? onStepSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < 4; i++)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onStepSelected != null && i < currentStep
+                  ? () => onStepSelected!(i)
+                  : null,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AnimatedContainer(
+                          duration: TondeMotion.medium,
+                          height: 2.5,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: i == 0
+                                ? Colors.transparent
+                                : (i <= currentStep
+                                      ? scheme.primary
+                                      : scheme.outlineVariant.withValues(
+                                          alpha: 0.55,
+                                        )),
+                            borderRadius: BorderRadius.circular(
+                              TondeRadius.pill,
+                            ),
+                          ),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: TondeMotion.medium,
+                        curve: TondeMotion.enter,
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i <= currentStep
+                              ? scheme.primary
+                              : scheme.surfaceContainerLow,
+                          border: Border.all(
+                            color: i <= currentStep
+                                ? scheme.primary
+                                : scheme.outlineVariant,
+                            width: 1.5,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: i < currentStep
+                            ? Icon(
+                                CupertinoIcons.checkmark_alt,
+                                size: 16,
+                                color: scheme.onPrimary,
+                              )
+                            : Text(
+                                '${i + 1}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: i == currentStep
+                                      ? scheme.onPrimary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                      ),
+                      Expanded(
+                        child: AnimatedContainer(
+                          duration: TondeMotion.medium,
+                          height: 2.5,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: i == 3
+                                ? Colors.transparent
+                                : (i < currentStep
+                                      ? scheme.primary
+                                      : scheme.outlineVariant.withValues(
+                                          alpha: 0.55,
+                                        )),
+                            borderRadius: BorderRadius.circular(
+                              TondeRadius.pill,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    labels[i],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: i == currentStep
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: i == currentStep
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

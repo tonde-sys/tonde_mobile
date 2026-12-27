@@ -33,12 +33,42 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   /// devoir renvoyer le formulaire pour le savoir.
   bool _submitted = false;
 
+  /// Notifier conservé dans un champ : Riverpod 3 interdit tout `ref.read`
+  /// dans `dispose()` (même avant `super.dispose()`).
+  AuthNotifier? _authNotifier;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _authNotifier ??= ref.read(authControllerProvider.notifier);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(authControllerProvider.notifier).clearError();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    final authNotifier = _authNotifier;
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+    // Nettoie l'erreur une fois la page fermée : au retour sur l'écran de
+    // connexion, l'ancienne erreur d'inscription ne doit pas y réapparaître.
+    if (authNotifier != null) {
+      Future<void>.microtask(authNotifier.clearError);
+    }
+  }
+
+  void _clearServerError() {
+    ref.read(authControllerProvider.notifier).clearError();
   }
 
   void _submit() {
@@ -46,6 +76,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       setState(() => _submitted = true);
     }
     if (!_formKey.currentState!.validate()) {
+      _clearServerError();
       return;
     }
     ref
@@ -139,6 +170,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     const SizedBox(height: 32),
                     TextFormField(
                       controller: _nameController,
+                      onChanged: (_) => _clearServerError(),
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
                         labelText: l10n.nameLabel,
@@ -152,6 +184,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _emailController,
+                      onChanged: (_) => _clearServerError(),
                       textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
@@ -164,6 +197,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _passwordController,
+                      onChanged: (_) => _clearServerError(),
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
@@ -204,9 +238,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         alignment: AlignmentDirectional.center,
                         child: Text(
                           l10n.registerVerificationNote,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                       ),
                     ],
@@ -234,7 +267,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       children: [
                         Text(l10n.haveAccount),
                         TextButton(
-                          onPressed: () => context.push(AppRoutes.login),
+                          onPressed: () {
+                            _clearServerError();
+                            context.push(AppRoutes.login);
+                          },
                           child: Text(l10n.loginLink),
                         ),
                       ],

@@ -640,6 +640,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get changeService => 'Changer de service';
 
   @override
+  String get rdvChange => 'Modifier';
+
+  @override
   String get detailsService => 'Service';
 
   @override
@@ -867,6 +870,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authErrorGeneric => 'La connexion a échoué. Réessayez.';
+
+  @override
+  String get authServerError =>
+      'Le serveur rencontre un problème temporaire. Réessayez dans un instant.';
 
   @override
   String get passwordTooShort =>

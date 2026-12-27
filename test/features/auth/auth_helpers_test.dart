@@ -99,5 +99,38 @@ void main() {
       expect(authErrorMessage(l10n, null), '');
       expect(authErrorMessage(l10n, StateError('x')), l10n.authErrorGeneric);
     });
+
+    test(
+      'un 500 ou SERVER_ERROR est traduit, jamais le français brut du serveur',
+      () async {
+        const rawFr = 'Erreur interne du serveur. Contactez le support Tonde.';
+        const err = ApiException(
+          statusCode: 500,
+          code: 'SERVER_ERROR',
+          serverMessage: rawFr,
+        );
+        expect(authErrorMessage(l10n, err), l10n.authServerError);
+        expect(authErrorMessage(l10n, err), isNot(contains('Erreur interne')));
+
+        final l10nFr = await AppLocalizations.delegate.load(const Locale('fr'));
+        expect(authErrorMessage(l10nFr, err), l10nFr.authServerError);
+
+        // Même sans le code métier, un statut 5xx ne doit jamais recopier le
+        // message brut du serveur dans l'interface de l'utilisateur.
+        const bare500 = ApiException(statusCode: 503, serverMessage: rawFr);
+        expect(authErrorMessage(l10n, bare500), l10n.authServerError);
+      },
+    );
+
+    test(
+      'l\'onglet RDV s\'appelle Appointments en anglais et Rendez-vous en français',
+      () async {
+        final l10nFr = await AppLocalizations.delegate.load(const Locale('fr'));
+        expect(l10n.tabRendezvous, 'Appointments');
+        expect(l10nFr.tabRendezvous, 'Rendez-vous');
+        expect(l10n.rdvBookingConfirmedBody, contains('Appointments tab'));
+        expect(l10n.rdvBookingPendingBody, contains('Appointments tab'));
+      },
+    );
   });
 }
