@@ -2250,4 +2250,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rdvDirectionsUnavailable =>
       'Directions unavailable for this branch';
+
+  @override
+  String get explorerByInstitution => 'By institution';
+
+  @override
+  String get explorerByService => 'By service';
+
+  @override
+  String get explorerOpenNow => 'Open now';
+
+  @override
+  String get institutionViewCta => 'About business';
+
+  @override
+  String get orgHoursTab => 'Hours';
+
+  @override
+  String get orgInfoTab => 'Info';
+
+  @override
+  String get orgClosedDay => 'Closed';
+
+  @override
+  String get orgTodaySuffix => '(today)';
+
+  @override
+  String get nextSlotShortLabel => 'Next slot';
+
+  @override
+  String serviceDocsCount(int count) {
+    return '$count docs';
+  }
+
+  @override
+  String moreServicesCount(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get servicePrepareTitle => 'Documents to bring';
+
+  @override
+  String serviceDocsReady(int done, int total) {
+    return '$done/$total ready';
+  }
+
+  @override
+  String get serviceDocsEmptyHint =>
+      'No specific documents listed. Bring a valid ID just in case.';
+
+  @override
+  String get serviceHowItWorksTitle => 'How it works';
+
+  @override
+  String get serviceGeneralFlowNote =>
+      'Arrive with your ticket or QR code at reception. Staff will check your documents before serving you.';
+
+  @override
+  String queueNowCount(int count) {
+    return '$count in queue right now';
+  }
+
+  @override
+  String get noOpenInstitutionsNow => 'No institutions open right now';
+
+  @override
+  String get serviceChooseSlotCta => 'Slots & booking';
 }

@@ -407,6 +407,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Mode par défaut hors fiche : cartes groupées par institution.
+      expect(
+        find.byKey(const ValueKey('institution-card-org-1')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('visit-org-org-1')), findsOneWidget);
+      expect(find.text('Banque Horizon'), findsOneWidget);
+
+      // Bascule sur le mode « Par service ».
+      await tester.tap(find.byKey(const ValueKey('view-mode-services')));
+      await tester.pumpAndSettle();
+
       expect(find.text('Créneaux ouverts'), findsWidgets);
       expect(find.text('Complet cette semaine'), findsOneWidget);
       expect(find.text("2 créneaux aujourd'hui"), findsOneWidget);
@@ -484,7 +496,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('filter-proximity')));
       await tester.pumpAndSettle();
-      expect(find.text('0.0 km'), findsOneWidget);
+      expect(find.textContaining('0.0 km'), findsWidgets);
 
       // Repli gracieux quand le GPS ne renvoie rien.
       await tester.ensureVisible(

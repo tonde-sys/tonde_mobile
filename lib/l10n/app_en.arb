@@ -1424,5 +1424,55 @@
   "rdvRequirementsLabel": "Requirements",
   "rdvReminderScheduled": "Reminder scheduled 10 min before your appointment",
   "rdvPreparingTicket": "Creating your ticket…",
-  "rdvDirectionsUnavailable": "Directions unavailable for this branch"
+  "rdvDirectionsUnavailable": "Directions unavailable for this branch",
+  "explorerByInstitution": "By institution",
+  "explorerByService": "By service",
+  "explorerOpenNow": "Open now",
+  "institutionViewCta": "About business",
+  "orgHoursTab": "Hours",
+  "orgInfoTab": "Info",
+  "orgClosedDay": "Closed",
+  "orgTodaySuffix": "(today)",
+  "nextSlotShortLabel": "Next slot",
+  "serviceDocsCount": "{count} docs",
+  "@serviceDocsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreServicesCount": "+{count} more",
+  "@moreServicesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servicePrepareTitle": "Documents to bring",
+  "serviceDocsReady": "{done}/{total} ready",
+  "@serviceDocsReady": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceDocsEmptyHint": "No specific documents listed. Bring a valid ID just in case.",
+  "serviceHowItWorksTitle": "How it works",
+  "serviceGeneralFlowNote": "Arrive with your ticket or QR code at reception. Staff will check your documents before serving you.",
+  "queueNowCount": "{count} in queue right now",
+  "@queueNowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOpenInstitutionsNow": "No institutions open right now",
+  "serviceChooseSlotCta": "Slots & booking"
 }

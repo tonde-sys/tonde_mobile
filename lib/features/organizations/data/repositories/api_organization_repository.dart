@@ -81,6 +81,9 @@ Organization? _organizationFrom(Object? document) {
     supportWhatsapp: _digits(_asString(supportMap['whatsapp'])),
     supportEmail: _asString(supportMap['email']),
     supportHours: _asString(supportMap['hours']),
+    logoUrl: _asString(document['logo_url']),
+    description: _asString(document['description']),
+    city: _asString(document['city']),
   );
 }
 
@@ -114,6 +117,13 @@ Agency? _agencyFrom(Object? document) {
         ? (document['longitude'] as num).toDouble()
         : null,
     city: _asString(document['city']),
+    operatingHours: document['operating_hours'] is Map
+        ? Map<String, dynamic>.from(document['operating_hours'] as Map)
+        : null,
+    description: _asString(document['description']),
+    logoUrl: document['logo_url'] is String
+        ? document['logo_url'] as String
+        : null,
   );
 }
 

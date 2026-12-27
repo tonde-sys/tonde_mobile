@@ -2274,4 +2274,71 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get rdvDirectionsUnavailable =>
       'Itinéraire indisponible pour cette agence';
+
+  @override
+  String get explorerByInstitution => 'Par institution';
+
+  @override
+  String get explorerByService => 'Par service';
+
+  @override
+  String get explorerOpenNow => 'Ouvert maintenant';
+
+  @override
+  String get institutionViewCta => 'Voir l\'entreprise';
+
+  @override
+  String get orgHoursTab => 'Horaires';
+
+  @override
+  String get orgInfoTab => 'Infos';
+
+  @override
+  String get orgClosedDay => 'Fermé';
+
+  @override
+  String get orgTodaySuffix => '(aujourd\'hui)';
+
+  @override
+  String get nextSlotShortLabel => 'Prochain créneau';
+
+  @override
+  String serviceDocsCount(int count) {
+    return '$count pièces';
+  }
+
+  @override
+  String moreServicesCount(int count) {
+    return '+$count autres';
+  }
+
+  @override
+  String get servicePrepareTitle => 'Pièces à apporter';
+
+  @override
+  String serviceDocsReady(int done, int total) {
+    return '$done/$total prêtes';
+  }
+
+  @override
+  String get serviceDocsEmptyHint =>
+      'Aucune pièce particulière renseignée. Munissez-vous d\'une pièce d\'identité par précaution.';
+
+  @override
+  String get serviceHowItWorksTitle => 'Comment ça se passe';
+
+  @override
+  String get serviceGeneralFlowNote =>
+      'Présentez-vous avec votre ticket ou votre QR code à l\'accueil. L\'agent vérifie vos documents avant de vous servir.';
+
+  @override
+  String queueNowCount(int count) {
+    return '$count en file actuellement';
+  }
+
+  @override
+  String get noOpenInstitutionsNow => 'Aucune institution ouverte maintenant';
+
+  @override
+  String get serviceChooseSlotCta => 'Créneaux & RDV';
 }

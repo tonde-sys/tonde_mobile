@@ -1,10 +1,14 @@
+from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 # Mêmes helpers que compose.py (lot 1-7), repris pour générer uniquement les
 # captures RDV/créneaux sans recomposer les autres images.
-F = '/home/user/tonde_mobile/assets/fonts/'
-G = '/tmp/shots/goldens/'
-OUT = '/home/user/tonde_mobile/docs/images/rdv-mobile/'
+# Chemins relatifs au dépôt : fonctionne en local comme sur CI.
+ROOT = Path(__file__).resolve().parents[2]
+F = str(ROOT / 'assets' / 'fonts') + '/'
+G = str(Path(__file__).resolve().parent / 'rdv-mobile' / 'goldens') + '/'
+OUT = str(Path(__file__).resolve().parent / 'rdv-mobile') + '/'
 
 
 def font(n, s):

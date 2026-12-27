@@ -98,11 +98,45 @@ Future<List<Agency>> _horizonAgencies(WidgetTester tester) async {
   return agencies!;
 }
 
+/// Depuis la fiche institution : choisit une agence via le CTA « Prendre un
+/// ticket » (feuille des agences) puis le service → `AgencyServicesPage`.
+Future<void> _openAgencyServicesFromDetail(
+  WidgetTester tester, {
+  String agencyName = 'Agence Bujumbura Centre',
+}) async {
+  await tester.tap(find.byKey(const ValueKey('org-take-ticket-cta')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, agencyName));
+  await tester.pumpAndSettle();
+}
+
+/// Ouvre `TicketPage` pour un service via `ServiceDetailPage` (fiche service →
+/// bouton « Prendre un ticket »).
+Future<void> _openTicketPageFromDetail(
+  WidgetTester tester, {
+  String agencyName = 'Agence Bujumbura Centre',
+  String serviceName = 'Ouverture de compte',
+}) async {
+  await _openAgencyServicesFromDetail(tester, agencyName: agencyName);
+  final serviceText = find.text(serviceName);
+  await tester.ensureVisible(serviceText);
+  await tester.pumpAndSettle();
+  await tester.tap(serviceText);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('service-detail-ticket-cta')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('chaque agence affiche le nombre de personnes en file', (
     tester,
   ) async {
     await _openHorizonDetail(tester);
+
+    // La feuille des agences (CTA « Prendre un ticket ») affiche la file de
+    // chaque agence à côté de son statut d'ouverture.
+    await tester.tap(find.byKey(const ValueKey('org-take-ticket-cta')));
+    await tester.pumpAndSettle();
 
     // Les files sont générées par le référentiel : on lit la source plutôt que
     // de figer des nombres qui changeraient à chaque réglage de la démo.
@@ -120,8 +154,7 @@ void main() {
   testWidgets('toucher une agence affiche ses services', (tester) async {
     await _openHorizonDetail(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
+    await _openAgencyServicesFromDetail(tester);
 
     final services = await _horizonServices(tester, 'hor-1');
 
@@ -142,8 +175,7 @@ void main() {
   ) async {
     await _openHorizonDetail(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
+    await _openAgencyServicesFromDetail(tester);
 
     final services = await _horizonServices(tester, 'hor-1');
     final first = services.first;
@@ -155,7 +187,12 @@ void main() {
 
     // Sur l'écran de confirmation, l'estimation est affichée en avant, avant
     // le bouton « Prendre un ticket ».
-    await tester.tap(find.text('Ouverture de compte'));
+    final firstTile = find.text('Ouverture de compte');
+    await tester.ensureVisible(firstTile);
+    await tester.pumpAndSettle();
+    await tester.tap(firstTile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('service-detail-ticket-cta')));
     await tester.pumpAndSettle();
 
     expect(find.text('Estimated wait'), findsOneWidget);
@@ -168,11 +205,7 @@ void main() {
   ) async {
     await _openHorizonDetail(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
+    await _openTicketPageFromDetail(tester);
 
     final services = await _horizonServices(tester, 'hor-1');
     final ahead = services.first.waitingCount;
@@ -195,10 +228,7 @@ void main() {
   ) async {
     await _openHorizonDetail(tester);
 
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
+    await _openTicketPageFromDetail(tester);
     await tester.tap(find.text('Take a ticket'));
     await tester.pumpAndSettle();
 
@@ -227,10 +257,7 @@ void main() {
     await tester.tap(find.text('Banque Horizon'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Agence Gitega'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
+    await _openTicketPageFromDetail(tester, agencyName: 'Agence Gitega');
 
     expect(find.text('You already have an active ticket'), findsOneWidget);
     expect(
@@ -272,10 +299,7 @@ void main() {
     });
 
     await _openHorizonDetail(tester, tickets: tickets);
-    await tester.tap(find.text('Agence Bujumbura Centre'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouverture de compte'));
-    await tester.pumpAndSettle();
+    await _openTicketPageFromDetail(tester);
 
     // Le passage est terminé : l'écran propose bien de reprendre un ticket,
     // au lieu d'afficher la confirmation d'un ticket déjà servi.

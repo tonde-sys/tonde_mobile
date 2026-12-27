@@ -2247,4 +2247,71 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get rdvDirectionsUnavailable => 'Inzira ntaboneka kuri iki biro';
+
+  @override
+  String get explorerByInstitution => 'Kuri shirahamwe';
+
+  @override
+  String get explorerByService => 'Kuri serivisi';
+
+  @override
+  String get explorerOpenNow => 'Yafunguye ubu';
+
+  @override
+  String get institutionViewCta => 'Reba ibindi';
+
+  @override
+  String get orgHoursTab => 'Amasaha';
+
+  @override
+  String get orgInfoTab => 'Amakuru';
+
+  @override
+  String get orgClosedDay => 'Yafunze';
+
+  @override
+  String get orgTodaySuffix => '(uyu munsi)';
+
+  @override
+  String get nextSlotShortLabel => 'Igihe gikurikira';
+
+  @override
+  String serviceDocsCount(int count) {
+    return 'Inyandiko $count';
+  }
+
+  @override
+  String moreServicesCount(int count) {
+    return '+$count izindi';
+  }
+
+  @override
+  String get servicePrepareTitle => 'Inyandiko uzana';
+
+  @override
+  String serviceDocsReady(int done, int total) {
+    return '$done/$total ziteguriwe';
+  }
+
+  @override
+  String get serviceDocsEmptyHint =>
+      'Nta nyandiko zihariye zashizweho. Zana indangamuntu wawe nugwibo.';
+
+  @override
+  String get serviceHowItWorksTitle => 'Uko bigenda';
+
+  @override
+  String get serviceGeneralFlowNote =>
+      'Reka n\'itike yawe canke kode ya QR ku biro. Umukozi azagena inyandiko zawe mbere yo kugufasha.';
+
+  @override
+  String queueNowCount(int count) {
+    return '$count muri fila ubu';
+  }
+
+  @override
+  String get noOpenInstitutionsNow => 'Nta shirahamwe rafunguye ubu';
+
+  @override
+  String get serviceChooseSlotCta => 'Igihe & RDV';
 }

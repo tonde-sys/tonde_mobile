@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
+import 'package:tonde/features/organizations/domain/service_requirements.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
 import 'package:tonde/features/organizations/presentation/organization_type_style.dart';
+import 'package:tonde/features/organizations/presentation/pages/service_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
@@ -110,11 +110,15 @@ class AgencyServicesPage extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              onTap: () => context.push(
-                                AppRoutes.agencyTicketPath(
-                                  organizationId: organizationId,
-                                  agencyId: agencyId,
-                                  serviceId: service.id,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ServiceDetailPage(
+                                    organizationId: organizationId,
+                                    organizationName: organization.name,
+                                    agencyId: agencyId,
+                                    agencyName: agency.name,
+                                    service: service,
+                                  ),
                                 ),
                               ),
                             ),
@@ -303,6 +307,19 @@ class _ServiceTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (parseRequiredDocuments(service.requirements).isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          l10n.serviceDocsCount(
+                            parseRequiredDocuments(service.requirements).length,
+                          ),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     Text(

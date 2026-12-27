@@ -1424,5 +1424,55 @@
   "rdvRequirementsLabel": "Ibisabwa",
   "rdvReminderScheduled": "Icyibutsa gitegurwa iminota 10 mbere y'inama",
   "rdvPreparingTicket": "Ticket iri gutegurwa…",
-  "rdvDirectionsUnavailable": "Inzira ntaboneka kuri iki biro"
+  "rdvDirectionsUnavailable": "Inzira ntaboneka kuri iki biro",
+  "explorerByInstitution": "Kuri shirahamwe",
+  "explorerByService": "Kuri serivisi",
+  "explorerOpenNow": "Yafunguye ubu",
+  "institutionViewCta": "Reba ibindi",
+  "orgHoursTab": "Amasaha",
+  "orgInfoTab": "Amakuru",
+  "orgClosedDay": "Yafunze",
+  "orgTodaySuffix": "(uyu munsi)",
+  "nextSlotShortLabel": "Igihe gikurikira",
+  "serviceDocsCount": "Inyandiko {count}",
+  "@serviceDocsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreServicesCount": "+{count} izindi",
+  "@moreServicesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servicePrepareTitle": "Inyandiko uzana",
+  "serviceDocsReady": "{done}/{total} ziteguriwe",
+  "@serviceDocsReady": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceDocsEmptyHint": "Nta nyandiko zihariye zashizweho. Zana indangamuntu wawe nugwibo.",
+  "serviceHowItWorksTitle": "Uko bigenda",
+  "serviceGeneralFlowNote": "Reka n'itike yawe canke kode ya QR ku biro. Umukozi azagena inyandiko zawe mbere yo kugufasha.",
+  "queueNowCount": "{count} muri fila ubu",
+  "@queueNowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOpenInstitutionsNow": "Nta shirahamwe rafunguye ubu",
+  "serviceChooseSlotCta": "Igihe & RDV"
 }

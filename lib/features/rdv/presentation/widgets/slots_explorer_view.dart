@@ -3,26 +3,40 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
+import 'package:tonde/features/organizations/domain/agency_opening.dart';
+import 'package:tonde/features/organizations/domain/entities/organization.dart';
+import 'package:tonde/features/organizations/domain/service_requirements.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
+import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
+import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
+import 'package:tonde/features/organizations/presentation/pages/service_detail_page.dart';
+import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
+import 'package:tonde/features/organizations/presentation/widgets/organization_logo.dart';
 import 'package:tonde/features/rdv/data/location_service.dart';
 import 'package:tonde/features/rdv/data/slot_explorer_service_provider.dart';
 import 'package:tonde/features/rdv/domain/entities/slot_explorer_item.dart';
+import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/service_slot_selector_page.dart';
 import 'package:tonde/features/rdv/presentation/rdv_error_message.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
-/// Explorateur groupé des créneaux publiés — Parcours B1 (« Créneaux ») et
+/// Explorateur des créneaux publiés — Parcours B1 (« Créneaux ») et
 /// variante B2 quand [fixedOrganizationId] est fourni (fiche institution).
 ///
-/// - Recherche par nom d'institution ou de service (debounce 350 ms).
-/// - Puces de période : Aujourd'hui, Demain, Cette semaine (re-tap → tout).
-/// - Puces « Mes organisations », « À proximité » (GPS réel avec repli gracieux)
-///   et secteur (Banque, Santé, Université).
-/// - Cartes avec prochain créneau libre et badge « Créneaux ouverts » /
-///   « Complet cette semaine », ouverture du sélecteur de créneaux et alerte
-///   « Me prévenir si un créneau se libère ».
+/// Deux façons de parcourir l'offre :
+/// - **Par institution** (défaut hors fiche) : une carte par entreprise avec
+///   logo, pastille Ouverte/Fermée, aperçu des services et de leurs pièces,
+///   prochain créneau et boutons « Créneaux & RDV » / « Voir l'entreprise ».
+/// - **Par service** : une carte par couple (agence, service), avec ouverture
+///   directe du sélecteur de créneaux et alerte « Me prévenir » quand la
+///   semaine est complète.
+///
+/// Filtres : recherche (debounce 350 ms), période (Aujourd'hui, Demain, Cette
+/// semaine), « Ouvert maintenant », « Mes organisations », « À proximité » et
+/// secteur (Banque, Santé, Université).
 class SlotsExplorerView extends ConsumerStatefulWidget {
   const SlotsExplorerView({
     super.key,
@@ -41,21 +55,25 @@ class SlotsExplorerView extends ConsumerStatefulWidget {
 
 class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
   late final TextEditingController _searchController;
+  late bool _byInstitution;
   Timer? _debounce;
   String _query = '';
   String _window = 'all';
   String? _sector;
   bool _onlyMyOrgs = false;
+  bool _openNowOnly = false;
   bool _proximity = false;
   bool _loading = true;
   String? _error;
   List<SlotExplorerItem> _items = const <SlotExplorerItem>[];
   final Set<String> _subscribedServices = <String>{};
+  final Set<String> _subscribedOrgs = <String>{};
   int _epoch = 0;
 
   @override
   void initState() {
     super.initState();
+    _byInstitution = widget.fixedOrganizationId == null;
     _searchController = TextEditingController();
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
   }
@@ -166,7 +184,10 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
     }
   }
 
-  Future<void> _subscribeAlert(SlotExplorerItem item) async {
+  Future<void> _subscribeAlert(
+    SlotExplorerItem item, {
+    bool forOrganization = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -178,9 +199,15 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
             branchId: item.branchId,
           );
       if (!mounted) return;
-      if (alert.active) {
-        setState(() => _subscribedServices.add(item.serviceId));
-      }
+      setState(() {
+        if (alert.active) {
+          if (forOrganization) {
+            _subscribedOrgs.add(item.orgId);
+          } else {
+            _subscribedServices.add(item.serviceId);
+          }
+        }
+      });
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -203,6 +230,47 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
         builder: (_) => ServiceSlotSelectorPage.fromItem(item),
       ),
     );
+  }
+
+  void _openServiceDetails(SlotExplorerItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ServiceDetailPage(
+          organizationId: item.orgId,
+          organizationName: item.organizationName,
+          agencyId: item.branchId,
+          agencyName: item.branchName,
+          service: item.toAgencyService(),
+        ),
+      ),
+    );
+  }
+
+  void _openOrganizationSlots(String orgId, String branchId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            NewBookingPage(organizationId: orgId, agencyId: branchId),
+      ),
+    );
+  }
+
+  void _openOrganization(String orgId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrganizationDetailPage(organizationId: orgId),
+      ),
+    );
+  }
+
+  bool _isOpenNow(SlotExplorerItem item) {
+    final opening = agencyOpeningAt(item.toAgency(), DateTime.now());
+    return opening.state == AgencyOpeningState.open;
+  }
+
+  List<SlotExplorerItem> get _visibleItems {
+    if (!_openNowOnly) return _items;
+    return _items.where(_isOpenNow).toList(growable: false);
   }
 
   @override
@@ -259,6 +327,15 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
                   ),
                 ),
               ),
+              if (widget.fixedOrganizationId == null) ...[
+                const SizedBox(height: 10),
+                _ModeSwitch(
+                  byInstitution: _byInstitution,
+                  onChanged: (value) => setState(() => _byInstitution = value),
+                  institutionLabel: l10n.explorerByInstitution,
+                  serviceLabel: l10n.explorerByService,
+                ),
+              ],
               const SizedBox(height: 10),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -283,6 +360,13 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
                       selected: _window == 'week',
                       key: const ValueKey('window-week'),
                       onTap: () => _toggleWindow('week'),
+                    ),
+                    const SizedBox(width: 6),
+                    _chip(
+                      label: l10n.explorerOpenNow,
+                      selected: _openNowOnly,
+                      key: const ValueKey('filter-open-now'),
+                      onTap: () => setState(() => _openNowOnly = !_openNowOnly),
                     ),
                     if (widget.fixedOrganizationId == null) ...[
                       const SizedBox(width: 6),
@@ -385,7 +469,9 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
         ],
       );
     }
-    if (_items.isEmpty) {
+
+    final items = _visibleItems;
+    if (items.isEmpty) {
       return ListView(
         padding: widget.scrollPadding,
         children: [
@@ -397,26 +483,77 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
           ),
           const SizedBox(height: 12),
           Text(
-            l10n.rdvExplorerEmpty,
+            _openNowOnly ? l10n.noOpenInstitutionsNow : l10n.rdvExplorerEmpty,
             textAlign: TextAlign.center,
             style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
+          if (_openNowOnly && _items.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: OutlinedButton(
+                key: const ValueKey('clear-open-now-filter'),
+                onPressed: () => setState(() => _openNowOnly = false),
+                child: Text(l10n.explorerOpenNow),
+              ),
+            ),
+          ],
         ],
+      );
+    }
+
+    if (_byInstitution) {
+      final groups = _groupByInstitution(items);
+      return ListView.separated(
+        padding: widget.scrollPadding.copyWith(left: 16, right: 16, top: 12),
+        itemCount: groups.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final group = groups[index];
+          return _InstitutionCard(
+            key: ValueKey('institution-card-${group.orgId}'),
+            group: group,
+            alertSubscribed: _subscribedOrgs.contains(group.orgId),
+            onOpenSlots: () => _openOrganizationSlots(
+              group.orgId,
+              group.representative.branchId,
+            ),
+            onVisitOrganization: () => _openOrganization(group.orgId),
+            onOpenService: _openServiceDetails,
+            onSubscribeAlert: () =>
+                _subscribeAlert(group.representative, forOrganization: true),
+          );
+        },
       );
     }
 
     return ListView.separated(
       padding: widget.scrollPadding.copyWith(left: 16, right: 16, top: 12),
-      itemCount: _items.length,
+      itemCount: items.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) => _ExplorerCard(
-        key: ValueKey('explorer-item-${_items[index].serviceId}'),
-        item: _items[index],
-        alertSubscribed: _subscribedServices.contains(_items[index].serviceId),
-        onOpen: () => _openService(_items[index]),
-        onSubscribeAlert: () => _subscribeAlert(_items[index]),
+        key: ValueKey('explorer-item-${items[index].serviceId}'),
+        item: items[index],
+        alertSubscribed: _subscribedServices.contains(items[index].serviceId),
+        onOpen: () => _openService(items[index]),
+        onSubscribeAlert: () => _subscribeAlert(items[index]),
       ),
     );
+  }
+
+  List<_InstitutionGroup> _groupByInstitution(List<SlotExplorerItem> items) {
+    final order = <String>[];
+    final buckets = <String, List<SlotExplorerItem>>{};
+    for (final item in items) {
+      if (!buckets.containsKey(item.orgId)) {
+        order.add(item.orgId);
+        buckets[item.orgId] = <SlotExplorerItem>[];
+      }
+      buckets[item.orgId]!.add(item);
+    }
+    return [
+      for (final orgId in order)
+        _InstitutionGroup(orgId: orgId, items: buckets[orgId]!),
+    ];
   }
 
   void _toggleWindow(String value) {
@@ -437,6 +574,434 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
       onSelected: (_) => onTap(),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 4),
+    );
+  }
+}
+
+/// Interrupteur segmenté « Par institution » / « Par service ».
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({
+    required this.byInstitution,
+    required this.onChanged,
+    required this.institutionLabel,
+    required this.serviceLabel,
+  });
+
+  final bool byInstitution;
+  final ValueChanged<bool> onChanged;
+  final String institutionLabel;
+  final String serviceLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(TondeRadius.lg),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _segment(
+              key: const ValueKey('view-mode-institutions'),
+              label: institutionLabel,
+              icon: CupertinoIcons.building_2_fill,
+              active: byInstitution,
+              onTap: () => onChanged(true),
+            ),
+          ),
+          Expanded(
+            child: _segment(
+              key: const ValueKey('view-mode-services'),
+              label: serviceLabel,
+              icon: CupertinoIcons.square_grid_2x2,
+              active: !byInstitution,
+              onTap: () => onChanged(false),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _segment({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return Builder(
+      builder: (context) {
+        final scheme = Theme.of(context).colorScheme;
+        final fg = active ? scheme.primary : scheme.onSurfaceVariant;
+        return Material(
+          color: active ? scheme.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(TondeRadius.md),
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(TondeRadius.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 16, color: fg),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Regroupement des lignes de l'explorateur pour une même institution.
+class _InstitutionGroup {
+  _InstitutionGroup({required this.orgId, required this.items});
+
+  final String orgId;
+  final List<SlotExplorerItem> items;
+
+  String get orgName => items.first.organizationName;
+  String get sector => items.first.sector;
+
+  /// Ligne représentative de la carte : on privilégie un service qui a encore
+  /// des créneaux cette semaine pour proposer un prochain créneau utile.
+  SlotExplorerItem get representative =>
+      items.firstWhere((e) => e.hasOpenWeek, orElse: () => items.first);
+
+  /// Services uniques (dédoublonnés entre agences) pour l'aperçu.
+  List<SlotExplorerItem> get uniqueServices {
+    final seen = <String>{};
+    final result = <SlotExplorerItem>[];
+    for (final item in items) {
+      if (seen.add(item.serviceId)) result.add(item);
+    }
+    return result;
+  }
+
+  bool get hasAnyOpenWeek => items.any((e) => e.hasOpenWeek);
+}
+
+/// Carte « vitrine » d'une institution dans l'onglet Créneaux.
+class _InstitutionCard extends StatelessWidget {
+  const _InstitutionCard({
+    super.key,
+    required this.group,
+    required this.alertSubscribed,
+    required this.onOpenSlots,
+    required this.onVisitOrganization,
+    required this.onOpenService,
+    required this.onSubscribeAlert,
+  });
+
+  final _InstitutionGroup group;
+  final bool alertSubscribed;
+  final VoidCallback onOpenSlots;
+  final VoidCallback onVisitOrganization;
+  final ValueChanged<SlotExplorerItem> onOpenService;
+  final VoidCallback onSubscribeAlert;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context);
+    final rep = group.representative;
+    final services = group.uniqueServices;
+    final preview = services.take(3).toList(growable: false);
+    final extraCount = services.length - preview.length;
+
+    final city = rep.city?.trim();
+    final subtitle = <String>[
+      if (city != null && city.isNotEmpty) city else rep.branchName,
+      if (rep.distanceKm != null) '${rep.distanceKm!.toStringAsFixed(1)} km',
+    ].where((s) => s.trim().isNotEmpty).join(' · ');
+
+    return RdvCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              OrganizationLogo(
+                name: group.orgName,
+                logoUrl: rep.logoUrl,
+                type: OrganizationType.fromSector(group.sector),
+                size: 52,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.orgName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 7),
+                    AgencyOpeningBadge(agency: rep.toAgency()),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (rep.organizationDescription != null &&
+              rep.organizationDescription!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              rep.organizationDescription!.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final item in preview)
+                _ServicePreviewChip(
+                  item: item,
+                  onTap: () => onOpenService(item),
+                ),
+              if (extraCount > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(TondeRadius.md),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.moreServicesCount(extraCount),
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(TondeRadius.md),
+            ),
+            child: Row(
+              children: [
+                Icon(CupertinoIcons.calendar, size: 20, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.nextSlotShortLabel,
+                        style: text.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        nextSlotLabelFor(rep, l10n, locale),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  key: ValueKey('institution-slots-${group.orgId}'),
+                  onPressed: onOpenSlots,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(TondeRadius.md),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.serviceChooseSlotCta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: ValueKey('visit-org-${group.orgId}'),
+                  onPressed: onVisitOrganization,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(TondeRadius.md),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.institutionViewCta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (!group.hasAnyOpenWeek) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: ValueKey('alert-org-${group.orgId}'),
+                onPressed: alertSubscribed ? null : onSubscribeAlert,
+                icon: Icon(
+                  alertSubscribed
+                      ? CupertinoIcons.checkmark_circle
+                      : CupertinoIcons.bell,
+                  size: 16,
+                ),
+                label: Text(
+                  l10n.rdvNotifyIfSlotOpens,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ServicePreviewChip extends StatelessWidget {
+  const _ServicePreviewChip({required this.item, required this.onTap});
+
+  final SlotExplorerItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final docs = parseRequiredDocuments(item.requirements);
+    return Tooltip(
+      message: docs.isEmpty
+          ? item.serviceName
+          : '${item.serviceName} — ${docs.length}',
+      child: Material(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(TondeRadius.md),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TondeRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  serviceIconFor(item.serviceName),
+                  size: 15,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 132),
+                  child: Text(
+                    item.serviceName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (docs.isNotEmpty) ...[
+                  const SizedBox(width: 5),
+                  Icon(
+                    CupertinoIcons.doc_text,
+                    size: 12,
+                    color: TondeColors.openForeground(scheme.brightness),
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    '${docs.length}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: TondeColors.openForeground(scheme.brightness),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -462,6 +1027,7 @@ class _ExplorerCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context);
     final open = item.hasOpenWeek;
+    final docs = parseRequiredDocuments(item.requirements);
 
     final badgeColor = open ? scheme.primary : scheme.error;
     final badgeLabel = open ? l10n.rdvBadgeOpen : l10n.rdvBadgeFullWeek;
@@ -473,6 +1039,13 @@ class _ExplorerCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              OrganizationLogo(
+                name: item.organizationName,
+                logoUrl: item.logoUrl,
+                type: OrganizationType.fromSector(item.sector),
+                size: 40,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,15 +1058,26 @@ class _ExplorerCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Text(
-                      '${item.branchName} · ${item.serviceName}',
-                      maxLines: 2,
+                      item.serviceName,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                      style: text.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (item.branchName.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        item.branchName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -518,6 +1102,26 @@ class _ExplorerCard extends StatelessWidget {
               ),
             ],
           ),
+          if (docs.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  CupertinoIcons.doc_text,
+                  size: 14,
+                  color: TondeColors.openForeground(scheme.brightness),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  l10n.serviceDocsCount(docs.length),
+                  style: text.labelSmall?.copyWith(
+                    color: TondeColors.openForeground(scheme.brightness),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           Row(
             children: [
@@ -531,7 +1135,7 @@ class _ExplorerCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  _nextSlotLabel(l10n, locale),
+                  nextSlotLabelFor(item, l10n, locale),
                   style: text.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: open ? scheme.onSurface : scheme.onSurfaceVariant,
@@ -563,50 +1167,53 @@ class _ExplorerCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: ValueKey('alert-${item.serviceId}'),
-              onPressed: alertSubscribed ? null : onSubscribeAlert,
-              icon: Icon(
-                alertSubscribed
-                    ? CupertinoIcons.checkmark_circle
-                    : CupertinoIcons.bell,
-                size: 16,
-              ),
-              label: Text(
-                l10n.rdvNotifyIfSlotOpens,
-                style: const TextStyle(fontSize: 12),
+          if (!item.hasOpenWeek || alertSubscribed) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: ValueKey('alert-${item.serviceId}'),
+                onPressed: alertSubscribed ? null : onSubscribeAlert,
+                icon: Icon(
+                  alertSubscribed
+                      ? CupertinoIcons.checkmark_circle
+                      : CupertinoIcons.bell,
+                  size: 16,
+                ),
+                label: Text(
+                  l10n.rdvNotifyIfSlotOpens,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
+}
 
-  String _nextSlotLabel(AppLocalizations l10n, Locale locale) {
-    final next = item.nextAvailable;
-    if (next == null || next.date.isEmpty) return l10n.rdvNoSlotsThisWeek;
-    final parts = next.date.split('-');
-    if (parts.length != 3) return next.date;
-    final day = DateTime(
-      int.parse(parts[0]),
-      int.parse(parts[1]),
-      int.parse(parts[2]),
-    );
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
-    if (day == today) {
-      if (item.todayCount > 1) return l10n.rdvSlotsTodayCount(item.todayCount);
-      return l10n.rdvFreeTodayAt(next.startTime);
-    }
-    if (day == tomorrow) return l10n.rdvFreeTomorrowAt(next.startTime);
-    return l10n.rdvFreeOnDateAt(
-      RdvFormats.dayShort(day, locale),
-      next.startTime,
-    );
+String nextSlotLabelFor(
+  SlotExplorerItem item,
+  AppLocalizations l10n,
+  Locale locale,
+) {
+  final next = item.nextAvailable;
+  if (next == null || next.date.isEmpty) return l10n.rdvNoSlotsThisWeek;
+  final parts = next.date.split('-');
+  if (parts.length != 3) return next.date;
+  final day = DateTime(
+    int.parse(parts[0]),
+    int.parse(parts[1]),
+    int.parse(parts[2]),
+  );
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final tomorrow = today.add(const Duration(days: 1));
+  if (day == today) {
+    if (item.todayCount > 1) return l10n.rdvSlotsTodayCount(item.todayCount);
+    return l10n.rdvFreeTodayAt(next.startTime);
   }
+  if (day == tomorrow) return l10n.rdvFreeTomorrowAt(next.startTime);
+  return l10n.rdvFreeOnDateAt(RdvFormats.dayShort(day, locale), next.startTime);
 }
