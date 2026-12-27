@@ -81,7 +81,7 @@
   "tabNotifications": "Notifications",
   "tabAssistance": "Assistance",
   "tabMore": "More",
-  "tabRendezvous": "Rendez-vous",
+  "tabRendezvous": "Appointments",
   "rdvRefresh": "Refresh",
   "rdvRetry": "Try again",
   "rdvCancel": "Cancel booking",
@@ -189,6 +189,7 @@
   "servicesEmpty": "No services available for this branch.",
   "serviceUnavailable": "This service is no longer offered by this branch. Please choose another one.",
   "changeService": "Change service",
+  "rdvChange": "Change",
   "detailsService": "Service",
   "serviceEstimatedWait": "≈ {minutes} min",
   "serviceEstimatedWaitLabel": "Estimated wait",
@@ -251,6 +252,7 @@
   "accountDisabled": "This account has been disabled. Contact your organization.",
   "accountLocked": "Too many attempts. Try again in a few minutes.",
   "authErrorGeneric": "Sign-in failed. Try again.",
+  "authServerError": "The server is temporarily unavailable. Please try again shortly.",
   "passwordTooShort": "The password must be at least 8 characters long.",
   "assistanceMyTicket": "My ticket",
   "assistanceFaq": "Frequently asked questions",
@@ -1106,7 +1108,7 @@
   "@rdvBookingConfirmed": {
     "description": "Texte du flux de réservation (lot B)."
   },
-  "rdvBookingConfirmedBody": "Your appointment has been booked. You'll find it in the Rendez-vous tab.",
+  "rdvBookingConfirmedBody": "Your appointment has been booked. You'll find it in the Appointments tab.",
   "@rdvBookingConfirmedBody": {
     "description": "Texte du flux de réservation (lot B)."
   },
@@ -1278,7 +1280,7 @@
   "@rdvBookingPendingTitle": {
     "description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."
   },
-  "rdvBookingPendingBody": "Your request is awaiting confirmation by the agency. You will find it in the Rendez-vous tab.",
+  "rdvBookingPendingBody": "Your request is awaiting confirmation by the agency. You will find it in the Appointments tab.",
   "@rdvBookingPendingBody": {
     "description": "Accusé de réservation selon le statut renvoyé par le backend (lot B)."
   },
@@ -1309,7 +1311,7 @@
   "rdvModeMine": "My appointments",
   "rdvModeSlots": "Slots",
   "rdvReferenceCode": "Appointment code",
-  "rdvArrivalNotice": "Arrive 10 min before your slot at reception or scan your RDV code",
+  "rdvArrivalNotice": "Arrive 10 min before your slot at reception or show your QR code",
   "rdvDirections": "Directions",
   "rdvReschedule": "Reschedule",
   "rdvRescheduleTitle": "Reschedule appointment",

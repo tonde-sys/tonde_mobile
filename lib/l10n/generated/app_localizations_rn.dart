@@ -637,6 +637,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get changeService => 'Hindura serivisi';
 
   @override
+  String get rdvChange => 'Hindura';
+
+  @override
   String get detailsService => 'Serivisi';
 
   @override
@@ -864,6 +867,10 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get authErrorGeneric => 'Kwinjira ntibishobotse. Ongera ugerageze.';
+
+  @override
+  String get authServerError =>
+      'Serivisi ikorana n\'ikibazo. Ongera ugerageze nyuma y\'akanya.';
 
   @override
   String get passwordTooShort =>

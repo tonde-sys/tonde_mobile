@@ -42,10 +42,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _submitted = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(authControllerProvider.notifier).clearError();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _clearServerError() {
+    ref.read(authControllerProvider.notifier).clearError();
   }
 
   void _submit() {
@@ -53,6 +67,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       setState(() => _submitted = true);
     }
     if (!_formKey.currentState!.validate()) {
+      _clearServerError();
       return;
     }
     ref
@@ -106,6 +121,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _emailController,
+                      onChanged: (_) => _clearServerError(),
                       textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
@@ -118,6 +134,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _passwordController,
+                      onChanged: (_) => _clearServerError(),
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
@@ -199,7 +216,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       children: [
                         Text(l10n.noAccount),
                         TextButton(
-                          onPressed: () => context.push(AppRoutes.register),
+                          onPressed: () {
+                            _clearServerError();
+                            context.push(AppRoutes.register);
+                          },
                           child: Text(l10n.registerLink),
                         ),
                       ],

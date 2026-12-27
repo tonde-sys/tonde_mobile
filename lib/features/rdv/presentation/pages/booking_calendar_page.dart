@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
-import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_flow_controller.dart';
 import 'package:tonde/features/rdv/presentation/rdv_clock_provider.dart';
@@ -100,13 +99,14 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(CupertinoIcons.arrow_left),
                   ),
+                  const SizedBox(width: 4),
                   Expanded(
-                    child: BrandHeader(
-                      titleRegion: Text(
-                        l10n.rdvPickDate,
-                        style: text.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    child: Text(
+                      l10n.rdvPickDate,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -137,8 +137,7 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
               _MonthNavigation(
                 month: _month,
                 locale: locale,
-                onPrevious: _month.year == now.year &&
-                        _month.month == now.month
+                onPrevious: _month.year == now.year && _month.month == now.month
                     ? null
                     : () => _changeMonth(-1),
                 onNext: monthEnd.isBefore(todayDay)
@@ -152,7 +151,7 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
                 _selected == null
                     ? l10n.rdvPickDate
                     : '${l10n.rdvCalendarSelectedLabel} : '
-                        '${RdvFormats.day(_selected!, locale)}',
+                          '${RdvFormats.day(_selected!, locale)}',
                 style: text.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
@@ -163,43 +162,44 @@ class _BookingCalendarPageState extends ConsumerState<BookingCalendarPage> {
                 child: state.isLoadingAvailability
                     ? const _CalendarSkeleton()
                     : state.availabilityError != null
-                        ? _CalendarMessage(
-                            icon: CupertinoIcons.wifi_slash,
-                            title: l10n.rdvErrorTitle,
-                            message: l10n.rdvErrorHint,
-                            color: scheme.error,
-                          )
-                        // Un mois sans aucun jour disponible est un état à
-                        // part entière : le message remplace la grille, plutôt
-                        // que d'être relégué sous une grille devenue inutile.
-                        : bounds &&
-                              !state.availabilityUnknown &&
-                              state.availableDays.isEmpty
-                            ? _CalendarMessage(
-                                icon: CupertinoIcons.calendar_badge_minus,
-                                title: l10n.rdvCalendarEmptyMonth,
-                                message: l10n.rdvNoSlotsHint,
-                                color: scheme.onSurfaceVariant,
-                              )
-                            : _MonthGrid(
-                                month: _month,
-                                locale: locale,
-                                today: todayDay,
-                                availableDays: bounds
-                                    ? state.availableDays
-                                    : const <int>{},
-                                unknownAvailability:
-                                    bounds && state.availabilityUnknown,
-                                selected: _selected,
-                                onSelect: _select,
-                              ),
+                    ? _CalendarMessage(
+                        icon: CupertinoIcons.wifi_slash,
+                        title: l10n.rdvErrorTitle,
+                        message: l10n.rdvErrorHint,
+                        color: scheme.error,
+                      )
+                    // Un mois sans aucun jour disponible est un état à
+                    // part entière : le message remplace la grille, plutôt
+                    // que d'être relégué sous une grille devenue inutile.
+                    : bounds &&
+                          !state.availabilityUnknown &&
+                          state.availableDays.isEmpty
+                    ? _CalendarMessage(
+                        icon: CupertinoIcons.calendar_badge_minus,
+                        title: l10n.rdvCalendarEmptyMonth,
+                        message: l10n.rdvNoSlotsHint,
+                        color: scheme.onSurfaceVariant,
+                      )
+                    : _MonthGrid(
+                        month: _month,
+                        locale: locale,
+                        today: todayDay,
+                        availableDays: bounds
+                            ? state.availableDays
+                            : const <int>{},
+                        unknownAvailability:
+                            bounds && state.availabilityUnknown,
+                        selected: _selected,
+                        onSelect: _select,
+                      ),
               ),
               if (!state.isLoadingAvailability &&
                   state.availabilityError == null) ...[
                 const SizedBox(height: 8),
                 _CalendarLegend(
                   unknown: bounds && state.availabilityUnknown,
-                  empty: bounds &&
+                  empty:
+                      bounds &&
                       !state.availabilityUnknown &&
                       state.availableDays.isEmpty,
                 ),
@@ -351,7 +351,8 @@ class _MonthGrid extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final isPast = day.isBefore(today);
     final isAvailable = unknownAvailability || availableDays.contains(day.day);
-    final isSelected = selected?.day == day.day &&
+    final isSelected =
+        selected?.day == day.day &&
         selected?.month == day.month &&
         selected?.year == day.year;
     final enabled = !isPast && isAvailable;
@@ -361,8 +362,8 @@ class _MonthGrid extends StatelessWidget {
       color: isSelected
           ? scheme.onPrimary
           : enabled
-              ? scheme.onSurface
-              : scheme.onSurfaceVariant.withValues(alpha: 0.45),
+          ? scheme.onSurface
+          : scheme.onSurfaceVariant.withValues(alpha: 0.45),
     );
 
     return Padding(
@@ -382,8 +383,8 @@ class _MonthGrid extends StatelessWidget {
                   color: isSelected
                       ? scheme.primary
                       : isAvailable && !unknownAvailability
-                          ? scheme.primaryContainer
-                          : Colors.transparent,
+                      ? scheme.primaryContainer
+                      : Colors.transparent,
                 ),
               ),
               Text('${day.day}', style: style),

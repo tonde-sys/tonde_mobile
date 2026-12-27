@@ -1246,6 +1246,12 @@ abstract class AppLocalizations {
   /// **'Changer de service'**
   String get changeService;
 
+  /// No description provided for @rdvChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get rdvChange;
+
   /// Service demandé, affiché sur la feuille du ticket.
   ///
   /// In fr, this message translates to:
@@ -1605,6 +1611,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'La connexion a échoué. Réessayez.'**
   String get authErrorGeneric;
+
+  /// No description provided for @authServerError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le serveur rencontre un problème temporaire. Réessayez dans un instant.'**
+  String get authServerError;
 
   /// No description provided for @passwordTooShort.
   ///

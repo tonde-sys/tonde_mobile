@@ -142,12 +142,12 @@ void main() {
     );
 
     // L'ancien onglet Notifications est remplacé par Rendez-vous (lot B).
-    await tester.tap(_navDestination('Rendez-vous'));
+    await tester.tap(_navDestination('Appointments'));
     await tester.pumpAndSettle();
 
     // Le compte de test n'a pas d'organisation rattachée : l'onglet affiche
     // son état vide plutôt qu'une liste de rendez-vous.
-    expect(_inRendezvous(find.text('Rendez-vous')), findsOneWidget);
+    expect(_inRendezvous(find.text('Appointments')), findsOneWidget);
     expect(
       _inRendezvous(find.text('No appointments')),
       findsOneWidget,

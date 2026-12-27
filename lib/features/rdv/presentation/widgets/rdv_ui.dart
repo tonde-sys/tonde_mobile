@@ -78,12 +78,12 @@ DateFormat _dateFormat(String pattern, Locale locale) {
 abstract final class RdvStatus {
   /// Icône du statut (Cupertino, pas Material par défaut).
   static IconData icon(BookingStatus status) => switch (status) {
-        BookingStatus.confirmed => CupertinoIcons.checkmark_seal_fill,
-        BookingStatus.completed => CupertinoIcons.checkmark_circle_fill,
-        BookingStatus.pending => CupertinoIcons.hourglass,
-        BookingStatus.cancelled => CupertinoIcons.xmark_circle_fill,
-        BookingStatus.absent => CupertinoIcons.xmark_circle_fill,
-      };
+    BookingStatus.confirmed => CupertinoIcons.checkmark_seal_fill,
+    BookingStatus.completed => CupertinoIcons.checkmark_circle_fill,
+    BookingStatus.pending => CupertinoIcons.hourglass,
+    BookingStatus.cancelled => CupertinoIcons.xmark_circle_fill,
+    BookingStatus.absent => CupertinoIcons.xmark_circle_fill,
+  };
 
   /// Couleur de texte/icône du statut, lisible sur les deux thèmes.
   ///
@@ -170,11 +170,7 @@ class RdvTapCard extends StatelessWidget {
 
 /// Badge de statut : icône + libellé sur fond teinté.
 class RdvStatusBadge extends StatelessWidget {
-  const RdvStatusBadge({
-    super.key,
-    required this.status,
-    required this.l10n,
-  });
+  const RdvStatusBadge({super.key, required this.status, required this.l10n});
 
   final BookingStatus status;
   final AppLocalizations l10n;
@@ -185,13 +181,11 @@ class RdvStatusBadge extends StatelessWidget {
     final color = RdvStatus.color(status, scheme);
     final label = RdvStatus.label(status, l10n);
     return TondeValueSwitcher(
-      // Largeur minimale fixe : le badge garde la même assise quand le
-      // statut change pendant l'animation, au lieu de se rétrécir puis
-      // de se rouvrir.
+      // Largeur naturelle (pas de minWidth) : un badge de 96 px minimum
+      // étranglait la colonne de texte des cartes de RDV sur téléphone.
       child: Container(
         key: ValueKey(status),
-        constraints: const BoxConstraints(minWidth: 96),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: RdvStatus.bg(status, scheme),
           borderRadius: BorderRadius.circular(TondeRadius.pill),
@@ -236,11 +230,7 @@ class RdvHeroIcon extends StatelessWidget {
         color: RdvStatus.bg(status, scheme),
         borderRadius: BorderRadius.circular(TondeRadius.lg),
       ),
-      child: Icon(
-        RdvStatus.icon(status),
-        size: size * 0.5,
-        color: color,
-      ),
+      child: Icon(RdvStatus.icon(status), size: size * 0.5, color: color),
     );
   }
 }
@@ -332,10 +322,7 @@ class RdvInfoLine extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: scheme.onSurfaceVariant,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
           ),
         ),
         const SizedBox(width: 12),
@@ -391,10 +378,7 @@ class _RdvSuccessMarkState extends State<RdvSuccessMark>
       vsync: this,
       duration: TondeMotion.medium,
     );
-    _scale = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutBack,
-    );
+    _scale = CurvedAnimation(parent: _controller, curve: Curves.easeOutBack);
     _controller.forward();
   }
 

@@ -24,18 +24,14 @@ class AuthNotifier extends AsyncNotifier<User?> {
   /// contourné.
   User? _pendingVerificationUser;
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     if (state.isLoading) {
       return;
     }
     state = const AsyncLoading();
     state = await AsyncValue.guard(
-      () => ref
-          .read(authServiceProvider)
-          .login(email: email, password: password),
+      () =>
+          ref.read(authServiceProvider).login(email: email, password: password),
     );
   }
 
@@ -72,6 +68,18 @@ class AuthNotifier extends AsyncNotifier<User?> {
     }
   }
 
+  /// Efface une erreur d'authentification affichée sans fermer une éventuelle
+  /// session valide.
+  ///
+  /// Appelé à l'ouverture d'un écran d'authentification, au passage de la
+  /// connexion à l'inscription (et inversement) et lorsqu'une validation
+  /// locale échoue : une ancienne erreur 500 ne doit jamais rester collée sur
+  /// un formulaire différent ou vierge.
+  void clearError() {
+    if (!ref.mounted || !state.hasError) return;
+    state = AsyncData(state.value);
+  }
+
   /// Conserve la session ouverte après la vérification de l'adresse.
   ///
   /// Le routeur observe la bascule « non authentifié → authentifié » et rammène
@@ -93,18 +101,14 @@ class AuthNotifier extends AsyncNotifier<User?> {
   /// L'état du contrôleur suit la même voie qu'une connexion par e-mail : les
   /// écrans qui observent la session voient la session s'ouvrir, sans
   /// distinction sur le mode d'authentification.
-  Future<void> phoneSignIn({
-    required String phone,
-    required String otp,
-  }) async {
+  Future<void> phoneSignIn({required String phone, required String otp}) async {
     if (state.isLoading) {
       return;
     }
     state = const AsyncLoading();
     state = await AsyncValue.guard(
-      () => ref
-          .read(authServiceProvider)
-          .verifyPhoneOtp(phone: phone, otp: otp),
+      () =>
+          ref.read(authServiceProvider).verifyPhoneOtp(phone: phone, otp: otp),
     );
   }
 

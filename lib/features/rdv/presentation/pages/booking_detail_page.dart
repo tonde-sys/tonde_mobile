@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
-import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/widgets/booking_action_sheets.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
@@ -45,13 +44,14 @@ class BookingDetailPage extends ConsumerWidget {
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(CupertinoIcons.chevron_back),
                   ),
+                  const SizedBox(width: 4),
                   Expanded(
-                    child: BrandHeader(
-                      titleRegion: Text(
-                        l10n.rdvDetailTitle,
-                        style: text.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    child: Text(
+                      l10n.rdvDetailTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
