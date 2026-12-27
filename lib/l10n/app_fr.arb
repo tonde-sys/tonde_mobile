@@ -2306,5 +2306,55 @@
   "rdvRequirementsLabel": "Prérequis",
   "rdvReminderScheduled": "Rappel programmé 10 min avant le rendez-vous",
   "rdvPreparingTicket": "Création du ticket en cours…",
-  "rdvDirectionsUnavailable": "Itinéraire indisponible pour cette agence"
+  "rdvDirectionsUnavailable": "Itinéraire indisponible pour cette agence",
+  "explorerByInstitution": "Par institution",
+  "explorerByService": "Par service",
+  "explorerOpenNow": "Ouvert maintenant",
+  "institutionViewCta": "Voir l'entreprise",
+  "orgHoursTab": "Horaires",
+  "orgInfoTab": "Infos",
+  "orgClosedDay": "Fermé",
+  "orgTodaySuffix": "(aujourd'hui)",
+  "nextSlotShortLabel": "Prochain créneau",
+  "serviceDocsCount": "{count} pièces",
+  "@serviceDocsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreServicesCount": "+{count} autres",
+  "@moreServicesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servicePrepareTitle": "Pièces à apporter",
+  "serviceDocsReady": "{done}/{total} prêtes",
+  "@serviceDocsReady": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceDocsEmptyHint": "Aucune pièce particulière renseignée. Munissez-vous d'une pièce d'identité par précaution.",
+  "serviceHowItWorksTitle": "Comment ça se passe",
+  "serviceGeneralFlowNote": "Présentez-vous avec votre ticket ou votre QR code à l'accueil. L'agent vérifie vos documents avant de vous servir.",
+  "queueNowCount": "{count} en file actuellement",
+  "@queueNowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOpenInstitutionsNow": "Aucune institution ouverte maintenant",
+  "serviceChooseSlotCta": "Créneaux & RDV"
 }

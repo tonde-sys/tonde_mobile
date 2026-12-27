@@ -47,6 +47,10 @@ abstract final class RdvFormats {
   /// Jour de semaine court, « lun. ».
   static String weekdayShort(DateTime value, Locale locale) =>
       _dateFormat('EEE', locale).format(value);
+
+  /// Jour de semaine complet, « lundi ».
+  static String weekdayFull(DateTime value, Locale locale) =>
+      _dateFormat('EEEE', locale).format(value);
 }
 
 bool _dateSymbolsInitialized = false;

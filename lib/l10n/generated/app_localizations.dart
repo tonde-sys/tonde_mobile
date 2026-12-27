@@ -4059,6 +4059,120 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Itinéraire indisponible pour cette agence'**
   String get rdvDirectionsUnavailable;
+
+  /// No description provided for @explorerByInstitution.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par institution'**
+  String get explorerByInstitution;
+
+  /// No description provided for @explorerByService.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par service'**
+  String get explorerByService;
+
+  /// No description provided for @explorerOpenNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvert maintenant'**
+  String get explorerOpenNow;
+
+  /// No description provided for @institutionViewCta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l\'entreprise'**
+  String get institutionViewCta;
+
+  /// No description provided for @orgHoursTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Horaires'**
+  String get orgHoursTab;
+
+  /// No description provided for @orgInfoTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Infos'**
+  String get orgInfoTab;
+
+  /// No description provided for @orgClosedDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermé'**
+  String get orgClosedDay;
+
+  /// No description provided for @orgTodaySuffix.
+  ///
+  /// In fr, this message translates to:
+  /// **'(aujourd\'hui)'**
+  String get orgTodaySuffix;
+
+  /// No description provided for @nextSlotShortLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochain créneau'**
+  String get nextSlotShortLabel;
+
+  /// No description provided for @serviceDocsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} pièces'**
+  String serviceDocsCount(int count);
+
+  /// No description provided for @moreServicesCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'+{count} autres'**
+  String moreServicesCount(int count);
+
+  /// No description provided for @servicePrepareTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pièces à apporter'**
+  String get servicePrepareTitle;
+
+  /// No description provided for @serviceDocsReady.
+  ///
+  /// In fr, this message translates to:
+  /// **'{done}/{total} prêtes'**
+  String serviceDocsReady(int done, int total);
+
+  /// No description provided for @serviceDocsEmptyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune pièce particulière renseignée. Munissez-vous d\'une pièce d\'identité par précaution.'**
+  String get serviceDocsEmptyHint;
+
+  /// No description provided for @serviceHowItWorksTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment ça se passe'**
+  String get serviceHowItWorksTitle;
+
+  /// No description provided for @serviceGeneralFlowNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Présentez-vous avec votre ticket ou votre QR code à l\'accueil. L\'agent vérifie vos documents avant de vous servir.'**
+  String get serviceGeneralFlowNote;
+
+  /// No description provided for @queueNowCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} en file actuellement'**
+  String queueNowCount(int count);
+
+  /// No description provided for @noOpenInstitutionsNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune institution ouverte maintenant'**
+  String get noOpenInstitutionsNow;
+
+  /// No description provided for @serviceChooseSlotCta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneaux & RDV'**
+  String get serviceChooseSlotCta;
 }
 
 class _AppLocalizationsDelegate

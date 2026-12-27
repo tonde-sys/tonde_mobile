@@ -4,6 +4,9 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:tonde/features/organizations/domain/entities/agency.dart';
+import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
+
 /// Prochain créneau libre affiché sur une carte de l'explorateur.
 final class NextSlotInfo {
   const NextSlotInfo({
@@ -57,6 +60,15 @@ final class SlotExplorerItem {
     this.requirements,
     this.nextAvailable,
     this.distanceKm,
+    this.organizationLogoUrl,
+    this.branchLogoUrl,
+    this.organizationDescription,
+    this.branchDescription,
+    this.serviceDescription,
+    this.opensAt,
+    this.closesAt,
+    this.operatingHours,
+    this.isOpen,
   });
 
   factory SlotExplorerItem.fromJson(Map<String, dynamic> json) {
@@ -88,6 +100,17 @@ final class SlotExplorerItem {
           : next is Map
           ? NextSlotInfo.fromJson(Map<String, dynamic>.from(next))
           : null,
+      organizationLogoUrl: json['organization_logo_url'] as String?,
+      branchLogoUrl: json['branch_logo_url'] as String?,
+      organizationDescription: json['organization_description'] as String?,
+      branchDescription: json['branch_description'] as String?,
+      serviceDescription: json['service_description'] as String?,
+      opensAt: json['opens_at'] as String?,
+      closesAt: json['closes_at'] as String?,
+      operatingHours: json['operating_hours'] is Map
+          ? Map<String, dynamic>.from(json['operating_hours'] as Map)
+          : null,
+      isOpen: json['is_open'] is bool ? json['is_open'] as bool : null,
     );
   }
 
@@ -110,6 +133,51 @@ final class SlotExplorerItem {
   final int? avgDurationMinutes;
   final String? requirements;
   final NextSlotInfo? nextAvailable;
+
+  final String? organizationLogoUrl;
+  final String? branchLogoUrl;
+  final String? organizationDescription;
+  final String? branchDescription;
+  final String? serviceDescription;
+  final String? opensAt;
+  final String? closesAt;
+  final Map<String, dynamic>? operatingHours;
+  final bool? isOpen;
+
+  /// Logo à afficher : celui de l'agence s'il existe, sinon celui de l'institution.
+  String? get logoUrl {
+    final b = branchLogoUrl?.trim() ?? '';
+    if (b.isNotEmpty) return b;
+    final o = organizationLogoUrl?.trim() ?? '';
+    return o.isNotEmpty ? o : null;
+  }
+
+  /// Vue agence pour réutiliser `agencyOpeningAt` et `AgencyOpeningBadge` sur les
+  /// données de l'explorateur. `isOpen` du serveur est l'instantané de chargement ;
+  /// si absent, on part de `true` pour laisser les horaires décider.
+  Agency toAgency() => Agency(
+    id: branchId,
+    name: branchName,
+    address: address ?? '',
+    city: city,
+    waitingCount: 0,
+    isOpen: isOpen ?? true,
+    opensAt: opensAt,
+    closesAt: closesAt,
+    latitude: latitude,
+    longitude: longitude,
+    operatingHours: operatingHours,
+  );
+
+  /// Vue service pour ouvrir la fiche service depuis une ligne de l'explorateur.
+  AgencyService toAgencyService() => AgencyService(
+    id: serviceId,
+    name: serviceName,
+    waitingCount: 0,
+    description: serviceDescription ?? '',
+    avgDurationMinutes: avgDurationMinutes,
+    requirements: requirements,
+  );
 
   bool get hasOpenWeek => badge != 'full_week' && weekCount > 0;
 
@@ -136,6 +204,15 @@ final class SlotExplorerItem {
       requirements: requirements,
       nextAvailable: nextAvailable,
       distanceKm: km,
+      organizationLogoUrl: organizationLogoUrl,
+      branchLogoUrl: branchLogoUrl,
+      organizationDescription: organizationDescription,
+      branchDescription: branchDescription,
+      serviceDescription: serviceDescription,
+      opensAt: opensAt,
+      closesAt: closesAt,
+      operatingHours: operatingHours,
+      isOpen: isOpen,
     );
   }
 

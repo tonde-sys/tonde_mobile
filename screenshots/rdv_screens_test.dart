@@ -247,35 +247,42 @@ List<Override> _overrides({
   ThemeMode theme = ThemeMode.light,
   BookingService? bookingService,
   SlotService? slotService,
-}) => [
-  // Horloge figée : le calendrier ouvre sur le mois de la capture, pas sur
-  // celui de la date d'exécution du workflow.
-  rdvClockProvider.overrideWithValue(() => _fixedNow),
-  appConfigProvider.overrideWithValue(
-    AppConfig.parse(
-      environmentName: 'dev',
-      apiBaseUrlRaw: 'https://api.example.test',
-      enableHttpLogging: false,
-      passwordResetEnabled: true,
-      emailVerificationEnabled: true,
-      phoneOtpEnabled: true,
+}) {
+  final resolvedBooking =
+      bookingService ??
+      MockBookingService(latency: Duration.zero, clock: () => _fixedNow);
+  if (resolvedBooking is MockBookingService) {
+    // « Mes RDV » interroge myBookingsEverywhere (cross-institutions) qui ne
+    // sème rien de lui-même : on amorce la démo comme myBookings(org) le fait.
+    resolvedBooking.seedDemoBookings('org-horizon', 'hor-1', 'hor-1-account');
+  }
+  return [
+    // Horloge figée : le calendrier ouvre sur le mois de la capture, pas sur
+    // celui de la date d'exécution du workflow.
+    rdvClockProvider.overrideWithValue(() => _fixedNow),
+    appConfigProvider.overrideWithValue(
+      AppConfig.parse(
+        environmentName: 'dev',
+        apiBaseUrlRaw: 'https://api.example.test',
+        enableHttpLogging: false,
+        passwordResetEnabled: true,
+        emailVerificationEnabled: true,
+        phoneOtpEnabled: true,
+      ),
     ),
-  ),
-  organizationRepositoryProvider.overrideWithValue(
-    MockOrganizationRepository(latency: Duration.zero),
-  ),
-  authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
-  // États fictifs du code (lot B) : les mêmes mocks que l'application de démo.
-  slotServiceProvider.overrideWithValue(
-    slotService ?? MockSlotService(latency: Duration.zero),
-  ),
-  bookingServiceProvider.overrideWithValue(
-    bookingService ??
-        MockBookingService(latency: Duration.zero, clock: () => _fixedNow),
-  ),
-  localeProvider.overrideWith(_FrenchLocale.new),
-  themeModeProvider.overrideWith(() => _FixedTheme(theme)),
-];
+    organizationRepositoryProvider.overrideWithValue(
+      MockOrganizationRepository(latency: Duration.zero),
+    ),
+    authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
+    // États fictifs du code (lot B) : les mêmes mocks que l'application de démo.
+    slotServiceProvider.overrideWithValue(
+      slotService ?? MockSlotService(latency: Duration.zero),
+    ),
+    bookingServiceProvider.overrideWithValue(resolvedBooking),
+    localeProvider.overrideWith(_FrenchLocale.new),
+    themeModeProvider.overrideWith(() => _FixedTheme(theme)),
+  ];
+}
 
 class _FrenchLocale extends LocaleNotifier {
   @override
@@ -333,21 +340,6 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
     200,
     scrollable: find.byType(Scrollable).first,
   );
-  await _settle(tester);
-}
-
-/// Fait défiler jusqu'à un bouton puis le tape.
-///
-/// La page est une `ListView` paresseuse : un bouton sous la ligne de
-/// flottaison n'existe pas tant qu'on n'a pas défilé.
-Future<void> _revealAndTap(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await _settle(tester);
-  await tester.tap(finder);
   await _settle(tester);
 }
 
@@ -422,6 +414,7 @@ Future<void> _driveFlow(
   WidgetTester tester, {
   bool upToAgency = false,
   bool upToService = false,
+  bool upToDateStep = false,
   bool upToSlot = false,
 }) async {
   final container = ProviderScope.containerOf(
@@ -429,8 +422,7 @@ Future<void> _driveFlow(
   );
   final flow = container.read(bookingFlowControllerProvider.notifier);
 
-  // Agences : le microtask de NewBookingPage les charge dès que l'organisation
-  // est connue ; on s'assure qu'elles sont bien présentes.
+  // Étape 1/4 : institution, agence et service.
   flow.loadAgencies();
   await _settle(tester);
   var state = container.read(bookingFlowControllerProvider);
@@ -450,23 +442,33 @@ Future<void> _driveFlow(
 
   if (upToService) return;
 
-  state = container.read(bookingFlowControllerProvider);
-  if (state.selectedDate == null) {
-    // Le service ne charge rien : il faut ensuite choisir une date.
-    flow.selectDate(DateTime(2026, 12, 18));
-    await _settle(tester);
+  // Étape 2/4 : Date et heure (via le CTA « Continuer » de la barre basse).
+  await tester.tap(find.text('Continuer'));
+  await _settle(tester);
+
+  // Choisit un jour ouvré proche (lundi-vendredi) pour la grille d'horaires.
+  final now = DateTime.now();
+  var day = DateTime(now.year, now.month, now.day);
+  while (day.weekday > DateTime.friday) {
+    day = day.add(const Duration(days: 1));
+  }
+  flow.selectDate(day);
+  await _settle(tester);
+
+  if (upToDateStep) {
+    return;
   }
 
-  if (upToSlot) {
-    final st = container.read(bookingFlowControllerProvider);
-    for (final slot in st.slots) {
-      if (slot.available) {
-        flow.selectSlot(slot);
-        await _settle(tester);
-        break;
-      }
+  state = container.read(bookingFlowControllerProvider);
+  for (final slot in state.slots) {
+    if (slot.available) {
+      flow.selectSlot(slot);
+      await _settle(tester);
+      break;
     }
   }
+
+  if (upToSlot) return;
 }
 
 void main() {
@@ -536,15 +538,13 @@ void main() {
 
   testWidgets('rdv calendrier de date', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
-    await _driveFlow(tester, upToService: true);
-    await _revealAndTap(tester, find.text('Choisir une date'));
+    await _driveFlow(tester, upToDateStep: true);
     await _shot(tester, 'new_booking_calendar');
   });
 
   testWidgets('rdv calendrier de date sombre', (tester) async {
     await _pumpApp(tester, const NewBookingPage(), theme: ThemeMode.dark);
-    await _driveFlow(tester, upToService: true);
-    await _revealAndTap(tester, find.text('Choisir une date'));
+    await _driveFlow(tester, upToDateStep: true);
     await _shot(tester, 'new_booking_calendar_dark');
   });
 
@@ -573,10 +573,7 @@ void main() {
       overrides: _overrides(slotService: _NoSlotService()),
     );
     await _driveFlow(tester);
-    await _reveal(
-      tester,
-      find.text('Aucun créneau ce jour. Essayez une autre date.'),
-    );
+    await _reveal(tester, find.text('Aucun créneau disponible cette semaine'));
     await _shot(tester, 'new_booking_no_slot');
   });
 
@@ -589,7 +586,7 @@ void main() {
     await _driveFlow(tester);
     await _reveal(
       tester,
-      find.text('Vérifiez votre connexion puis réessayez.'),
+      find.text('Pas de connexion. Vérifiez votre réseau puis réessayez.'),
     );
     await _shot(tester, 'new_booking_slots_error');
   });
@@ -597,16 +594,19 @@ void main() {
   testWidgets('rdv récapitulatif', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester, upToSlot: true);
-    // Le bouton « Continuer » ouvre le récapitulatif.
-    await _revealAndTap(tester, find.text('Continuer'));
+    // Le bouton « Continuer » de la barre basse ouvre « Vos informations ».
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
     await _shot(tester, 'new_booking_review');
   });
 
   testWidgets('rdv confirmation', (tester) async {
     await _pumpApp(tester, const NewBookingPage());
     await _driveFlow(tester, upToSlot: true);
-    await _revealAndTap(tester, find.text('Continuer'));
-    await _revealAndTap(tester, find.text('Confirmer le rendez-vous'));
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
+    await tester.tap(find.text('Confirmer le rendez-vous'));
+    await _settle(tester);
     await _shot(tester, 'new_booking_success');
   });
 

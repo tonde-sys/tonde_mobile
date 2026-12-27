@@ -16,6 +16,9 @@ Map<String, Object?> organizationToJson(Organization organization) {
     'supportWhatsapp': organization.supportWhatsapp,
     'supportEmail': organization.supportEmail,
     'supportHours': organization.supportHours,
+    'logoUrl': organization.logoUrl,
+    'description': organization.description,
+    'city': organization.city,
   };
 }
 
@@ -36,6 +39,9 @@ Organization? organizationFromJson(Object? document) {
     supportWhatsapp: _stringOrEmpty(document['supportWhatsapp']),
     supportEmail: _stringOrEmpty(document['supportEmail']),
     supportHours: _stringOrEmpty(document['supportHours']),
+    logoUrl: _stringOrEmpty(document['logoUrl']),
+    description: _stringOrEmpty(document['description']),
+    city: _stringOrEmpty(document['city']),
   );
 }
 
@@ -55,6 +61,9 @@ Map<String, Object?> agencyToJson(Agency agency) {
     'latitude': agency.latitude,
     'longitude': agency.longitude,
     'city': agency.city,
+    'operatingHours': agency.operatingHours,
+    'description': agency.description,
+    'logoUrl': agency.logoUrl,
   };
 }
 
@@ -88,6 +97,15 @@ Agency? agencyFromJson(Object? document) {
         ? (document['longitude'] as num).toDouble()
         : null,
     city: document['city'] is String ? document['city'] as String : null,
+    operatingHours: document['operatingHours'] is Map
+        ? Map<String, dynamic>.from(document['operatingHours'] as Map)
+        : null,
+    description: document['description'] is String
+        ? document['description'] as String
+        : null,
+    logoUrl: document['logoUrl'] is String
+        ? document['logoUrl'] as String
+        : null,
   );
 }
 

@@ -19,19 +19,30 @@ Elles servent à relire le design écran par écran, sans téléphone.
 | `rdv_list_empty.png` | Aucune réservation |
 | `rdv_list_history.png` | Onglet Historique |
 | `rdv_list_error.png` | Erreur réseau de la liste |
-| `new_booking_agencies.png` | Étape 1 — choix de l'agence |
-| `new_booking_services.png` | Étape 2 — choix du service |
-| `new_booking_calendar.png` | Étape 3 — calendrier mensuel (thème clair) |
+| `new_booking_agencies.png` | Étape 1/4 — institution, agence (avant sélection du service) |
+| `new_booking_services.png` | Étape 1/4 — institution, agence et service |
+| `new_booking_calendar.png` | Étape 2/4 — carrousel de dates centré et début des créneaux (thème clair) |
 | `new_booking_calendar_dark.png` | Idem, thème sombre |
-| `new_booking_slots.png` | Étapes 3-4 — date puis créneaux (thème clair) |
+| `new_booking_slots.png` | Étape 2/4 — date et grille des créneaux (thème clair) |
 | `new_booking_slots_dark.png` | Idem, thème sombre |
 | `new_booking_slot_full.png` | Créneau complet, non sélectionnable |
-| `new_booking_no_slot.png` | Aucun créneau ce jour |
+| `new_booking_no_slot.png` | Aucun créneau disponible cette semaine |
 | `new_booking_slots_error.png` | Erreur réseau du chargement des créneaux |
-| `new_booking_review.png` | Étape 5 — récapitulatif avant confirmation |
-| `new_booking_success.png` | Étape 6 — accusé de confirmation |
+| `new_booking_review.png` | Étape 3/4 — « Vos informations » avant confirmation |
+| `new_booking_success.png` | Étape 4/4 — « RDV confirmé » |
 | `booking_detail_confirmed.png` | Détail d'un rendez-vous confirmé |
 | `booking_detail_cancelled.png` | Détail d'un rendez-vous annulé |
+
+### Lot 1 — Découverte des institutions (`discovery_screens_test.dart`)
+
+| Fichier | Écran |
+|---|---|
+| `discovery_slots_institutions.png` | Créneaux groupés « Par institution » (logo, Ouverte, aperçu services) |
+| `discovery_slots_services.png` | Créneaux « Par service » (cartes service + compteur de pièces) |
+| `discovery_org_services.png` | Fiche entreprise — onglet Services (agences, pièces par service) |
+| `discovery_org_hours.png` | Fiche entreprise — onglet Horaires (horaires du lundi au dimanche) |
+| `discovery_service_detail.png` | Fiche service — checklist interactive des pièces (2/4 prêtes) |
+| `discovery_service_detail_dark.png` | Idem, thème sombre |
 
 ## Transparence
 
@@ -40,8 +51,9 @@ Rendez-vous est un **corps d'onglet** (sans `Scaffold`), et la capture directe
 peignait un fond transparent, replaqué en noir à la relecture. Elles sont
 désormais opaques (fond clair `242,242,247`, fond sombre `14,14,18`).
 
-Les images composées `../01.png` … `../04.png` (deux écrans par visuel,
-générées par `../compose_rdv.py`) restent la version « presentation » ; ces
+Les images composées `../01.png` … `../04.png` (générées par
+`../../compose_rdv.py`) et `../05.png` … `../07.png` (générées par
+`../../compose_discovery.py`) sont les versions « présentation » ; ces
 fichiers sont la source écran par écran.
 
 ## Regénérer

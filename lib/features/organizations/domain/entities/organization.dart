@@ -37,11 +37,24 @@ final class Organization {
     this.supportWhatsapp = '',
     this.supportEmail = '',
     this.supportHours = '',
+    this.logoUrl = '',
+    this.description = '',
+    this.city = '',
   });
 
   final String id;
   final String name;
   final OrganizationType type;
+
+  /// URL publique du logo de l'institution (vide si non renseignée : on affiche
+  /// alors un monogramme ou l'icône du secteur).
+  final String logoUrl;
+
+  /// Présentation publique de l'institution, rédigée par elle-même.
+  final String description;
+
+  /// Ville principale de l'institution (peut être vide).
+  final String city;
 
   /// Numéro à appeler, chiffres seuls. Vide si non renseigné.
   final String supportPhone;

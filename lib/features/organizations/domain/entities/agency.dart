@@ -11,6 +11,9 @@ final class Agency {
     this.latitude,
     this.longitude,
     this.city,
+    this.operatingHours,
+    this.description,
+    this.logoUrl,
   });
 
   final String id;
@@ -32,6 +35,13 @@ final class Agency {
   final double? latitude;
   final double? longitude;
   final String? city;
+
+  /// Horaires par jour (`monday`…`sunday` → `{"open": "08:00", "close": "16:30"}`).
+  /// Null ou vide quand l'agence utilise uniquement [opensAt]/[closesAt].
+  final Map<String, dynamic>? operatingHours;
+
+  final String? description;
+  final String? logoUrl;
 
   bool get hasCoordinates => latitude != null && longitude != null;
 }
