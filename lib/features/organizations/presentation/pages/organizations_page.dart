@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/core/layout/app_breakpoints.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
+import 'package:tonde/core/widgets/tonde_back_button.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
 import 'package:tonde/features/organizations/presentation/controllers/organizations_controller.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
@@ -27,7 +28,12 @@ class _OrganizationsPageState extends ConsumerState<OrganizationsPage> {
     final organizationsAsync = ref.watch(organizationsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.organizationsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.organizationsTitle),
+        leading: const TondeBackButton(
+          key: ValueKey('organizations-list-back'),
+        ),
+      ),
       body: organizationsAsync.when(
         loading: () => const SkeletonList(),
         error: (error, stackTrace) => AsyncErrorView(

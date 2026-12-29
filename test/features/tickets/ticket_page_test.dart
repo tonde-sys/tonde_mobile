@@ -160,14 +160,21 @@ void main() {
 
     // Le choix du service est l'étape obligatoire avant tout ticket.
     expect(find.text('Services'), findsOneWidget);
-    expect(find.text('Ouverture de compte'), findsOneWidget);
-    expect(find.text('Retrait & dépôt'), findsOneWidget);
-    expect(find.text('Virement'), findsOneWidget);
-    expect(find.text('Crédit & financement'), findsOneWidget);
     expect(
       find.text('${services.first.waitingCount} people ahead of you'),
       findsOneWidget,
     );
+    // Les cartes de service sont détaillées : la ListView paresseuse construit
+    // les cartes suivantes au fil du défilement.
+    for (final name in [
+      'Ouverture de compte',
+      'Retrait & dépôt',
+      'Virement',
+      'Crédit & financement',
+    ]) {
+      await tester.scrollUntilVisible(find.text(name), 180);
+      expect(find.text(name), findsOneWidget);
+    }
   });
 
   testWidgets('le temps d’attente estimé est visible avant la prise', (

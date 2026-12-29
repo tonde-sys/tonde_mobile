@@ -23,6 +23,9 @@ final class MockOrganizationRepository implements OrganizationRepository {
       city: 'Bujumbura',
       description:
           'Banque commerciale au service des particuliers, des entreprises et des commerçants du Burundi.',
+      supportPhone: '+257 22 25 14 20',
+      supportEmail: 'accueil@banque-horizon.example.bi',
+      supportHours: 'Lun – Ven : 08h00 – 17h00',
     ),
     Organization(
       id: 'org-aurore',
@@ -31,6 +34,9 @@ final class MockOrganizationRepository implements OrganizationRepository {
       city: 'Bujumbura',
       description:
           'Institution de microfinance proche des quartiers : épargne, micro-crédit et transferts simples.',
+      supportPhone: '+257 22 27 30 18',
+      supportEmail: 'contact@microfinance-aurore.example.bi',
+      supportHours: 'Lun – Sam : 08h30 – 16h30',
     ),
     Organization(
       id: 'org-solidarite',
@@ -39,6 +45,9 @@ final class MockOrganizationRepository implements OrganizationRepository {
       city: 'Bujumbura',
       description:
           'Services bancaires de proximité, opérations en espèces et change de devises.',
+      supportPhone: '+257 22 24 55 60',
+      supportEmail: 'relationclient@banque-solidarite.example.bi',
+      supportHours: 'Lun – Ven : 08h00 – 16h30',
     ),
     Organization(
       id: 'org-espoir',
@@ -47,6 +56,9 @@ final class MockOrganizationRepository implements OrganizationRepository {
       city: 'Bujumbura',
       description:
           'Centre médical polyvalent : consultations, analyses de laboratoire, pharmacie et maternité.',
+      supportPhone: '+257 22 28 71 42',
+      supportEmail: 'accueil@clinique-espoir.example.bi',
+      supportHours: 'Accueil ouvert 7 jours sur 7',
     ),
     Organization(
       id: 'org-ubuzima',
@@ -55,6 +67,9 @@ final class MockOrganizationRepository implements OrganizationRepository {
       city: 'Gitega',
       description:
           'Polyclinique de référence pour les consultations spécialisées, l’imagerie et la vaccination.',
+      supportPhone: '+257 22 40 12 95',
+      supportEmail: 'contact@polyclinique-ubuzima.example.bi',
+      supportHours: 'Lun – Dim : 07h30 – 19h00',
     ),
   ];
 
