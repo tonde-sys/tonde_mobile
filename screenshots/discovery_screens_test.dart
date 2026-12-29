@@ -19,6 +19,7 @@ import 'package:tonde/features/organizations/data/repositories/mock_organization
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/organizations/data/services/document_checklist_store.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
+import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/service_detail_page.dart';
 import 'package:tonde/features/rdv/data/slot_explorer_service_provider.dart';
@@ -208,7 +209,9 @@ Future<void> _pumpScreen(
   Widget home, {
   ThemeMode theme = ThemeMode.light,
   DocumentChecklistStore? checklistStore,
+  bool pushOntoParent = false,
 }) async {
+  final navigatorKey = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
@@ -235,6 +238,7 @@ Future<void> _pumpScreen(
         themeModeProvider.overrideWith(() => _FixedTheme(theme)),
       ],
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: theme,
@@ -242,11 +246,22 @@ Future<void> _pumpScreen(
         supportedLocales: appSupportedLocales,
         localizationsDelegates: appLocalizationsDelegates,
         debugShowCheckedModeBanner: false,
-        home: home,
+        home: pushOntoParent
+            ? Scaffold(
+                appBar: AppBar(title: const Text('Créneaux')),
+                body: const SizedBox.shrink(),
+              )
+            : home,
       ),
     ),
   );
   await _settle(tester);
+  if (pushOntoParent) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => home),
+    );
+    await _settle(tester);
+  }
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -313,6 +328,7 @@ void main() {
     await _pumpScreen(
       tester,
       const OrganizationDetailPage(organizationId: 'org-horizon'),
+      pushOntoParent: true,
     );
     await _shot(tester, 'discovery_org_services');
   });
@@ -321,10 +337,31 @@ void main() {
     await _pumpScreen(
       tester,
       const OrganizationDetailPage(organizationId: 'org-horizon'),
+      pushOntoParent: true,
     );
     await tester.tap(find.byKey(const ValueKey('org-tab-hours')));
     await _settle(tester);
     await _shot(tester, 'discovery_org_hours');
+  });
+
+  testWidgets('découverte : fiche entreprise onglet infos', (tester) async {
+    await _pumpScreen(
+      tester,
+      const OrganizationDetailPage(organizationId: 'org-horizon'),
+      pushOntoParent: true,
+    );
+    await tester.tap(find.byKey(const ValueKey('org-tab-info')));
+    await _settle(tester);
+    await _shot(tester, 'discovery_org_info');
+  });
+
+  testWidgets('découverte : services d’une agence', (tester) async {
+    await _pumpScreen(
+      tester,
+      const AgencyServicesPage(organizationId: 'org-horizon', agencyId: 'hor-1'),
+      pushOntoParent: true,
+    );
+    await _shot(tester, 'discovery_agency_services');
   });
 
   testWidgets('découverte : fiche service checklist 2/4 prêtes', (
@@ -345,6 +382,7 @@ void main() {
         service: _accountService,
       ),
       checklistStore: store,
+      pushOntoParent: true,
     );
     await _shot(tester, 'discovery_service_detail');
   });
@@ -365,6 +403,7 @@ void main() {
       ),
       checklistStore: store,
       theme: ThemeMode.dark,
+      pushOntoParent: true,
     );
     await _shot(tester, 'discovery_service_detail_dark');
   });

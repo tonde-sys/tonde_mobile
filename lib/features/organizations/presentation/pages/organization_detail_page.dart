@@ -2,8 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:tonde/app/router/app_routes.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
+import 'package:tonde/core/widgets/tonde_back_button.dart';
 import 'package:tonde/features/organizations/domain/directions_uri.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
@@ -54,8 +56,12 @@ class _OrganizationDetailPageState
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        leading: const TondeBackButton(
+          key: ValueKey('org-detail-back'),
+          fallbackLocation: AppRoutes.organizations,
+        ),
         title: Text(
-          l10n.institutionViewCta,
+          _headerTitle(organizationsAsync.value),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(
@@ -99,6 +105,7 @@ class _OrganizationDetailPageState
                       key: const ValueKey('org-take-ticket-cta'),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(TondeRadius.lg),
                         ),
@@ -122,6 +129,7 @@ class _OrganizationDetailPageState
                       key: const ValueKey('org-see-slots-cta'),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(TondeRadius.lg),
                         ),
@@ -163,6 +171,14 @@ class _OrganizationDetailPageState
         },
       ),
     );
+  }
+
+  String _headerTitle(List<Organization>? organizations) {
+    if (organizations != null) {
+      final name = _findById(organizations, widget.organizationId)?.name.trim();
+      if (name != null && name.isNotEmpty) return name;
+    }
+    return AppLocalizations.of(context).organizationsTitle;
   }
 
   Widget _buildHeaderCard(Organization organization) {
@@ -764,13 +780,14 @@ class _SegmentedTabs extends StatelessWidget {
         children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
-              child: GestureDetector(
+              child: InkWell(
                 key: ValueKey(keys[i]),
                 onTap: () => onSelected(i),
-                behavior: HitTestBehavior.opaque,
+                borderRadius: BorderRadius.circular(TondeRadius.md),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
                   decoration: BoxDecoration(
                     color: index == i ? scheme.surface : Colors.transparent,
                     borderRadius: BorderRadius.circular(TondeRadius.md),
@@ -830,7 +847,7 @@ class _AgencyPillRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(TondeRadius.pill),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
                 color: agency.id == selectedId
                     ? scheme.primary.withValues(alpha: 0.12)
@@ -909,7 +926,7 @@ class _RichServiceCard extends StatelessWidget {
                     Text(
                       service.description
                           .split('\n')
-                          .map((line) => line.trim())
+                          .map((line) => line.trim().replaceAll(RegExp(r'[.\s]+$'), ''))
                           .where((line) => line.isNotEmpty)
                           .join(' · '),
                       maxLines: 2,
@@ -1009,11 +1026,15 @@ class _SmallTag extends StatelessWidget {
       children: [
         Icon(icon, size: 13, color: color),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: color,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

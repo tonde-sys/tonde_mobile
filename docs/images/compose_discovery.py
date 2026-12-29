@@ -162,8 +162,18 @@ compose(
     '07.png',
     'Fiche service : savoir quoi apporter et comment ça se passe',
     'Les pièces à apporter forment une checklist interactive qui mémorise la '
-    'progression du client, suivie des étapes du service.',
+    'progression du client, suivie des étapes du service. Flèche retour en haut à gauche.',
     ('discovery_service_detail.png', '1  ·  Checklist 2/4 prêtes', BLUE),
     ('discovery_service_detail_dark.png', '2  ·  Thème sombre', SLATE),
     ['Checklist des', 'pièces à apporter'],
+)
+
+compose(
+    '08.png',
+    'Navigation et coordonnées : toujours un retour visible',
+    'Chaque écran secondaire garde une flèche de retour en haut à gauche. La fiche '
+    'entreprise regroupe aussi les coordonnées, l’itinéraire et les services par agence.',
+    ('discovery_agency_services.png', '1  ·  Services par agence', BLUE),
+    ('discovery_org_info.png', '2  ·  Onglet Infos & contact', GREEN),
+    ['Retour toujours', 'accessible'],
 )

@@ -41,8 +41,13 @@ Elles servent à relire le design écran par écran, sans téléphone.
 | `discovery_slots_services.png` | Créneaux « Par service » (cartes service + compteur de pièces) |
 | `discovery_org_services.png` | Fiche entreprise — onglet Services (agences, pièces par service) |
 | `discovery_org_hours.png` | Fiche entreprise — onglet Horaires (horaires du lundi au dimanche) |
+| `discovery_org_info.png` | Fiche entreprise — onglet Infos (adresse, itinéraire, contacts) |
+| `discovery_agency_services.png` | Services d'une agence (pièces, file, estimation, CTA RDV ≥ 44 px) |
 | `discovery_service_detail.png` | Fiche service — checklist interactive des pièces (2/4 prêtes) |
 | `discovery_service_detail_dark.png` | Idem, thème sombre |
+
+Les fiches entreprise et fiche service ci-dessus sont capturées comme des routes
+empilées sur Créneaux, avec la flèche de retour gauche visible en haut à gauche.
 
 ## Transparence
 
@@ -52,7 +57,7 @@ peignait un fond transparent, replaqué en noir à la relecture. Elles sont
 désormais opaques (fond clair `242,242,247`, fond sombre `14,14,18`).
 
 Les images composées `../01.png` … `../04.png` (générées par
-`../../compose_rdv.py`) et `../05.png` … `../07.png` (générées par
+`../../compose_rdv.py`) et `../05.png` … `../08.png` (générées par
 `../../compose_discovery.py`) sont les versions « présentation » ; ces
 fichiers sont la source écran par écran.
 

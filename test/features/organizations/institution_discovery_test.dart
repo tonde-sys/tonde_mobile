@@ -12,6 +12,7 @@ import 'package:tonde/features/organizations/domain/agency_opening.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/service_requirements.dart';
+import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/service_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/widgets/organization_logo.dart';
@@ -401,5 +402,201 @@ void main() {
       find.byKey(const ValueKey('service-detail-rdv-cta')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Flèche retour : revient à l’écran précédent (fiche entreprise et '
+      'fiche service)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const service = AgencyService(
+      id: 'sv-nav',
+      name: 'Ouverture de compte',
+      waitingCount: 4,
+      description: 'Accueil au guichet',
+      requirements: 'CNI',
+    );
+
+    Widget wrap(Widget home) => ProviderScope(
+      overrides: [
+        organizationRepositoryProvider.overrideWithValue(
+          const MockOrganizationRepository(latency: Duration.zero),
+        ),
+        documentChecklistStoreProvider.overrideWithValue(
+          DocumentChecklistStore(
+            directoryLoader: () async =>
+                throw UnsupportedError('pas de disque en test widget'),
+          ),
+        ),
+        slotExplorerServiceProvider.overrideWithValue(_FakeExplorer(const [])),
+      ],
+      child: MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Ecran source'),
+                  ElevatedButton(
+                    key: const ValueKey('open-org'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const OrganizationDetailPage(
+                          organizationId: 'org-horizon',
+                        ),
+                      ),
+                    ),
+                    child: const Text('Ouvrir org'),
+                  ),
+                  ElevatedButton(
+                    key: const ValueKey('open-service'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ServiceDetailPage(
+                          organizationId: 'org-horizon',
+                          organizationName: 'Banque Horizon',
+                          agencyId: 'hor-1',
+                          agencyName: 'Agence Centre',
+                          service: service,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Ouvrir service'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(wrap(const SizedBox.shrink()));
+    await _settle(tester);
+
+    await tester.tap(find.byKey(const ValueKey('open-org')));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('org-detail-back')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('org-detail-back')));
+    await _settle(tester);
+    expect(find.byType(OrganizationDetailPage), findsNothing);
+    expect(find.text('Ecran source'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('open-service')));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('service-detail-back')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('service-detail-back')));
+    await _settle(tester);
+    expect(find.byType(ServiceDetailPage), findsNothing);
+    expect(find.text('Ecran source'), findsOneWidget);
+  });
+
+  testWidgets('Flèche retour : présente même quand la page est ouverte en '
+      'racine (lien profond sans canPop)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          organizationRepositoryProvider.overrideWithValue(
+            const MockOrganizationRepository(latency: Duration.zero),
+          ),
+        ],
+        child: const MaterialApp(
+          locale: Locale('fr'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: OrganizationDetailPage(organizationId: 'org-horizon'),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('org-detail-back')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Petit écran 360×640 : aucun débordement et boutons >= 44 px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    Widget wrap(Widget home) => ProviderScope(
+      overrides: [
+        organizationRepositoryProvider.overrideWithValue(
+          const MockOrganizationRepository(latency: Duration.zero),
+        ),
+        documentChecklistStoreProvider.overrideWithValue(
+          DocumentChecklistStore(
+            directoryLoader: () async =>
+                throw UnsupportedError('pas de disque en test widget'),
+          ),
+        ),
+        slotExplorerServiceProvider.overrideWithValue(_FakeExplorer(const [])),
+      ],
+      child: MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: home,
+      ),
+    );
+
+    await tester.pumpWidget(
+      wrap(const OrganizationDetailPage(organizationId: 'org-horizon')),
+    );
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('org-tab-info')));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      wrap(const AgencyServicesPage(organizationId: 'org-horizon', agencyId: 'hor-1')),
+    );
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    final rdvButtons = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          ((w.key as ValueKey<String>).value).startsWith('service-rdv-'),
+    );
+    expect(rdvButtons, findsWidgets);
+    expect(tester.getSize(rdvButtons.first).height, greaterThanOrEqualTo(44));
+
+    const longService = AgencyService(
+      id: 'sv-long',
+      name: 'Consultation spécialisée de médecine interne',
+      waitingCount: 18,
+      estimatedWaitMinutes: null,
+      avgDurationMinutes: 45,
+      description: 'Accueil et triage\nExamen médical complet\nOrdonnance détaillée',
+      requirements:
+          'Pièce d’identité nationale ou passeport en cours de validité\nCarnet de santé et carte de mutuelle\nOrdonnance du médecin traitant',
+    );
+    await tester.pumpWidget(
+      wrap(
+        const ServiceDetailPage(
+          organizationId: 'org-1',
+          organizationName: 'Clinique Internationale du Lac Tanganyika',
+          agencyId: 'br-1',
+          agencyName: 'Agence Principale du Boulevard de l’Uprona',
+          service: longService,
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
   });
 }

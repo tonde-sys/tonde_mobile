@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
+import 'package:tonde/core/widgets/tonde_back_button.dart';
+import 'package:tonde/core/widgets/tonde_chevron.dart';
 import 'package:tonde/features/organizations/domain/entities/agency.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/entities/organization.dart';
@@ -11,6 +14,7 @@ import 'package:tonde/features/organizations/presentation/pages/service_detail_p
 import 'package:tonde/features/organizations/presentation/widgets/agency_opening_badge.dart';
 import 'package:tonde/features/organizations/presentation/widgets/async_error_view.dart';
 import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
+import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
 
 /// Étape intermédiaire entre l'agence et le ticket : le choix du service.
@@ -39,7 +43,12 @@ class AgencyServicesPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.servicesTitle)),
+      appBar: AppBar(
+        title: Text(l10n.servicesTitle),
+        leading: const TondeBackButton(
+          key: ValueKey('agency-services-back'),
+        ),
+      ),
       body: organizationsAsync.when(
         loading: () => const SkeletonList(),
         error: (error, stackTrace) => AsyncErrorView(
@@ -266,99 +275,126 @@ class _ServiceTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  serviceIconFor(service.name),
-                  size: 19,
-                  color: scheme.primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
+    final docs = parseRequiredDocuments(service.requirements);
+    final preview = service.description
+        .split('\n')
+        .map((line) => line.trim().replaceAll(RegExp(r'[.\s]+$'), ''))
+        .where((line) => line.isNotEmpty)
+        .join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: RdvCard(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(TondeRadius.xl),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      service.name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        RdvIconChip(icon: serviceIconFor(service.name), size: 40),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                service.name,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (docs.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Text(
+                                    l10n.serviceDocsCount(docs.length),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: scheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: TondeChevron(),
+                        ),
+                      ],
                     ),
-                    if (service.description.isNotEmpty)
+                    if (preview.isNotEmpty) ...[
+                      const SizedBox(height: 8),
                       Text(
-                        service.description,
-                        maxLines: 1,
+                        preview,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
+                          height: 1.4,
                         ),
                       ),
-                    if (parseRequiredDocuments(service.requirements).isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          l10n.serviceDocsCount(
-                            parseRequiredDocuments(service.requirements).length,
-                          ),
+                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          l10n.queueAhead(service.waitingCount),
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                            color: scheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
-                    Text(
-                      l10n.queueAhead(service.waitingCount),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w600,
+                        _EstimatedWaitBadge(
+                          minutes: service.estimatedWaitMinutes,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: ValueKey('service-rdv-${service.id}'),
+                        onPressed: onBookRdv,
+                        icon: const Icon(
+                          Icons.calendar_month_outlined,
+                          size: 17,
+                        ),
+                        label: Text(
+                          l10n.rdvFlowTitle,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              TondeRadius.lg,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _EstimatedWaitBadge(minutes: service.estimatedWaitMinutes),
-                  const SizedBox(height: 4),
-                  OutlinedButton.icon(
-                    key: ValueKey('service-rdv-${service.id}'),
-                    onPressed: onBookRdv,
-                    icon: const Icon(Icons.calendar_month_outlined, size: 13),
-                    label: Text(
-                      l10n.rdvFlowTitle,
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      minimumSize: const Size(0, 26),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

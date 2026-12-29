@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tonde/app/theme/tonde_colors.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
+import 'package:tonde/core/widgets/tonde_back_button.dart';
 import 'package:tonde/features/organizations/data/services/document_checklist_store.dart';
 import 'package:tonde/features/organizations/domain/entities/agency_service.dart';
 import 'package:tonde/features/organizations/domain/service_requirements.dart';
@@ -147,8 +148,11 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        leading: const TondeBackButton(
+          key: ValueKey('service-detail-back'),
+        ),
         title: Text(
-          l10n.servicePrepareTitle,
+          widget.service.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -447,48 +451,54 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('service-detail-ticket-cta'),
-                    onPressed: _openTicket,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(TondeRadius.lg),
+            child: SizedBox(
+              height: 54,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('service-detail-ticket-cta'),
+                      onPressed: _openTicket,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 54),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.lg),
+                        ),
+                      ),
+                      icon: const Icon(CupertinoIcons.ticket, size: 16),
+                      label: Text(
+                        l10n.rdvTakeTicketCta,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    icon: const Icon(CupertinoIcons.ticket, size: 18),
-                    label: Text(
-                      l10n.rdvTakeTicketCta,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
-                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    key: const ValueKey('service-detail-rdv-cta'),
-                    onPressed: _openBooking,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(TondeRadius.lg),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('service-detail-rdv-cta'),
+                      onPressed: _openBooking,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 54),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.lg),
+                        ),
+                      ),
+                      icon: const Icon(CupertinoIcons.calendar, size: 16),
+                      label: Text(
+                        l10n.rdvFlowTitle,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    icon: const Icon(CupertinoIcons.calendar, size: 18),
-                    label: Text(
-                      l10n.rdvFlowTitle,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
