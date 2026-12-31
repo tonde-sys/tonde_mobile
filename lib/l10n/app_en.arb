@@ -1478,5 +1478,14 @@
   "rdvCarouselHint": "Swipe or tap to select a day",
   "rdvSeeCalendar": "View calendar",
   "explorerFiltersTitle": "Filters and view",
-  "explorerResetFilters": "Reset"
+  "explorerResetFilters": "Reset",
+  "rdvSelectSlotTitle": "Select a time slot",
+  "rdvSlotPlaces": "{count, plural, =1{1 spot} other{{count} spots}}",
+  "@rdvSlotPlaces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

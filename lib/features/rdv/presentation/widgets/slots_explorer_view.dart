@@ -383,9 +383,10 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
                 ],
               ),
               const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
                   children: [
                     _chip(
                       label: l10n.rdvToday,
@@ -393,14 +394,14 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
                       key: const ValueKey('window-today'),
                       onTap: () => _toggleWindow('today'),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     _chip(
                       label: l10n.rdvTomorrow,
                       selected: _window == 'tomorrow',
                       key: const ValueKey('window-tomorrow'),
                       onTap: () => _toggleWindow('tomorrow'),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     _chip(
                       label: l10n.rdvChipThisWeek,
                       selected: _window == 'week',
@@ -750,13 +751,43 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
     required VoidCallback onTap,
     Key? key,
   }) {
-    return FilterChip(
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
       key: key,
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Material(
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.13)
+            : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(TondeRadius.pill),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TondeRadius.pill),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 34),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+              border: Border.all(
+                color: selected
+                    ? Colors.transparent
+                    : scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Center(
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? scheme.primary : scheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1165,19 +1196,36 @@ class _ServicePreviewChip extends StatelessWidget {
                   ),
                 ),
                 if (docs.isNotEmpty) ...[
-                  const SizedBox(width: 5),
-                  Icon(
-                    CupertinoIcons.doc_text,
-                    size: 12,
-                    color: TondeColors.openForeground(scheme.brightness),
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '${docs.length}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: TondeColors.openForeground(scheme.brightness),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          CupertinoIcons.doc_text,
+                          size: 10,
+                          color: TondeColors.openForeground(scheme.brightness),
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${docs.length}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: TondeColors.openForeground(
+                              scheme.brightness,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

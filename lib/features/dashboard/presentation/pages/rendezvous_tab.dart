@@ -190,8 +190,12 @@ class _TabSwitch extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(compact ? 3 : 4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(TondeRadius.md),
+        color: compact
+            ? scheme.surfaceContainerHighest.withValues(alpha: 0.65)
+            : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(
+          compact ? TondeRadius.pill : TondeRadius.md,
+        ),
       ),
       child: Row(
         children: [

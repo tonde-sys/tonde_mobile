@@ -2353,4 +2353,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get explorerResetFilters => 'Réinitialiser';
+
+  @override
+  String get rdvSelectSlotTitle => 'Sélectionnez un créneau';
+
+  @override
+  String rdvSlotPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0';
+  }
 }

@@ -527,8 +527,13 @@ void main() {
 
     expect(find.text('Matin'), findsOneWidget);
     expect(find.text('Après-midi'), findsOneWidget);
+    // Onglet Matin actif par défaut, onglet Après-midi affiche ses horaires.
     expect(find.text('09:30'), findsOneWidget);
+    expect(find.text('14:00'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('rdv-period-afternoon')));
+    await tester.pumpAndSettle();
     expect(find.text('14:00'), findsOneWidget);
+    expect(find.text('09:30'), findsNothing);
   });
 
   testWidgets('ouverture directe à l\'étape 2 avec initialSlot', (

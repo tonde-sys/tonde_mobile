@@ -4197,6 +4197,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Réinitialiser'**
   String get explorerResetFilters;
+
+  /// No description provided for @rdvSelectSlotTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez un créneau'**
+  String get rdvSelectSlotTitle;
+
+  /// No description provided for @rdvSlotPlaces.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 place} other{{count} places}}'**
+  String rdvSlotPlaces(int count);
 }
 
 class _AppLocalizationsDelegate

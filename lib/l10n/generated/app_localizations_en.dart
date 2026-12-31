@@ -2329,4 +2329,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get explorerResetFilters => 'Reset';
+
+  @override
+  String get rdvSelectSlotTitle => 'Select a time slot';
+
+  @override
+  String rdvSlotPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots',
+      one: '1 spot',
+    );
+    return '$_temp0';
+  }
 }

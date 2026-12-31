@@ -15,6 +15,7 @@ import 'package:tonde/core/config/app_config_provider.dart';
 import 'package:tonde/core/settings/settings_providers.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
+import 'package:tonde/features/dashboard/presentation/pages/rendezvous_tab.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/organizations/data/services/document_checklist_store.dart';
@@ -22,10 +23,11 @@ import 'package:tonde/features/organizations/domain/entities/agency_service.dart
 import 'package:tonde/features/organizations/presentation/pages/agency_services_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/organization_detail_page.dart';
 import 'package:tonde/features/organizations/presentation/pages/service_detail_page.dart';
+import 'package:tonde/features/rdv/data/booking_service_provider.dart';
+import 'package:tonde/features/rdv/data/mock_booking_service.dart';
 import 'package:tonde/features/rdv/data/slot_explorer_service_provider.dart';
 import 'package:tonde/features/rdv/domain/entities/slot_explorer_item.dart';
 import 'package:tonde/features/rdv/domain/slot_explorer_service.dart';
-import 'package:tonde/features/rdv/presentation/widgets/slots_explorer_view.dart';
 
 import '../test/helpers/fakes.dart';
 
@@ -228,6 +230,9 @@ Future<void> _pumpScreen(
         organizationRepositoryProvider.overrideWithValue(
           const MockOrganizationRepository(latency: Duration.zero),
         ),
+        bookingServiceProvider.overrideWithValue(
+          MockBookingService(latency: Duration.zero),
+        ),
         authServiceProvider.overrideWithValue(FakeAuthService(current: _user)),
         slotExplorerServiceProvider.overrideWithValue(
           _DiscoveryExplorerService(),
@@ -301,24 +306,16 @@ void main() {
   });
 
   testWidgets('découverte : créneaux groupés par institution', (tester) async {
-    await _pumpScreen(
-      tester,
-      Scaffold(
-        appBar: AppBar(title: const Text('Créneaux')),
-        body: const SlotsExplorerView(),
-      ),
-    );
+    await _pumpScreen(tester, const Scaffold(body: RendezvousTab()));
+    await tester.tap(find.text('Créneaux').first);
+    await _settle(tester);
     await _shot(tester, 'discovery_slots_institutions');
   });
 
   testWidgets('découverte : créneaux par service', (tester) async {
-    await _pumpScreen(
-      tester,
-      Scaffold(
-        appBar: AppBar(title: const Text('Créneaux')),
-        body: const SlotsExplorerView(),
-      ),
-    );
+    await _pumpScreen(tester, const Scaffold(body: RendezvousTab()));
+    await tester.tap(find.text('Créneaux').first);
+    await _settle(tester);
     await tester.tap(
       find.byKey(const ValueKey('slots-explorer-filter-button')),
     );
