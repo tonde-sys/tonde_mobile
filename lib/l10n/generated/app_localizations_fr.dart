@@ -2341,4 +2341,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get serviceChooseSlotCta => 'Créneaux & RDV';
+
+  @override
+  String get rdvCarouselHint => 'Faites glisser ou sélectionnez un jour';
+
+  @override
+  String get rdvSeeCalendar => 'Voir le calendrier';
+
+  @override
+  String get explorerFiltersTitle => 'Filtres et affichage';
+
+  @override
+  String get explorerResetFilters => 'Réinitialiser';
 }

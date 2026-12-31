@@ -319,7 +319,13 @@ void main() {
         body: const SlotsExplorerView(),
       ),
     );
+    await tester.tap(
+      find.byKey(const ValueKey('slots-explorer-filter-button')),
+    );
+    await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('view-mode-services')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('close-explorer-filters')));
     await _settle(tester);
     await _shot(tester, 'discovery_slots_services');
   });
@@ -358,7 +364,10 @@ void main() {
   testWidgets('découverte : services d’une agence', (tester) async {
     await _pumpScreen(
       tester,
-      const AgencyServicesPage(organizationId: 'org-horizon', agencyId: 'hor-1'),
+      const AgencyServicesPage(
+        organizationId: 'org-horizon',
+        agencyId: 'hor-1',
+      ),
       pushOntoParent: true,
     );
     await _shot(tester, 'discovery_agency_services');

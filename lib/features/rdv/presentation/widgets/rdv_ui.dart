@@ -44,6 +44,24 @@ abstract final class RdvFormats {
   static String month(DateTime value, Locale locale) =>
       _dateFormat('MMMM yyyy', locale).format(value);
 
+  /// Mois abrégé, « déc. » (affiche « Déc » après nettoyage du point).
+  static String monthShort(DateTime value, Locale locale) =>
+      _dateFormat('MMM', locale).format(value);
+
+  /// Première lettre en majuscule, sans toucher au reste (« décembre » →
+  /// « Décembre », « jeu. » → « Jeu. »).
+  static String capitalize(String value) {
+    if (value.isEmpty) return value;
+    return value[0].toUpperCase() + value.substring(1);
+  }
+
+  /// Libellé de mois court sans point final pour les cartes compactes
+  /// (« déc. » → « Déc »).
+  static String monthBadge(DateTime value, Locale locale) {
+    final raw = monthShort(value, locale).replaceAll('.', '').trim();
+    return capitalize(raw);
+  }
+
   /// Jour de semaine court, « lun. ».
   static String weekdayShort(DateTime value, Locale locale) =>
       _dateFormat('EEE', locale).format(value);

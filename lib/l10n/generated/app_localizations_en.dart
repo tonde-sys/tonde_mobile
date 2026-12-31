@@ -2317,4 +2317,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChooseSlotCta => 'Slots & booking';
+
+  @override
+  String get rdvCarouselHint => 'Swipe or tap to select a day';
+
+  @override
+  String get rdvSeeCalendar => 'View calendar';
+
+  @override
+  String get explorerFiltersTitle => 'Filters and view';
+
+  @override
+  String get explorerResetFilters => 'Reset';
 }

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
-import 'package:tonde/core/widgets/brand_header.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
@@ -48,60 +47,42 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BrandHeader(
-              titleRegion: Text(
-                l10n.tabRendezvous,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.tabRendezvous,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 21,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
                 ),
-              ),
-              trailing: isMine
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: l10n.rdvRefresh,
-                          onPressed:
-                              bookingsState.isRefreshing ||
-                                  bookingsState.isLoading
-                              ? null
-                              : ref
-                                    .read(bookingsControllerProvider.notifier)
-                                    .refresh,
-                          icon: Icon(
-                            bookingsState.isRefreshing
-                                ? CupertinoIcons.clock
-                                : CupertinoIcons.arrow_clockwise,
-                            size: 22,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.rdvNewBooking,
-                          onPressed: _openNewBooking,
-                          icon: const Icon(CupertinoIcons.add),
-                        ),
-                      ],
-                    )
-                  : null,
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 158,
+                  child: _TabSwitch(
+                    labels: [l10n.rdvModeMine, l10n.rdvModeSlots],
+                    index: isMine ? 0 : 1,
+                    compact: true,
+                    onChanged: (i) =>
+                        ref.read(rdvTabModeProvider.notifier).select(i),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
-            _TabSwitch(
-              labels: [l10n.rdvModeMine, l10n.rdvModeSlots],
-              index: isMine ? 0 : 1,
-              onChanged: (i) => ref.read(rdvTabModeProvider.notifier).select(i),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Expanded(
               child: isMine
                   ? _buildMyRdv(context, l10n, bookingsState)
-                  : const SlotsExplorerView(),
+                  : const SlotsExplorerView(outerPadding: EdgeInsets.zero),
             ),
           ],
         ),
@@ -195,17 +176,19 @@ class _TabSwitch extends StatelessWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.compact = false,
   });
 
   final List<String> labels;
   final int index;
   final ValueChanged<int> onChanged;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(compact ? 3 : 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(TondeRadius.md),
@@ -215,14 +198,21 @@ class _TabSwitch extends StatelessWidget {
           for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
                   duration: TondeMotion.fast,
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  constraints: BoxConstraints(minHeight: compact ? 38 : 0),
+                  padding: EdgeInsets.symmetric(
+                    vertical: 9,
+                    horizontal: compact ? 2 : 8,
+                  ),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == index ? scheme.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(TondeRadius.sm),
+                    borderRadius: BorderRadius.circular(
+                      compact ? 9 : TondeRadius.sm,
+                    ),
                   ),
                   child: Text(
                     labels[i],
@@ -233,7 +223,7 @@ class _TabSwitch extends StatelessWidget {
                           ? scheme.onPrimary
                           : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: compact ? 12 : 13,
                     ),
                   ),
                 ),

@@ -43,11 +43,17 @@ class SlotsExplorerView extends ConsumerStatefulWidget {
     this.fixedOrganizationId,
     this.fixedOrganizationName,
     this.scrollPadding = const EdgeInsets.fromLTRB(0, 8, 0, 96),
+    this.outerPadding = const EdgeInsets.symmetric(horizontal: 16),
   });
 
   final String? fixedOrganizationId;
   final String? fixedOrganizationName;
   final EdgeInsets scrollPadding;
+
+  /// Marge latérale de l'en-tête de filtres et des cartes. Passer
+  /// `EdgeInsets.zero` quand le parent applique déjà sa propre marge (évite le
+  /// double retrait de 32 px observé dans l'onglet Rendez-vous).
+  final EdgeInsets outerPadding;
 
   @override
   ConsumerState<SlotsExplorerView> createState() => _SlotsExplorerViewState();
@@ -279,64 +285,104 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final sectorChips = <(String, String)>[
-      ('bank', l10n.organizationTypeBank),
-      ('hospital', l10n.organizationTypeHealth),
-      ('university', l10n.rdvChipSectorUniversity),
-    ];
+    final activeFilterCount = _activeSecondaryFilterCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: widget.outerPadding,
           child: Column(
             children: [
-              TextField(
-                key: const ValueKey('slots-explorer-search'),
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) {
-                  _debounce?.cancel();
-                  _query = _searchController.text.trim();
-                  _reload();
-                },
-                decoration: InputDecoration(
-                  hintText: l10n.rdvSearchSlotsHint,
-                  prefixIcon: const Icon(CupertinoIcons.search, size: 20),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).clearButtonTooltip,
-                          onPressed: () {
-                            _searchController.clear();
-                            _query = '';
-                            _reload();
-                          },
-                          icon: const Icon(
-                            CupertinoIcons.xmark_circle_fill,
-                            size: 20,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('slots-explorer-search'),
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) {
+                        _debounce?.cancel();
+                        _query = _searchController.text.trim();
+                        _reload();
+                      },
+                      decoration: InputDecoration(
+                        hintText: l10n.rdvSearchSlotsHint,
+                        prefixIcon: const Icon(CupertinoIcons.search, size: 20),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).clearButtonTooltip,
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _query = '';
+                                  _reload();
+                                },
+                                icon: const Icon(
+                                  CupertinoIcons.xmark_circle_fill,
+                                  size: 20,
+                                ),
+                              ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(TondeRadius.md),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(TondeRadius.md),
+                    child: InkWell(
+                      key: const ValueKey('slots-explorer-filter-button'),
+                      onTap: _openFilterSheet,
+                      borderRadius: BorderRadius.circular(TondeRadius.md),
+                      child: Tooltip(
+                        message: l10n.explorerFiltersTitle,
+                        child: SizedBox(
+                          width: 46,
+                          height: 46,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                CupertinoIcons.slider_horizontal_3,
+                                size: 21,
+                                color: activeFilterCount > 0
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                              if (activeFilterCount > 0)
+                                Positioned(
+                                  right: 9,
+                                  top: 9,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(TondeRadius.md),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-              if (widget.fixedOrganizationId == null) ...[
-                const SizedBox(height: 10),
-                _ModeSwitch(
-                  byInstitution: _byInstitution,
-                  onChanged: (value) => setState(() => _byInstitution = value),
-                  institutionLabel: l10n.explorerByInstitution,
-                  serviceLabel: l10n.explorerByService,
-                ),
-              ],
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -361,60 +407,6 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
                       key: const ValueKey('window-week'),
                       onTap: () => _toggleWindow('week'),
                     ),
-                    const SizedBox(width: 6),
-                    _chip(
-                      label: l10n.explorerOpenNow,
-                      selected: _openNowOnly,
-                      key: const ValueKey('filter-open-now'),
-                      onTap: () => setState(() => _openNowOnly = !_openNowOnly),
-                    ),
-                    if (widget.fixedOrganizationId == null) ...[
-                      const SizedBox(width: 6),
-                      _chip(
-                        label: l10n.myOrganizations,
-                        selected: _onlyMyOrgs,
-                        key: const ValueKey('filter-my-orgs'),
-                        onTap: () {
-                          setState(() => _onlyMyOrgs = !_onlyMyOrgs);
-                          _reload();
-                        },
-                      ),
-                    ],
-                    if (widget.fixedOrganizationId == null) ...[
-                      const SizedBox(width: 6),
-                      _chip(
-                        label: l10n.rdvProximityChip,
-                        selected: _proximity,
-                        key: const ValueKey('filter-proximity'),
-                        onTap: () {
-                          if (_proximity) {
-                            setState(() {
-                              _proximity = false;
-                              _items = _items
-                                  .map((e) => e.withDistance(null))
-                                  .toList();
-                            });
-                          } else {
-                            setState(() => _proximity = true);
-                            _reload(requestLocation: true);
-                          }
-                        },
-                      ),
-                    ],
-                    for (final s in sectorChips) ...[
-                      const SizedBox(width: 6),
-                      _chip(
-                        label: s.$2,
-                        selected: _sector == s.$1,
-                        key: ValueKey('sector-${s.$1}'),
-                        onTap: () {
-                          setState(
-                            () => _sector = _sector == s.$1 ? null : s.$1,
-                          );
-                          _reload();
-                        },
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -504,9 +496,14 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
     if (_byInstitution) {
       final groups = _groupByInstitution(items);
       return ListView.separated(
-        padding: widget.scrollPadding.copyWith(left: 16, right: 16, top: 12),
+        padding: EdgeInsets.only(
+          left: widget.outerPadding.left,
+          right: widget.outerPadding.right,
+          top: 10,
+          bottom: widget.scrollPadding.bottom,
+        ),
         itemCount: groups.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final group = groups[index];
           return _InstitutionCard(
@@ -527,9 +524,14 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
     }
 
     return ListView.separated(
-      padding: widget.scrollPadding.copyWith(left: 16, right: 16, top: 12),
+      padding: EdgeInsets.only(
+        left: widget.outerPadding.left,
+        right: widget.outerPadding.right,
+        top: 10,
+        bottom: widget.scrollPadding.bottom,
+      ),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) => _ExplorerCard(
         key: ValueKey('explorer-item-${items[index].serviceId}'),
         item: items[index],
@@ -559,6 +561,187 @@ class _SlotsExplorerViewState extends ConsumerState<SlotsExplorerView> {
   void _toggleWindow(String value) {
     setState(() => _window = _window == value ? 'all' : value);
     _reload();
+  }
+
+  int get _activeSecondaryFilterCount {
+    var count = 0;
+    if (!_byInstitution) count++;
+    if (_openNowOnly) count++;
+    if (_onlyMyOrgs) count++;
+    if (_proximity) count++;
+    if (_sector != null) count++;
+    return count;
+  }
+
+  void _resetSecondaryFilters() {
+    final needsReload = _onlyMyOrgs || _sector != null || _proximity;
+    setState(() {
+      _byInstitution = widget.fixedOrganizationId == null;
+      _openNowOnly = false;
+      _onlyMyOrgs = false;
+      _sector = null;
+      if (_proximity) {
+        _proximity = false;
+        _items = _items.map((e) => e.withDistance(null)).toList();
+      }
+    });
+    if (needsReload) _reload();
+  }
+
+  Future<void> _openFilterSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext);
+        final sectorChips = <(String, String)>[
+          ('bank', l10n.organizationTypeBank),
+          ('hospital', l10n.organizationTypeHealth),
+          ('university', l10n.rdvChipSectorUniversity),
+        ];
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            void refresh(VoidCallback action) {
+              action();
+              setSheetState(() {});
+            }
+
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.explorerFiltersTitle,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          IconButton(
+                            key: const ValueKey('close-explorer-filters'),
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).closeButtonLabel,
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            icon: const Icon(CupertinoIcons.xmark),
+                          ),
+                        ],
+                      ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (widget.fixedOrganizationId == null) ...[
+                                _ModeSwitch(
+                                  byInstitution: _byInstitution,
+                                  onChanged: (value) => refresh(() {
+                                    setState(() => _byInstitution = value);
+                                  }),
+                                  institutionLabel: l10n.explorerByInstitution,
+                                  serviceLabel: l10n.explorerByService,
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _chip(
+                                    label: l10n.explorerOpenNow,
+                                    selected: _openNowOnly,
+                                    key: const ValueKey('filter-open-now'),
+                                    onTap: () => refresh(
+                                      () => setState(
+                                        () => _openNowOnly = !_openNowOnly,
+                                      ),
+                                    ),
+                                  ),
+                                  if (widget.fixedOrganizationId == null)
+                                    _chip(
+                                      label: l10n.myOrganizations,
+                                      selected: _onlyMyOrgs,
+                                      key: const ValueKey('filter-my-orgs'),
+                                      onTap: () => refresh(() {
+                                        setState(
+                                          () => _onlyMyOrgs = !_onlyMyOrgs,
+                                        );
+                                        _reload();
+                                      }),
+                                    ),
+                                  if (widget.fixedOrganizationId == null)
+                                    _chip(
+                                      label: l10n.rdvProximityChip,
+                                      selected: _proximity,
+                                      key: const ValueKey('filter-proximity'),
+                                      onTap: () => refresh(() {
+                                        if (_proximity) {
+                                          setState(() {
+                                            _proximity = false;
+                                            _items = _items
+                                                .map(
+                                                  (e) => e.withDistance(null),
+                                                )
+                                                .toList();
+                                          });
+                                        } else {
+                                          setState(() => _proximity = true);
+                                          _reload(requestLocation: true);
+                                        }
+                                      }),
+                                    ),
+                                  for (final s in sectorChips)
+                                    _chip(
+                                      label: s.$2,
+                                      selected: _sector == s.$1,
+                                      key: ValueKey('sector-${s.$1}'),
+                                      onTap: () => refresh(() {
+                                        setState(
+                                          () => _sector = _sector == s.$1
+                                              ? null
+                                              : s.$1,
+                                        );
+                                        _reload();
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          key: const ValueKey('reset-explorer-filters'),
+                          onPressed: () => refresh(_resetSecondaryFilters),
+                          child: Text(l10n.explorerResetFilters),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(() {
+      if (mounted) setState(() {});
+    });
   }
 
   Widget _chip({
@@ -738,6 +921,7 @@ class _InstitutionCard extends StatelessWidget {
     ].where((s) => s.trim().isNotEmpty).join(' · ');
 
     return RdvCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -748,9 +932,9 @@ class _InstitutionCard extends StatelessWidget {
                 name: group.orgName,
                 logoUrl: rep.logoUrl,
                 type: OrganizationType.fromSector(group.sector),
-                size: 52,
+                size: 48,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,7 +959,7 @@ class _InstitutionCard extends StatelessWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 6),
                     AgencyOpeningBadge(agency: rep.toAgency()),
                   ],
                 ),
@@ -784,7 +968,7 @@ class _InstitutionCard extends StatelessWidget {
           ),
           if (rep.organizationDescription != null &&
               rep.organizationDescription!.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               rep.organizationDescription!.trim(),
               maxLines: 2,
@@ -795,10 +979,10 @@ class _InstitutionCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final item in preview)
@@ -810,7 +994,7 @@ class _InstitutionCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 8,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(TondeRadius.md),
@@ -828,9 +1012,9 @@ class _InstitutionCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: scheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(TondeRadius.md),
@@ -864,7 +1048,7 @@ class _InstitutionCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -872,7 +1056,7 @@ class _InstitutionCard extends StatelessWidget {
                   key: ValueKey('institution-slots-${group.orgId}'),
                   onPressed: onOpenSlots,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 46),
+                    minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(TondeRadius.md),
                     ),
@@ -894,7 +1078,7 @@ class _InstitutionCard extends StatelessWidget {
                   key: ValueKey('visit-org-${group.orgId}'),
                   onPressed: onVisitOrganization,
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 46),
+                    minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(TondeRadius.md),
                     ),
@@ -959,7 +1143,7 @@ class _ServicePreviewChip extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(TondeRadius.md),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

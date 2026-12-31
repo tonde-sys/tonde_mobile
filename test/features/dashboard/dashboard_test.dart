@@ -8,7 +8,6 @@ import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/dashboard/presentation/pages/home_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/rendezvous_tab.dart';
 import 'package:tonde/features/dashboard/presentation/pages/tickets_tab.dart';
-import 'package:tonde/features/dashboard/presentation/widgets/tonde_navigation_bar.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';

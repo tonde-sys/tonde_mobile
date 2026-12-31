@@ -1474,5 +1474,9 @@
     }
   },
   "noOpenInstitutionsNow": "No institutions open right now",
-  "serviceChooseSlotCta": "Slots & booking"
+  "serviceChooseSlotCta": "Slots & booking",
+  "rdvCarouselHint": "Swipe or tap to select a day",
+  "rdvSeeCalendar": "View calendar",
+  "explorerFiltersTitle": "Filters and view",
+  "explorerResetFilters": "Reset"
 }

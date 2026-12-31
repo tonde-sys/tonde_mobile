@@ -505,6 +505,10 @@ void main() {
       );
       expect(find.text('Prendre un ticket sur place'), findsOneWidget);
 
+      await tester.ensureVisible(
+        find.text('Me prévenir si un créneau se libère'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Me prévenir si un créneau se libère'));
       await tester.pumpAndSettle();
       expect(explorer.subscribeCalls, 1);

@@ -7,6 +7,7 @@ import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
+import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
 import 'package:tonde/features/rdv/presentation/rdv_error_message.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -44,6 +45,7 @@ class SlotDayPicker extends StatefulWidget {
     this.alertSubscribed = false,
     this.availabilityUnknown = false,
     this.today,
+    this.onOpenCalendar,
   });
 
   final DateTime selectedDate;
@@ -59,6 +61,11 @@ class SlotDayPicker extends StatefulWidget {
   final bool availabilityUnknown;
   final DateTime? today;
 
+  /// Ouvre un calendrier mensuel et renvoie la date choisie (ou `null` si
+  /// annulé). Par défaut : pousse [BookingCalendarPage] et renvoie son résultat.
+  final Future<DateTime?> Function(BuildContext context, DateTime initialDate)?
+  onOpenCalendar;
+
   final void Function(DateTime date) onDateSelected;
   final void Function(Slot slot) onSlotSelected;
   final VoidCallback onTakeOnSiteTicket;
@@ -72,9 +79,10 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
   static const int pastDaysCount = 14;
   static const int futureDaysCount =
       28; // inclut aujourd'hui → 42 jours au total
-  static const double itemWidth = SlotDayPickerItemMetrics.width;
-  static const double itemSpacing = 10;
-  static const double stride = itemWidth + itemSpacing;
+  static const double inactiveWidth = SlotDayPickerItemMetrics.inactiveWidth;
+  static const double activeWidth = SlotDayPickerItemMetrics.activeWidth;
+  static const double itemSpacing = 8;
+  static const double stride = inactiveWidth + itemSpacing;
 
   static int get _totalDays => pastDaysCount + futureDaysCount;
 
@@ -163,6 +171,36 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
     widget.onDateSelected(day);
   }
 
+  void _stepDay(int delta) {
+    final next = (_indexForDate(widget.selectedDate) + delta).clamp(
+      0,
+      _totalDays - 1,
+    );
+    _handleDayTap(_dayAt(next));
+  }
+
+  Future<void> _openCalendar() async {
+    final initial = DateTime(
+      widget.selectedDate.year,
+      widget.selectedDate.month,
+      widget.selectedDate.day,
+    );
+    final custom = widget.onOpenCalendar;
+    final Future<DateTime?> future;
+    if (custom != null) {
+      future = custom(context, initial);
+    } else {
+      future = Navigator.of(context).push<DateTime>(
+        MaterialPageRoute<DateTime>(
+          builder: (_) => BookingCalendarPage(initialDate: initial),
+        ),
+      );
+    }
+    final picked = await future;
+    if (!mounted || picked == null) return;
+    _handleDayTap(DateTime(picked.year, picked.month, picked.day));
+  }
+
   bool _isAvailableDay(DateTime day) {
     if (widget.availabilityUnknown) return false;
     for (final d in widget.availableDates) {
@@ -193,10 +231,82 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    key: const ValueKey('rdv-carousel-month-label'),
+                    RdvFormats.capitalize(
+                      RdvFormats.month(selectedDate, locale),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.rdvCarouselHint,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              color: scheme.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(TondeRadius.md),
+              child: InkWell(
+                key: const ValueKey('rdv-open-calendar-button'),
+                onTap: _openCalendar,
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          CupertinoIcons.calendar,
+                          size: 15,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.rdvSeeCalendar,
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {
             final viewportWidth = constraints.maxWidth;
-            final sidePadding = math.max(0.0, (viewportWidth - itemWidth) / 2);
+            final sidePadding = math.max(
+              0.0,
+              (viewportWidth - 68 - activeWidth) / 2,
+            );
             final initialOffset = _indexForDate(selectedDate) * stride;
 
             if (_scrollController == null) {
@@ -211,39 +321,79 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
               });
             }
 
+            final selectedIndex = _indexForDate(selectedDate);
             return SizedBox(
-              height: 106,
-              child: ListView.separated(
-                controller: _scrollController,
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: sidePadding),
-                itemCount: _totalDays,
-                separatorBuilder: (_, _) => const SizedBox(width: itemSpacing),
-                itemBuilder: (context, index) {
-                  final day = _dayAt(index);
-                  final selected =
-                      selectedDate.year == day.year &&
-                      selectedDate.month == day.month &&
-                      selectedDate.day == day.day;
-                  final isPast = day.isBefore(_baseDay);
-                  return _DayCard(
-                    key: ValueKey(
-                      'rdv-day-${day.year}-${day.month}-${day.day}',
+              height: 124,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 34),
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                        itemCount: _totalDays,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(width: itemSpacing),
+                        itemBuilder: (context, index) {
+                          final day = _dayAt(index);
+                          final selected =
+                              selectedDate.year == day.year &&
+                              selectedDate.month == day.month &&
+                              selectedDate.day == day.day;
+                          final isPast = day.isBefore(_baseDay);
+                          return Center(
+                            child: _DayCard(
+                              key: ValueKey(
+                                'rdv-day-${day.year}-${day.month}-${day.day}',
+                              ),
+                              day: day,
+                              label: RdvFormats.capitalize(
+                                RdvFormats.weekdayShort(day, locale),
+                              ),
+                              monthLabel: RdvFormats.monthBadge(day, locale),
+                              selected: selected,
+                              isPast: isPast,
+                              isToday: day == _baseDay,
+                              hasOpen: _isAvailableDay(day),
+                              onTap: () => _handleDayTap(day),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    day: day,
-                    label: RdvFormats.weekdayShort(day, locale),
-                    selected: selected,
-                    isPast: isPast,
-                    isToday: day == _baseDay,
-                    hasOpen: _isAvailableDay(day),
-                    onTap: () => _handleDayTap(day),
-                  );
-                },
+                  ),
+                  Positioned(
+                    left: 0,
+                    child: _CarouselArrowButton(
+                      key: const ValueKey('rdv-prev-day-button'),
+                      icon: CupertinoIcons.chevron_left,
+                      onTap: selectedIndex > 0 ? () => _stepDay(-1) : null,
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    child: _CarouselArrowButton(
+                      key: const ValueKey('rdv-next-day-button'),
+                      icon: CupertinoIcons.chevron_right,
+                      onTap: selectedIndex < _totalDays - 1
+                          ? () => _stepDay(1)
+                          : null,
+                    ),
+                  ),
+                ],
               ),
             );
           },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
+        _CarouselIndicator(
+          index: _indexForDate(selectedDate),
+          count: _totalDays,
+        ),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -251,7 +401,7 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
                 RdvFormats.day(selectedDate, locale),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             if (isTodaySelected) ...[
@@ -358,13 +508,88 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
   }
 }
 
-/// Carte de jour du bandeau horizontal : sélection animée en douceur, jour
-/// passé légèrement estompé, pastille verte quand le jour a des créneaux ouverts.
+/// Bouton fléché circulaire blanc superposé aux extrémités du carousel.
+class _CarouselArrowButton extends StatelessWidget {
+  const _CarouselArrowButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    return Material(
+      color: scheme.surface,
+      shape: const CircleBorder(),
+      elevation: 2,
+      shadowColor: scheme.shadow.withValues(alpha: 0.18),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Icon(
+            icon,
+            size: 16,
+            color: enabled
+                ? scheme.primary
+                : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Indicateur de progression à 4 segments sous le carousel.
+class _CarouselIndicator extends StatelessWidget {
+  const _CarouselIndicator({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final activeSegment = count <= 1 ? 0 : ((index * 4) ~/ count).clamp(0, 3);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < 4; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          AnimatedContainer(
+            duration: TondeMotion.medium,
+            curve: TondeMotion.enter,
+            width: i == activeSegment ? 16 : 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: i == activeSegment
+                  ? scheme.primary
+                  : scheme.outlineVariant.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Carte de jour extensible façon GPT : compacte blanche avec pastille de
+/// disponibilité, ou grande carte bleue en dégradé avec coche blanche quand
+/// elle est sélectionnée. La largeur et la hauteur s'animent en douceur.
 class _DayCard extends StatelessWidget {
   const _DayCard({
     super.key,
     required this.day,
     required this.label,
+    required this.monthLabel,
     required this.selected,
     required this.isPast,
     required this.isToday,
@@ -374,6 +599,7 @@ class _DayCard extends StatelessWidget {
 
   final DateTime day;
   final String label;
+  final String monthLabel;
   final bool selected;
   final bool isPast;
   final bool isToday;
@@ -383,52 +609,58 @@ class _DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
-    final fg = selected
-        ? scheme.onPrimary
-        : isPast
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.75)
+    final inactiveFg = isPast
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.7)
         : scheme.onSurface;
-    final subFg = selected
-        ? scheme.onPrimary.withValues(alpha: 0.88)
-        : isPast
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.65)
-        : scheme.onSurfaceVariant;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedScale(
-        scale: selected ? 1.05 : 1,
-        duration: TondeMotion.medium,
-        curve: TondeMotion.enter,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
         child: PressScale(
           child: AnimatedContainer(
             duration: TondeMotion.medium,
             curve: TondeMotion.enter,
-            width: SlotDayPickerItemMetrics.width,
-            height: SlotDayPickerItemMetrics.height,
+            width: selected
+                ? SlotDayPickerItemMetrics.activeWidth
+                : SlotDayPickerItemMetrics.inactiveWidth,
+            height: selected
+                ? SlotDayPickerItemMetrics.activeHeight
+                : SlotDayPickerItemMetrics.inactiveHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        scheme.primary,
+                        TondeColors.passDeepBlue(scheme.primary),
+                      ],
+                    )
+                  : null,
               color: selected
-                  ? scheme.primary
-                  : isToday
-                  ? scheme.primaryContainer.withValues(alpha: 0.28)
-                  : scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(TondeRadius.lg),
+                  ? null
+                  : (isToday
+                        ? scheme.primary.withValues(alpha: 0.08)
+                        : scheme.surface),
+              borderRadius: BorderRadius.circular(TondeRadius.xl),
               border: Border.all(
                 color: selected
-                    ? scheme.primary
+                    ? Colors.transparent
                     : isToday
-                    ? scheme.primary.withValues(alpha: 0.55)
-                    : scheme.outlineVariant.withValues(alpha: 0.55),
-                width: selected || isToday ? 1.4 : 1,
+                    ? scheme.primary.withValues(alpha: 0.45)
+                    : scheme.outlineVariant.withValues(alpha: 0.45),
+                width: selected ? 0 : 1,
               ),
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color: scheme.primary.withValues(alpha: 0.24),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                        color: scheme.primary.withValues(alpha: 0.28),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
                       ),
                     ]
                   : null,
@@ -439,37 +671,74 @@ class _DayCard extends StatelessWidget {
                 Text(
                   label,
                   maxLines: 1,
+                  softWrap: false,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: subFg,
+                    color: selected
+                        ? scheme.onPrimary.withValues(alpha: 0.95)
+                        : inactiveFg,
                     fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                    fontSize: selected ? 12.5 : 11.5,
+                    height: 1.1,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: selected ? 3 : 2),
                 Text(
                   '${day.day}',
+                  maxLines: 1,
+                  softWrap: false,
                   style: TextStyle(
-                    color: fg,
+                    color: selected ? scheme.onPrimary : inactiveFg,
                     fontWeight: FontWeight.w800,
-                    fontSize: 22,
+                    fontSize: selected ? 28 : 20,
                     height: 1.05,
                   ),
                 ),
-                const SizedBox(height: 7),
-                AnimatedContainer(
-                  duration: TondeMotion.fast,
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hasOpen
-                        ? (selected ? scheme.onPrimary : TondeColors.success)
-                        : (selected
-                              ? scheme.onPrimary.withValues(alpha: 0.35)
-                              : scheme.outlineVariant.withValues(alpha: 0.4)),
+                const SizedBox(height: 2),
+                Text(
+                  monthLabel,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: selected
+                        ? scheme.onPrimary.withValues(alpha: 0.92)
+                        : scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                    fontSize: selected ? 12 : 10.5,
+                    height: 1.1,
                   ),
                 ),
+                SizedBox(height: selected ? 6 : 7),
+                if (selected)
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      CupertinoIcons.checkmark_alt,
+                      size: 14,
+                      color: scheme.primary,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hasOpen
+                          ? (isPast
+                                ? TondeColors.success.withValues(alpha: 0.45)
+                                : TondeColors.success)
+                          : scheme.outlineVariant.withValues(alpha: 0.85),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -479,10 +748,16 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-/// Dimensions partagées des cartes de jour (évite tout littéral dispersé).
+/// Dimensions partagées des cartes de jour extensibles.
 abstract final class SlotDayPickerItemMetrics {
-  static const double width = 70;
-  static const double height = 96;
+  static const double inactiveWidth = 58;
+  static const double activeWidth = 98;
+  static const double inactiveHeight = 102;
+  static const double activeHeight = 122;
+
+  // Conservés pour compatibilité éventuelle.
+  static const double width = inactiveWidth;
+  static const double height = inactiveHeight;
 }
 
 class _PeriodSection extends StatelessWidget {
@@ -759,9 +1034,9 @@ class _EmptySlotsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: RdvIconChip(icon: icon, color: scheme.primary, size: 56),
+            child: RdvIconChip(icon: icon, color: scheme.primary, size: 48),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Text(
             title,
             textAlign: TextAlign.center,
@@ -778,7 +1053,7 @@ class _EmptySlotsCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: onAction,
             icon: Icon(actionIcon, size: 18),

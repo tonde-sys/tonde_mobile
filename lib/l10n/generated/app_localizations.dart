@@ -4173,6 +4173,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Créneaux & RDV'**
   String get serviceChooseSlotCta;
+
+  /// No description provided for @rdvCarouselHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Faites glisser ou sélectionnez un jour'**
+  String get rdvCarouselHint;
+
+  /// No description provided for @rdvSeeCalendar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le calendrier'**
+  String get rdvSeeCalendar;
+
+  /// No description provided for @explorerFiltersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Filtres et affichage'**
+  String get explorerFiltersTitle;
+
+  /// No description provided for @explorerResetFilters.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser'**
+  String get explorerResetFilters;
 }
 
 class _AppLocalizationsDelegate

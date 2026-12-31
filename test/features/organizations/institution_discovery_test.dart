@@ -267,17 +267,25 @@ void main() {
       expect(find.text('Banque Horizon'), findsOneWidget);
       expect(find.byType(OrganizationLogo), findsWidgets);
 
-      // Le filtre « Ouvert maintenant » masque l'agence fermée.
-      await tester.ensureVisible(find.byKey(const ValueKey('filter-open-now')));
-      await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('filter-open-now')));
-      await _settle(tester);
+      // Le filtre « Ouvert maintenant » (dans la feuille de filtres) masque
+      // l'agence fermée.
+      Future<void> toggleOpenNow() async {
+        await tester.tap(
+          find.byKey(const ValueKey('slots-explorer-filter-button')),
+        );
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('filter-open-now')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('close-explorer-filters')));
+        await _settle(tester);
+      }
+
+      await toggleOpenNow();
       expect(
         find.byKey(const ValueKey('institution-card-org-closed')),
         findsNothing,
       );
-      await tester.tap(find.byKey(const ValueKey('filter-open-now')));
-      await _settle(tester);
+      await toggleOpenNow();
 
       // Le bouton « Voir l'entreprise » ouvre la fiche institution.
       await tester.ensureVisible(
@@ -404,97 +412,102 @@ void main() {
     );
   });
 
-  testWidgets('Flèche retour : revient à l’écran précédent (fiche entreprise et '
-      'fiche service)', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Flèche retour : revient à l’écran précédent (fiche entreprise et '
+    'fiche service)',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    const service = AgencyService(
-      id: 'sv-nav',
-      name: 'Ouverture de compte',
-      waitingCount: 4,
-      description: 'Accueil au guichet',
-      requirements: 'CNI',
-    );
+      const service = AgencyService(
+        id: 'sv-nav',
+        name: 'Ouverture de compte',
+        waitingCount: 4,
+        description: 'Accueil au guichet',
+        requirements: 'CNI',
+      );
 
-    Widget wrap(Widget home) => ProviderScope(
-      overrides: [
-        organizationRepositoryProvider.overrideWithValue(
-          const MockOrganizationRepository(latency: Duration.zero),
-        ),
-        documentChecklistStoreProvider.overrideWithValue(
-          DocumentChecklistStore(
-            directoryLoader: () async =>
-                throw UnsupportedError('pas de disque en test widget'),
+      Widget wrap(Widget home) => ProviderScope(
+        overrides: [
+          organizationRepositoryProvider.overrideWithValue(
+            const MockOrganizationRepository(latency: Duration.zero),
           ),
-        ),
-        slotExplorerServiceProvider.overrideWithValue(_FakeExplorer(const [])),
-      ],
-      child: MaterialApp(
-        locale: const Locale('fr'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appSupportedLocales,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Ecran source'),
-                  ElevatedButton(
-                    key: const ValueKey('open-org'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const OrganizationDetailPage(
-                          organizationId: 'org-horizon',
+          documentChecklistStoreProvider.overrideWithValue(
+            DocumentChecklistStore(
+              directoryLoader: () async =>
+                  throw UnsupportedError('pas de disque en test widget'),
+            ),
+          ),
+          slotExplorerServiceProvider.overrideWithValue(
+            _FakeExplorer(const []),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Ecran source'),
+                    ElevatedButton(
+                      key: const ValueKey('open-org'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const OrganizationDetailPage(
+                            organizationId: 'org-horizon',
+                          ),
                         ),
                       ),
+                      child: const Text('Ouvrir org'),
                     ),
-                    child: const Text('Ouvrir org'),
-                  ),
-                  ElevatedButton(
-                    key: const ValueKey('open-service'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ServiceDetailPage(
-                          organizationId: 'org-horizon',
-                          organizationName: 'Banque Horizon',
-                          agencyId: 'hor-1',
-                          agencyName: 'Agence Centre',
-                          service: service,
+                    ElevatedButton(
+                      key: const ValueKey('open-service'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ServiceDetailPage(
+                            organizationId: 'org-horizon',
+                            organizationName: 'Banque Horizon',
+                            agencyId: 'hor-1',
+                            agencyName: 'Agence Centre',
+                            service: service,
+                          ),
                         ),
                       ),
+                      child: const Text('Ouvrir service'),
                     ),
-                    child: const Text('Ouvrir service'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.pumpWidget(wrap(const SizedBox.shrink()));
-    await _settle(tester);
+      await tester.pumpWidget(wrap(const SizedBox.shrink()));
+      await _settle(tester);
 
-    await tester.tap(find.byKey(const ValueKey('open-org')));
-    await _settle(tester);
-    expect(find.byKey(const ValueKey('org-detail-back')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('org-detail-back')));
-    await _settle(tester);
-    expect(find.byType(OrganizationDetailPage), findsNothing);
-    expect(find.text('Ecran source'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('open-org')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('org-detail-back')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('org-detail-back')));
+      await _settle(tester);
+      expect(find.byType(OrganizationDetailPage), findsNothing);
+      expect(find.text('Ecran source'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('open-service')));
-    await _settle(tester);
-    expect(find.byKey(const ValueKey('service-detail-back')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('service-detail-back')));
-    await _settle(tester);
-    expect(find.byType(ServiceDetailPage), findsNothing);
-    expect(find.text('Ecran source'), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const ValueKey('open-service')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('service-detail-back')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('service-detail-back')));
+      await _settle(tester);
+      expect(find.byType(ServiceDetailPage), findsNothing);
+      expect(find.text('Ecran source'), findsOneWidget);
+    },
+  );
 
   testWidgets('Flèche retour : présente même quand la page est ouverte en '
       'racine (lien profond sans canPop)', (tester) async {
@@ -560,7 +573,12 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
-      wrap(const AgencyServicesPage(organizationId: 'org-horizon', agencyId: 'hor-1')),
+      wrap(
+        const AgencyServicesPage(
+          organizationId: 'org-horizon',
+          agencyId: 'hor-1',
+        ),
+      ),
     );
     await _settle(tester);
     expect(tester.takeException(), isNull);
@@ -578,7 +596,8 @@ void main() {
       waitingCount: 18,
       estimatedWaitMinutes: null,
       avgDurationMinutes: 45,
-      description: 'Accueil et triage\nExamen médical complet\nOrdonnance détaillée',
+      description:
+          'Accueil et triage\nExamen médical complet\nOrdonnance détaillée',
       requirements:
           'Pièce d’identité nationale ou passeport en cours de validité\nCarnet de santé et carte de mutuelle\nOrdonnance du médecin traitant',
     );

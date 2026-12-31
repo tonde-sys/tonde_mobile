@@ -2314,4 +2314,16 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get serviceChooseSlotCta => 'Igihe & RDV';
+
+  @override
+  String get rdvCarouselHint => 'Kurura canke hagarika umusi';
+
+  @override
+  String get rdvSeeCalendar => 'Reba kalendarye';
+
+  @override
+  String get explorerFiltersTitle => 'Filtre no kugaragaza';
+
+  @override
+  String get explorerResetFilters => 'Subira';
 }
