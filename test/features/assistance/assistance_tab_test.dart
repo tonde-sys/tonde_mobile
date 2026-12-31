@@ -49,18 +49,46 @@ final class _EmptyOrganizationRepository implements OrganizationRepository {
 /// Une institution qui a publié toutes ses coordonnées.
 final class _SingleOrganizationRepository implements OrganizationRepository {
   @override
-  Future<List<Organization>> fetchOrganizations() async =>
-      const <Organization>[
-        Organization(
-          id: 'org-1',
-          name: 'Banque Horizon',
-          type: OrganizationType.bank,
-          supportPhone: '25722257890',
-          supportWhatsapp: '25779123456',
-          supportEmail: 'support@horizon.bi',
-          supportHours: 'Lun–Ven 8h–16h',
-        ),
-      ];
+  Future<List<Organization>> fetchOrganizations() async => const <Organization>[
+    Organization(
+      id: 'org-1',
+      name: 'Banque Horizon',
+      type: OrganizationType.bank,
+      supportPhone: '25722257890',
+      supportWhatsapp: '25779123456',
+      supportEmail: 'support@horizon.bi',
+      supportHours: 'Lun–Ven 8h–16h',
+    ),
+  ];
+
+  @override
+  Future<List<Agency>> fetchAgencies(String organizationId) async =>
+      const <Agency>[];
+
+  @override
+  Future<List<AgencyService>> fetchServices({
+    required String organizationId,
+    required String agencyId,
+  }) async => const <AgencyService>[];
+}
+
+class _ManyOrganizationsRepository implements OrganizationRepository {
+  const _ManyOrganizationsRepository(this.count);
+
+  final int count;
+
+  @override
+  Future<List<Organization>> fetchOrganizations() async => [
+    for (var i = 1; i <= count; i++)
+      Organization(
+        id: 'org-$i',
+        name: 'Banque Horizon $i',
+        city: 'Bujumbura',
+        type: OrganizationType.bank,
+        supportPhone: '+257 22 00 00 ${i.toString().padLeft(2, '0')}',
+        supportEmail: 'contact$i@horizon.bi',
+      ),
+  ];
 
   @override
   Future<List<Agency>> fetchAgencies(String organizationId) async =>
@@ -136,26 +164,27 @@ void main() {
       expect(find.text('Questions fréquentes'), findsOneWidget);
     });
 
-    testWidgets('la fiche TONDE ne montre pas le numéro et propose les canaux', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const AssistanceTab(),
-        feedback: FakeFeedbackService(),
-      );
+    testWidgets(
+      'la fiche TONDE ne montre pas le numéro et propose les canaux',
+      (tester) async {
+        await _pump(
+          tester,
+          const AssistanceTab(),
+          feedback: FakeFeedbackService(),
+        );
 
-      await tester.tap(find.text('Contacter TONDE'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Contacter TONDE'));
+        await tester.pumpAndSettle();
 
-      // Demande produit : le numéro n'apparaît jamais, seule l'icône appelle.
-      expect(find.textContaining(TondeSupport.phone), findsNothing);
-      expect(find.text('Appeler'), findsOneWidget);
-      expect(find.text('WhatsApp'), findsOneWidget);
-      expect(find.text('E-mail'), findsOneWidget);
-      expect(find.text(TondeSupport.email), findsOneWidget);
-      expect(find.text('Disponible 24 h/24, 7 j/7'), findsOneWidget);
-    });
+        // Demande produit : le numéro n'apparaît jamais, seule l'icône appelle.
+        expect(find.textContaining(TondeSupport.phone), findsNothing);
+        expect(find.text('Appeler'), findsOneWidget);
+        expect(find.text('WhatsApp'), findsOneWidget);
+        expect(find.text('E-mail'), findsOneWidget);
+        expect(find.text(TondeSupport.email), findsOneWidget);
+        expect(find.text('Disponible 24 h/24, 7 j/7'), findsOneWidget);
+      },
+    );
 
     testWidgets('la fiche de l’institution affiche ses coordonnées', (
       tester,
@@ -174,6 +203,82 @@ void main() {
       expect(find.text('Lun–Ven 8h–16h'), findsOneWidget);
       expect(find.text('+25722257890'), findsOneWidget);
       expect(find.text('support@horizon.bi'), findsOneWidget);
+    });
+
+    testWidgets(
+      'plusieurs institutions : liste, choix puis retour à la liste',
+      (tester) async {
+        await _pump(
+          tester,
+          const AssistanceTab(),
+          feedback: FakeFeedbackService(),
+          organizations: const _ManyOrganizationsRepository(3),
+        );
+
+        await tester.tap(find.text('Contacter mon institution'));
+        await tester.pumpAndSettle();
+
+        // Pas de fiche d'office : l'utilisateur choisit son institution.
+        expect(find.text('Banque Horizon 1'), findsOneWidget);
+        expect(find.text('Banque Horizon 2'), findsOneWidget);
+        expect(find.text('Banque Horizon 3'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('institution-choice-org-2')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('+25722000002'), findsOneWidget);
+        expect(find.text('contact2@horizon.bi'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('institution-contact-back')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('institution-choice-org-1')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('institution-choice-org-3')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('beaucoup d’institutions : liste défilable sans débordement', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pump(
+        tester,
+        const AssistanceTab(),
+        feedback: FakeFeedbackService(),
+        organizations: const _ManyOrganizationsRepository(15),
+      );
+
+      await tester.tap(find.text('Contacter mon institution'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final last = find.byKey(const ValueKey('institution-choice-org-15'));
+      await tester.scrollUntilVisible(
+        last,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(find.text('+25722000015'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('sans institution, la fiche le dit au lieu de rester vide', (
@@ -197,18 +302,16 @@ void main() {
     });
 
     testWidgets('la FAQ garde ses six réponses', (tester) async {
-      await _pump(
-        tester,
-        const FaqPage(),
-        feedback: FakeFeedbackService(),
-      );
+      await _pump(tester, const FaqPage(), feedback: FakeFeedbackService());
 
       expect(find.text('Comment prendre un ticket ?'), findsOneWidget);
       expect(find.text('Mon ticket a expiré'), findsOneWidget);
       expect(find.text('Puis-je prendre deux tickets ?'), findsOneWidget);
     });
 
-    testWidgets('l’état du service et la version sont affichés', (tester) async {
+    testWidgets('l’état du service et la version sont affichés', (
+      tester,
+    ) async {
       await _pump(
         tester,
         const AssistanceTab(),
@@ -221,7 +324,9 @@ void main() {
       expect(find.text('Version $kAppVersion'), findsOneWidget);
     });
 
-    testWidgets('un serveur muet est annoncé comme injoignable', (tester) async {
+    testWidgets('un serveur muet est annoncé comme injoignable', (
+      tester,
+    ) async {
       await _pump(
         tester,
         const AssistanceTab(),

@@ -11,25 +11,17 @@ class TondeNavigationDestination {
   final Widget icon;
   final Widget selectedIcon;
 
-  /// Libellé affiché sous l'icône. Il est réduit pour tenir dans la largeur
-  /// disponible, jamais coupé ni renvoyé à la ligne.
+  /// Nom de l'onglet, utilisé pour l'accessibilité, l'infobulle au toucher
+  /// long et le rail latéral sur grand écran. N'est pas imprimé sous l'icône.
   final String label;
 }
 
-/// Barre de navigation basse de TONDE.
+/// Barre de navigation basse de TONDE, style « dock » arrondi Apple.
 ///
-/// Remplace `NavigationBar` de Material pour une seule raison : ses libellés
-/// sont des `String` rendus dans la largeur d'un cinquième d'écran, sans
-/// réduction possible. Sur un téléphone de 320 dp, « Notifications » et
-/// « Assistance » n'y tenaient pas et se coupaient au milieu d'un mot.
-///
-/// Ici chaque libellé est réduit d'un bloc (`FittedBox`) pour tenir sur une
-/// seule ligne : le mot reste entier à toutes les largeurs, et la taille du
-/// texte s'adapte au lieu de casser.
-///
-/// Apparence d'une barre d'onglets iOS : fond de carte séparé du contenu par
-/// un filet, onglet actif signalé par la couleur de marque et l'icône pleine,
-/// sans pastille. La sémantique attendue par les lecteurs d'écran est gardée.
+/// Carte flottante très arrondie détachée des bords de l'écran, icônes seules
+/// sans texte dessous (plus compacte et sans libellés tronqués), pastille douce
+/// derrière l'icône active. Les libellés restent portés par la sémantique et
+/// l'infobulle pour les lecteurs d'écran et le toucher long.
 class TondeNavigationBar extends StatelessWidget {
   const TondeNavigationBar({
     super.key,
@@ -42,35 +34,49 @@ class TondeNavigationBar extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final List<TondeNavigationDestination> destinations;
 
-  /// Hauteur de la barre, hors zone système. Assez haute pour la pastille et
-  /// le libellé, assez basse pour laisser respirer le contenu.
-  static const double height = 62;
+  /// Hauteur de la pilule arrondie, hors marges et zone système basse.
+  static const double pillHeight = 62;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
-    return Material(
-      color: scheme.surfaceContainer,
-      shape: Border(
-        top: BorderSide(color: scheme.outlineVariant, width: 0.6),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: height,
-          child: Row(
-            children: [
-              for (var index = 0; index < destinations.length; index++)
-                Expanded(
-                  child: _Destination(
-                    destination: destinations[index],
-                    selected: index == selectedIndex,
-                    onTap: () => onDestinationSelected(index),
-                  ),
-                ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+        child: Container(
+          height: pillHeight,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.55),
+              width: 0.8,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: 0.10),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
             ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: Row(
+              children: [
+                for (var index = 0; index < destinations.length; index++)
+                  Expanded(
+                    child: _Destination(
+                      key: ValueKey<String>('tonde-nav-tab-$index'),
+                      destination: destinations[index],
+                      selected: index == selectedIndex,
+                      onTap: () => onDestinationSelected(index),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -80,6 +86,7 @@ class TondeNavigationBar extends StatelessWidget {
 
 class _Destination extends StatelessWidget {
   const _Destination({
+    super.key,
     required this.destination,
     required this.selected,
     required this.onTap,
@@ -91,8 +98,7 @@ class _Destination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
 
     return Semantics(
@@ -100,47 +106,41 @@ class _Destination extends StatelessWidget {
       button: true,
       label: destination.label,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        // Pas d'encrage étalé : un léger halo, comme une barre d'onglets iOS.
-        highlightShape: BoxShape.rectangle,
-        containedInkWell: true,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              scale: selected ? 1.06 : 1,
-              child: IconTheme(
-                data: IconThemeData(color: foreground, size: 25),
-                child: selected ? destination.selectedIcon : destination.icon,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Padding(
-              // Deux pixels de retrait de chaque côté : sur un écran de 320 dp
-              // cela suffit à éviter que deux libellés voisins se touchent.
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  destination.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 11,
-                    color: foreground,
-                    // L'interlettrage par défaut coûte six pixels sur
-                    // « Notifications » : autant les rendre à la lisibilité.
-                    letterSpacing: 0,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      child: Tooltip(
+        message: destination.label,
+        child: Center(
+          child: SizedBox(
+            height: 48,
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(24),
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    width: 52,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? scheme.primary.withValues(alpha: 0.12)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: IconTheme(
+                      data: IconThemeData(color: foreground, size: 25),
+                      child: selected
+                          ? destination.selectedIcon
+                          : destination.icon,
+                    ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

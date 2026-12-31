@@ -54,10 +54,8 @@ Finder _inTickets(Finder matching) =>
     find.descendant(of: find.byType(TicketsTab), matching: matching);
 Finder _inRendezvous(Finder matching) =>
     find.descendant(of: find.byType(RendezvousTab), matching: matching);
-Finder _navDestination(String label) => find.descendant(
-  of: find.byType(TondeNavigationBar),
-  matching: find.text(label),
-);
+Finder _navDestination(int index) =>
+    find.byKey(ValueKey<String>('tonde-nav-tab-$index'));
 
 void main() {
   // Surface de téléphone : la taille par défaut de flutter_test (800×600)
@@ -131,27 +129,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(_navDestination('Tickets'));
+    await tester.tap(_navDestination(1));
     await tester.pumpAndSettle();
 
     expect(_inTickets(find.text('T-9999')), findsOneWidget);
     expect(_inTickets(find.text('2')), findsWidgets);
-    expect(
-      _inTickets(find.text('people ahead of you')),
-      findsOneWidget,
-    );
+    expect(_inTickets(find.text('people ahead of you')), findsOneWidget);
 
     // L'ancien onglet Notifications est remplacé par Rendez-vous (lot B).
-    await tester.tap(_navDestination('Appointments'));
+    await tester.tap(_navDestination(2));
     await tester.pumpAndSettle();
 
     // Le compte de test n'a pas d'organisation rattachée : l'onglet affiche
     // son état vide plutôt qu'une liste de rendez-vous.
     expect(_inRendezvous(find.text('Appointments')), findsOneWidget);
-    expect(
-      _inRendezvous(find.text('No appointments')),
-      findsOneWidget,
-    );
+    expect(_inRendezvous(find.text('No appointments')), findsOneWidget);
   });
 
   testWidgets('la déconnexion ramène à la page de connexion', (tester) async {
@@ -167,7 +159,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(_navDestination('More'));
+    await tester.tap(_navDestination(4));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Sign out'));
