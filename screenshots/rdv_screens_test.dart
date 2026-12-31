@@ -17,6 +17,7 @@ import 'package:tonde/core/settings/settings_providers.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/dashboard/presentation/pages/rendezvous_tab.dart';
+import 'package:tonde/features/dashboard/presentation/widgets/tonde_navigation_bar.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/rdv/data/booking_service_provider.dart';
@@ -352,6 +353,63 @@ Future<void> _shot(WidgetTester tester, String name) async {
   debugDisableShadows = true;
 }
 
+/// Onglet « Mes RDV » posé avec le vrai dock Apple en bas pour montrer où se
+/// place le bouton flottant (en pilule pendant 2 s, puis cercle).
+Future<void> _pumpRdvWithDock(WidgetTester tester) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: _overrides(),
+      child: MaterialApp(
+        theme: AppTheme.light,
+        locale: const Locale('fr'),
+        supportedLocales: appSupportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: const RendezvousTab(),
+          bottomNavigationBar: TondeNavigationBar(
+            selectedIndex: 2,
+            onDestinationSelected: (_) {},
+            destinations: const [
+              TondeNavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Accueil',
+              ),
+              TondeNavigationDestination(
+                icon: Icon(Icons.confirmation_number_outlined),
+                selectedIcon: Icon(Icons.confirmation_number),
+                label: 'Tickets',
+              ),
+              TondeNavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                selectedIcon: Icon(Icons.calendar_month),
+                label: 'Rendez-vous',
+              ),
+              TondeNavigationDestination(
+                icon: Icon(Icons.headset_mic_outlined),
+                selectedIcon: Icon(Icons.headset_mic),
+                label: 'Assistance',
+              ),
+              TondeNavigationDestination(
+                icon: Icon(Icons.menu),
+                selectedIcon: Icon(Icons.menu),
+                label: 'Plus',
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  final images = find.byType(Image).evaluate().toList();
+  for (final element in images) {
+    final widget = element.widget as Image;
+    await tester.runAsync(() => precacheImage(widget.image, element));
+  }
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
 Future<void> _pumpApp(
   WidgetTester tester,
   Widget home, {
@@ -485,6 +543,21 @@ void main() {
   testWidgets('rdv onglet rendez-vous', (tester) async {
     await _pumpTab(tester);
     await _shot(tester, 'rdv_list');
+  });
+
+  testWidgets('rdv bouton flottant pilule 2 s au-dessus du dock', (tester) async {
+    await _pumpRdvWithDock(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, 'rdv_fab_pill');
+  });
+
+  testWidgets('rdv bouton flottant cercle icône au-dessus du dock', (
+    tester,
+  ) async {
+    await _pumpRdvWithDock(tester);
+    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pump(const Duration(milliseconds: 450));
+    await _shot(tester, 'rdv_fab_circle');
   });
 
   testWidgets('rdv onglet rendez-vous sombre', (tester) async {

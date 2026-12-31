@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +34,12 @@ enum _RdvSubTab { upcoming, history }
 
 class _RendezvousTabState extends ConsumerState<RendezvousTab> {
   _RdvSubTab _subTab = _RdvSubTab.upcoming;
+  int _fabRevealToken = 0;
+
+  void _triggerFabReveal() {
+    if (!mounted) return;
+    setState(() => _fabRevealToken++);
+  }
 
   void _goBack() {
     final navigator = Navigator.of(context);
@@ -55,6 +63,16 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
     final mode = ref.watch(rdvTabModeProvider);
     final isMine = mode == RdvTabModeNotifier.myRdv;
     final bookingsState = ref.watch(bookingsControllerProvider);
+
+    // L'onglet vit dans un IndexedStack : on rejoue la révélation du libellé
+    // à chaque retour sur l'onglet Rendez-vous depuis un autre onglet.
+    ref.listen<int>(dashboardTabProvider, (previous, next) {
+      if (next == DashboardTabNotifier.rendezvous &&
+          previous != next &&
+          ref.read(rdvTabModeProvider) == RdvTabModeNotifier.myRdv) {
+        _triggerFabReveal();
+      }
+    });
 
     return SafeArea(
       child: Padding(
@@ -98,17 +116,37 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
                     labels: [l10n.rdvModeMine, l10n.rdvModeSlots],
                     index: isMine ? 0 : 1,
                     compact: true,
-                    onChanged: (i) =>
-                        ref.read(rdvTabModeProvider.notifier).select(i),
+                    onChanged: (i) {
+                      ref.read(rdvTabModeProvider.notifier).select(i);
+                      if (i == 0) _triggerFabReveal();
+                    },
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
             Expanded(
-              child: isMine
-                  ? _buildMyRdv(context, l10n, bookingsState)
-                  : const SlotsExplorerView(outerPadding: EdgeInsets.zero),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: isMine
+                        ? _buildMyRdv(context, l10n, bookingsState)
+                        : const SlotsExplorerView(
+                            outerPadding: EdgeInsets.zero,
+                          ),
+                  ),
+                  if (isMine)
+                    Positioned(
+                      right: 0,
+                      bottom: 16,
+                      child: _ExpandableBookingFab(
+                        revealToken: _fabRevealToken,
+                        label: l10n.rdvFlowTitle,
+                        onPressed: _openNewBooking,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -127,17 +165,8 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const ValueKey('rdv-new-cta'),
-            onPressed: _openNewBooking,
-            icon: const Icon(CupertinoIcons.calendar_badge_plus, size: 18),
-            label: Text(l10n.rdvFlowTitle),
-          ),
-        ),
         if (hasAny) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           _TabSwitch(
             labels: [l10n.rdvUpcomingTab, l10n.rdvHistoryTab],
             index: _subTab == _RdvSubTab.upcoming ? 0 : 1,
@@ -184,7 +213,9 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
                       .read(bookingsControllerProvider.notifier)
                       .refresh,
                   child: ListView.separated(
-                    padding: const EdgeInsets.only(bottom: 24),
+                    // Espace en bas pour que la dernière carte puisse remonter
+                    // au-dessus du bouton flottant sans rester masquée.
+                    padding: const EdgeInsets.only(bottom: 96),
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, i) => _BookingCard(booking: list[i]),
@@ -600,6 +631,125 @@ class _EmptyState extends StatelessWidget {
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton flottant « Prendre un RDV » en bas à droite de « Mes RDV ».
+///
+/// À l'entrée sur l'écran RDV (et à chaque retour sur l'onglet), il s'affiche
+/// sous forme de pilule avec l'icône et le libellé pendant 2 secondes, puis se
+/// referme en douceur en un cercle avec la seule icône, juste au-dessus du dock.
+class _ExpandableBookingFab extends StatefulWidget {
+  const _ExpandableBookingFab({
+    required this.label,
+    required this.onPressed,
+    required this.revealToken,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final int revealToken;
+
+  @override
+  State<_ExpandableBookingFab> createState() => _ExpandableBookingFabState();
+}
+
+class _ExpandableBookingFabState extends State<_ExpandableBookingFab> {
+  static const _morphDuration = Duration(milliseconds: 380);
+  static const _holdDuration = Duration(seconds: 2);
+  static const double _fabSize = 54;
+
+  Timer? _timer;
+  bool _expanded = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleCollapse();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ExpandableBookingFab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.revealToken != oldWidget.revealToken) {
+      setState(() => _expanded = true);
+      _scheduleCollapse();
+    }
+  }
+
+  void _scheduleCollapse() {
+    _timer?.cancel();
+    _timer = Timer(_holdDuration, () {
+      if (mounted) setState(() => _expanded = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: Material(
+        color: scheme.primary,
+        elevation: 6,
+        shadowColor: scheme.shadow.withValues(alpha: 0.30),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('rdv-new-cta'),
+          onTap: widget.onPressed,
+          child: AnimatedContainer(
+            duration: _morphDuration,
+            curve: Curves.easeInOutCubic,
+            height: _fabSize,
+            padding: EdgeInsets.symmetric(horizontal: _expanded ? 18 : 16.5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  CupertinoIcons.calendar_badge_plus,
+                  size: 21,
+                  color: scheme.onPrimary,
+                ),
+                AnimatedAlign(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: _expanded ? 1 : 0,
+                  duration: _morphDuration,
+                  curve: Curves.easeInOutCubic,
+                  child: AnimatedOpacity(
+                    opacity: _expanded ? 1 : 0,
+                    duration: Duration(
+                      milliseconds: _expanded ? 220 : 160,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: scheme.onPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

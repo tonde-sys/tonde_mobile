@@ -18,6 +18,7 @@ import 'package:tonde/features/rdv/domain/booking_service.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/domain/entities/slot_explorer_item.dart';
 import 'package:tonde/features/rdv/domain/slot_explorer_service.dart';
+import 'package:tonde/features/rdv/presentation/pages/new_booking_page.dart';
 import 'package:tonde/features/rdv/presentation/pages/service_slot_selector_page.dart';
 import 'package:tonde/features/rdv/presentation/widgets/slots_explorer_view.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
@@ -629,6 +630,71 @@ void main() {
       // Petit téléphone : pas de débordement non plus.
       tester.view.physicalSize = const Size(320, 640);
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Mes RDV : bouton flottant pilule 2 s puis cercle icône seul en bas à droite',
+    (tester) async {
+      final booking = Booking(
+        id: 'bk-fab',
+        organizationId: 'org-1',
+        agencyId: 'br-1',
+        serviceId: 'sv-1',
+        slotId: 'sl-1',
+        status: BookingStatus.confirmed,
+        serviceName: 'Ouverture de compte',
+        slotStartAt: DateTime.now()
+            .add(const Duration(hours: 3))
+            .toIso8601String(),
+      );
+      await _pumpTab(
+        tester,
+        overrides: _overrides(bookings: _FakeBookingService([booking])),
+      );
+
+      final fab = find.byKey(const ValueKey('rdv-new-cta'));
+      expect(fab, findsOneWidget);
+      final pillWidth = tester.getSize(fab).width;
+      expect(pillWidth, greaterThan(150));
+
+      // Positionné en bas à droite (plus de gros bouton pleine largeur en haut).
+      final screenSize =
+          tester.view.physicalSize / tester.view.devicePixelRatio;
+      final rect = tester.getRect(fab);
+      expect(rect.bottom, lessThanOrEqualTo(screenSize.height - 10));
+      expect(rect.right, greaterThan(screenSize.width - 30));
+      expect(rect.top, greaterThan(screenSize.height * 0.5));
+
+      // Après 2 s + animation de repli : cercle de 54 px (icône seule).
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 450));
+      final circleSize = tester.getSize(fab);
+      expect(circleSize.width, closeTo(54, 0.5));
+      expect(circleSize.height, closeTo(54, 0.5));
+
+      // Retour sur l'onglet Rendez-vous : le libellé se réaffiche 2 s.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RendezvousTab)),
+      );
+      container
+          .read(dashboardTabProvider.notifier)
+          .select(DashboardTabNotifier.tickets);
+      await tester.pump();
+      container
+          .read(dashboardTabProvider.notifier)
+          .select(DashboardTabNotifier.rendezvous);
+      // 1re frame : livraison de l'écoute Riverpod + rebuild avec revealToken.
+      await tester.pump();
+      // 2e pump : animation d'expansion du libellé jusqu'au bout.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.getSize(fab).width, closeTo(pillWidth, 1));
+
+      // Clic sur le bouton flottant : ouvre Nouvelle réservation.
+      await tester.tap(fab);
+      await tester.pumpAndSettle();
+      expect(find.byType(NewBookingPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
