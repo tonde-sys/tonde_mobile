@@ -2356,5 +2356,18 @@
     }
   },
   "noOpenInstitutionsNow": "Aucune institution ouverte maintenant",
-  "serviceChooseSlotCta": "Créneaux & RDV"
+  "serviceChooseSlotCta": "Créneaux & RDV",
+  "rdvCarouselHint": "Faites glisser ou sélectionnez un jour",
+  "rdvSeeCalendar": "Voir le calendrier",
+  "explorerFiltersTitle": "Filtres et affichage",
+  "explorerResetFilters": "Réinitialiser",
+  "rdvSelectSlotTitle": "Sélectionnez un créneau",
+  "rdvSlotPlaces": "{count, plural, =1{1 place} other{{count} places}}",
+  "@rdvSlotPlaces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

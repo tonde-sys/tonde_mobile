@@ -7,6 +7,7 @@ import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
 import 'package:tonde/features/rdv/domain/entities/slot.dart';
+import 'package:tonde/features/rdv/presentation/pages/booking_calendar_page.dart';
 import 'package:tonde/features/rdv/presentation/rdv_error_message.dart';
 import 'package:tonde/features/rdv/presentation/widgets/rdv_ui.dart';
 import 'package:tonde/l10n/generated/app_localizations.dart';
@@ -44,6 +45,7 @@ class SlotDayPicker extends StatefulWidget {
     this.alertSubscribed = false,
     this.availabilityUnknown = false,
     this.today,
+    this.onOpenCalendar,
   });
 
   final DateTime selectedDate;
@@ -59,6 +61,11 @@ class SlotDayPicker extends StatefulWidget {
   final bool availabilityUnknown;
   final DateTime? today;
 
+  /// Ouvre un calendrier mensuel et renvoie la date choisie (ou `null` si
+  /// annulé). Par défaut : pousse [BookingCalendarPage] et renvoie son résultat.
+  final Future<DateTime?> Function(BuildContext context, DateTime initialDate)?
+  onOpenCalendar;
+
   final void Function(DateTime date) onDateSelected;
   final void Function(Slot slot) onSlotSelected;
   final VoidCallback onTakeOnSiteTicket;
@@ -72,9 +79,14 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
   static const int pastDaysCount = 14;
   static const int futureDaysCount =
       28; // inclut aujourd'hui → 42 jours au total
-  static const double itemWidth = SlotDayPickerItemMetrics.width;
-  static const double itemSpacing = 10;
-  static const double stride = itemWidth + itemSpacing;
+  static const double inactiveWidth = SlotDayPickerItemMetrics.inactiveWidth;
+  static const double activeWidth = SlotDayPickerItemMetrics.activeWidth;
+  static const double itemSpacing = 8;
+  static const double stride = inactiveWidth + itemSpacing;
+
+  /// Onglet de période affiché : 0 = Matin, 1 = Après-midi.
+  int _periodIndex = 0;
+  String? _lastSyncedSlotId;
 
   static int get _totalDays => pastDaysCount + futureDaysCount;
 
@@ -107,6 +119,7 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
     if (oldWidget.selectedDate.year != widget.selectedDate.year ||
         oldWidget.selectedDate.month != widget.selectedDate.month ||
         oldWidget.selectedDate.day != widget.selectedDate.day) {
+      if (widget.selectedSlotId == null) _periodIndex = 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _centerOnSelected(animate: true);
       });
@@ -163,6 +176,36 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
     widget.onDateSelected(day);
   }
 
+  void _stepDay(int delta) {
+    final next = (_indexForDate(widget.selectedDate) + delta).clamp(
+      0,
+      _totalDays - 1,
+    );
+    _handleDayTap(_dayAt(next));
+  }
+
+  Future<void> _openCalendar() async {
+    final initial = DateTime(
+      widget.selectedDate.year,
+      widget.selectedDate.month,
+      widget.selectedDate.day,
+    );
+    final custom = widget.onOpenCalendar;
+    final Future<DateTime?> future;
+    if (custom != null) {
+      future = custom(context, initial);
+    } else {
+      future = Navigator.of(context).push<DateTime>(
+        MaterialPageRoute<DateTime>(
+          builder: (_) => BookingCalendarPage(initialDate: initial),
+        ),
+      );
+    }
+    final picked = await future;
+    if (!mounted || picked == null) return;
+    _handleDayTap(DateTime(picked.year, picked.month, picked.day));
+  }
+
   bool _isAvailableDay(DateTime day) {
     if (widget.availabilityUnknown) return false;
     for (final d in widget.availableDates) {
@@ -183,20 +226,110 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
     final selectedDate = widget.selectedDate;
     final isTodaySelected = _calendarDaysBetween(_baseDay, selectedDate) == 0;
 
+    // Synchronise l'onglet Matin/Après-midi avec un créneau sélectionné (ex. RDV initial).
+    if (widget.selectedSlotId != _lastSyncedSlotId) {
+      _lastSyncedSlotId = widget.selectedSlotId;
+      if (widget.selectedSlotId != null) {
+        for (final slot in widget.slots) {
+          if (slot.id == widget.selectedSlotId) {
+            _periodIndex = slot.isMorning ? 0 : 1;
+            break;
+          }
+        }
+      }
+    }
+
     final morning = widget.slots
         .where((s) => s.isMorning)
         .toList(growable: false);
     final afternoon = widget.slots
         .where((s) => !s.isMorning)
         .toList(growable: false);
+    final showingMorning = _periodIndex == 0;
+    final activePeriodSlots = showingMorning ? morning : afternoon;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    key: const ValueKey('rdv-carousel-month-label'),
+                    RdvFormats.capitalize(
+                      RdvFormats.month(selectedDate, locale),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.rdvCarouselHint,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              color: scheme.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(TondeRadius.md),
+              child: InkWell(
+                key: const ValueKey('rdv-open-calendar-button'),
+                onTap: _openCalendar,
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 42),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          CupertinoIcons.calendar,
+                          size: 15,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.rdvSeeCalendar,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
             final viewportWidth = constraints.maxWidth;
-            final sidePadding = math.max(0.0, (viewportWidth - itemWidth) / 2);
+            // 34 px réservés de chaque côté aux flèches : elles ne recouvrent
+            // jamais le numéro des cartes voisines visibles en entier.
+            const gutter = 34.0;
+            final listWidth = math.max(80.0, viewportWidth - gutter * 2);
+            final sidePadding = math.max(24.0, (listWidth - activeWidth) / 2);
             final initialOffset = _indexForDate(selectedDate) * stride;
 
             if (_scrollController == null) {
@@ -211,58 +344,108 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
               });
             }
 
+            final selectedIndex = _indexForDate(selectedDate);
             return SizedBox(
-              height: 106,
-              child: ListView.separated(
-                controller: _scrollController,
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: sidePadding),
-                itemCount: _totalDays,
-                separatorBuilder: (_, _) => const SizedBox(width: itemSpacing),
-                itemBuilder: (context, index) {
-                  final day = _dayAt(index);
-                  final selected =
-                      selectedDate.year == day.year &&
-                      selectedDate.month == day.month &&
-                      selectedDate.day == day.day;
-                  final isPast = day.isBefore(_baseDay);
-                  return _DayCard(
-                    key: ValueKey(
-                      'rdv-day-${day.year}-${day.month}-${day.day}',
+              height: 128,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    left: gutter,
+                    right: gutter,
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (rect) => LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
+                        ],
+                        stops: const [0.0, 0.13, 0.87, 1.0],
+                      ).createShader(rect),
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                        itemCount: _totalDays,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(width: itemSpacing),
+                        itemBuilder: (context, index) {
+                          final day = _dayAt(index);
+                          final selected =
+                              selectedDate.year == day.year &&
+                              selectedDate.month == day.month &&
+                              selectedDate.day == day.day;
+                          final isPast = day.isBefore(_baseDay);
+                          return Center(
+                            child: _DayCard(
+                              key: ValueKey(
+                                'rdv-day-${day.year}-${day.month}-${day.day}',
+                              ),
+                              day: day,
+                              label: RdvFormats.capitalize(
+                                RdvFormats.weekdayShort(day, locale),
+                              ),
+                              monthLabel: RdvFormats.monthBadge(day, locale),
+                              selected: selected,
+                              isPast: isPast,
+                              isToday: day == _baseDay,
+                              hasOpen: _isAvailableDay(day),
+                              onTap: () => _handleDayTap(day),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    day: day,
-                    label: RdvFormats.weekdayShort(day, locale),
-                    selected: selected,
-                    isPast: isPast,
-                    isToday: day == _baseDay,
-                    hasOpen: _isAvailableDay(day),
-                    onTap: () => _handleDayTap(day),
-                  );
-                },
+                  ),
+                  Positioned(
+                    left: 2,
+                    child: _CarouselArrowButton(
+                      key: const ValueKey('rdv-prev-day-button'),
+                      icon: CupertinoIcons.chevron_left,
+                      onTap: selectedIndex > 0 ? () => _stepDay(-1) : null,
+                    ),
+                  ),
+                  Positioned(
+                    right: 2,
+                    child: _CarouselArrowButton(
+                      key: const ValueKey('rdv-next-day-button'),
+                      icon: CupertinoIcons.chevron_right,
+                      onTap: selectedIndex < _totalDays - 1
+                          ? () => _stepDay(1)
+                          : null,
+                    ),
+                  ),
+                ],
               ),
             );
           },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
+        _CarouselIndicator(
+          index: _indexForDate(selectedDate),
+          count: _totalDays,
+        ),
+        const SizedBox(height: 14),
         Row(
           children: [
+            Icon(CupertinoIcons.time, size: 19, color: scheme.primary),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                RdvFormats.day(selectedDate, locale),
+                l10n.rdvSelectSlotTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
             if (isTodaySelected) ...[
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.12),
+                  color: scheme.primary.withValues(alpha: 0.11),
                   borderRadius: BorderRadius.circular(TondeRadius.pill),
                 ),
                 child: Text(
@@ -276,34 +459,7 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
             ],
           ],
         ),
-        if (widget.updatedAt != null) ...[
-          const SizedBox(height: 3),
-          Row(
-            children: [
-              Icon(
-                widget.fromCache
-                    ? CupertinoIcons.wifi_slash
-                    : CupertinoIcons.arrow_clockwise,
-                size: 12,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  widget.fromCache
-                      ? l10n.rdvSlotsFromCache
-                      : rdvFreshnessLabel(l10n, widget.updatedAt, now: now),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (widget.isLoading)
           const _SlotsSkeletonGrid()
         else if (widget.error != null && widget.slots.isEmpty)
@@ -327,44 +483,180 @@ class _SlotDayPickerState extends State<SlotDayPicker> {
             onSecondary: widget.onSubscribeAlert,
             alertSubscribed: widget.alertSubscribed,
           )
-        else
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (morning.isNotEmpty)
-                _PeriodSection(
-                  title: l10n.rdvMorning,
-                  icon: CupertinoIcons.sun_max_fill,
-                  date: selectedDate,
-                  slots: morning,
-                  selectedSlotId: widget.selectedSlotId,
-                  onSlotSelected: widget.onSlotSelected,
-                ),
-              if (morning.isNotEmpty && afternoon.isNotEmpty)
-                const SizedBox(height: 18),
-              if (afternoon.isNotEmpty)
-                _PeriodSection(
-                  title: l10n.rdvAfternoon,
-                  icon: CupertinoIcons.sun_haze_fill,
-                  date: selectedDate,
-                  slots: afternoon,
-                  selectedSlotId: widget.selectedSlotId,
-                  onSlotSelected: widget.onSlotSelected,
-                ),
-            ],
+        else ...[
+          _PeriodTabs(
+            morningLabel: l10n.rdvMorning,
+            afternoonLabel: l10n.rdvAfternoon,
+            periodIndex: _periodIndex,
+            onChanged: (index) => setState(() => _periodIndex = index),
           ),
+          const SizedBox(height: 12),
+          if (activePeriodSlots.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(TondeRadius.md),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Text(
+                l10n.rdvSlotGridEmptyDay,
+                textAlign: TextAlign.center,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            )
+          else
+            _SlotGrid(
+              key: ValueKey(
+                showingMorning
+                    ? 'rdv-morning-grid-${selectedDate.day}'
+                    : 'rdv-afternoon-grid-${selectedDate.day}',
+              ),
+              date: selectedDate,
+              slots: activePeriodSlots,
+              selectedSlotId: widget.selectedSlotId,
+              onSlotSelected: widget.onSlotSelected,
+            ),
+        ],
+        if (widget.updatedAt != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.only(left: 12, right: 4),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  widget.fromCache
+                      ? CupertinoIcons.wifi_slash
+                      : CupertinoIcons.bolt_fill,
+                  size: 13,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    widget.fromCache
+                        ? l10n.rdvSlotsFromCache
+                        : rdvFreshnessLabel(l10n, widget.updatedAt, now: now),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  key: const ValueKey('rdv-refresh-slots'),
+                  onTap: widget.onRetry,
+                  customBorder: const CircleBorder(),
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Icon(
+                      CupertinoIcons.arrow_clockwise,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-/// Carte de jour du bandeau horizontal : sélection animée en douceur, jour
-/// passé légèrement estompé, pastille verte quand le jour a des créneaux ouverts.
+/// Bouton fléché circulaire blanc superposé aux extrémités du carousel.
+class _CarouselArrowButton extends StatelessWidget {
+  const _CarouselArrowButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: const CircleBorder(),
+      elevation: 2.5,
+      shadowColor: scheme.shadow.withValues(alpha: 0.22),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 30,
+          height: 30,
+          child: Icon(
+            icon,
+            size: 15,
+            color: enabled
+                ? scheme.primary
+                : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Indicateur de progression à 4 segments sous le carousel.
+class _CarouselIndicator extends StatelessWidget {
+  const _CarouselIndicator({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final activeSegment = count <= 1 ? 0 : ((index * 4) ~/ count).clamp(0, 3);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < 4; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          AnimatedContainer(
+            duration: TondeMotion.medium,
+            curve: TondeMotion.enter,
+            width: i == activeSegment ? 18 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: i == activeSegment
+                  ? scheme.primary
+                  : scheme.primary.withValues(alpha: 0.30),
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Carte de jour extensible façon GPT : compacte blanche avec pastille de
+/// disponibilité, ou grande carte bleue en dégradé avec coche blanche quand
+/// elle est sélectionnée. La largeur et la hauteur s'animent en douceur.
 class _DayCard extends StatelessWidget {
   const _DayCard({
     super.key,
     required this.day,
     required this.label,
+    required this.monthLabel,
     required this.selected,
     required this.isPast,
     required this.isToday,
@@ -374,6 +666,7 @@ class _DayCard extends StatelessWidget {
 
   final DateTime day;
   final String label;
+  final String monthLabel;
   final bool selected;
   final bool isPast;
   final bool isToday;
@@ -383,55 +676,67 @@ class _DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
-    final fg = selected
-        ? scheme.onPrimary
-        : isPast
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.75)
+    final inactiveFg = isPast
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.7)
         : scheme.onSurface;
-    final subFg = selected
-        ? scheme.onPrimary.withValues(alpha: 0.88)
-        : isPast
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.65)
-        : scheme.onSurfaceVariant;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedScale(
-        scale: selected ? 1.05 : 1,
-        duration: TondeMotion.medium,
-        curve: TondeMotion.enter,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
         child: PressScale(
           child: AnimatedContainer(
             duration: TondeMotion.medium,
             curve: TondeMotion.enter,
-            width: SlotDayPickerItemMetrics.width,
-            height: SlotDayPickerItemMetrics.height,
+            width: selected
+                ? SlotDayPickerItemMetrics.activeWidth
+                : SlotDayPickerItemMetrics.inactiveWidth,
+            height: selected
+                ? SlotDayPickerItemMetrics.activeHeight
+                : SlotDayPickerItemMetrics.inactiveHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        scheme.primary,
+                        TondeColors.passDeepBlue(scheme.primary),
+                      ],
+                    )
+                  : null,
               color: selected
-                  ? scheme.primary
-                  : isToday
-                  ? scheme.primaryContainer.withValues(alpha: 0.28)
-                  : scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(TondeRadius.lg),
+                  ? null
+                  : (isToday
+                        ? scheme.primary.withValues(alpha: 0.10)
+                        : scheme.surfaceContainerLow),
+              borderRadius: BorderRadius.circular(TondeRadius.lg + 4),
               border: Border.all(
                 color: selected
-                    ? scheme.primary
+                    ? Colors.transparent
                     : isToday
-                    ? scheme.primary.withValues(alpha: 0.55)
-                    : scheme.outlineVariant.withValues(alpha: 0.55),
-                width: selected || isToday ? 1.4 : 1,
+                    ? scheme.primary.withValues(alpha: 0.45)
+                    : scheme.outlineVariant.withValues(alpha: 0.45),
+                width: selected ? 0 : 1,
               ),
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color: scheme.primary.withValues(alpha: 0.24),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                        color: scheme.primary.withValues(alpha: 0.28),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
                       ),
                     ]
-                  : null,
+                  : [
+                      BoxShadow(
+                        color: scheme.shadow.withValues(alpha: 0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -439,35 +744,210 @@ class _DayCard extends StatelessWidget {
                 Text(
                   label,
                   maxLines: 1,
+                  softWrap: false,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: subFg,
+                    color: selected
+                        ? scheme.onPrimary.withValues(alpha: 0.95)
+                        : inactiveFg,
                     fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                    fontSize: selected ? 12.5 : 11.5,
+                    height: 1.1,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: selected ? 3 : 2),
                 Text(
                   '${day.day}',
+                  maxLines: 1,
+                  softWrap: false,
                   style: TextStyle(
-                    color: fg,
+                    color: selected ? scheme.onPrimary : inactiveFg,
                     fontWeight: FontWeight.w800,
-                    fontSize: 22,
+                    fontSize: selected ? 28 : 20,
                     height: 1.05,
                   ),
                 ),
-                const SizedBox(height: 7),
-                AnimatedContainer(
-                  duration: TondeMotion.fast,
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hasOpen
-                        ? (selected ? scheme.onPrimary : TondeColors.success)
-                        : (selected
-                              ? scheme.onPrimary.withValues(alpha: 0.35)
-                              : scheme.outlineVariant.withValues(alpha: 0.4)),
+                const SizedBox(height: 2),
+                Text(
+                  monthLabel,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: selected
+                        ? scheme.onPrimary.withValues(alpha: 0.92)
+                        : scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                    fontSize: selected ? 12 : 10.5,
+                    height: 1.1,
+                  ),
+                ),
+                SizedBox(height: selected ? 6 : 7),
+                if (selected)
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      CupertinoIcons.checkmark_alt,
+                      size: 14,
+                      color: scheme.primary,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hasOpen
+                          ? (isPast
+                                ? TondeColors.success.withValues(alpha: 0.45)
+                                : TondeColors.success)
+                          : scheme.outline.withValues(alpha: 0.45),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dimensions partagées des cartes de jour extensibles.
+abstract final class SlotDayPickerItemMetrics {
+  static const double inactiveWidth = 60;
+  static const double activeWidth = 100;
+  static const double inactiveHeight = 102;
+  static const double activeHeight = 122;
+
+  // Conservés pour compatibilité éventuelle.
+  static const double width = inactiveWidth;
+  static const double height = inactiveHeight;
+}
+
+/// Deux onglets segmentés « Matin » et « Après-midi » façon GPT image 2 :
+/// pilule bleue active avec icône soleil/lune, piste bleu très pâle.
+class _PeriodTabs extends StatelessWidget {
+  const _PeriodTabs({
+    required this.morningLabel,
+    required this.afternoonLabel,
+    required this.periodIndex,
+    required this.onChanged,
+  });
+
+  final String morningLabel;
+  final String afternoonLabel;
+  final int periodIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(TondeRadius.pill),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _PeriodTabButton(
+              key: const ValueKey('rdv-period-morning'),
+              label: morningLabel,
+              icon: CupertinoIcons.sun_max_fill,
+              selected: periodIndex == 0,
+              iconColor: periodIndex == 0 ? TondeColors.star : scheme.primary,
+              onTap: () => onChanged(0),
+            ),
+          ),
+          Expanded(
+            child: _PeriodTabButton(
+              key: const ValueKey('rdv-period-afternoon'),
+              label: afternoonLabel,
+              icon: CupertinoIcons.moon_fill,
+              selected: periodIndex == 1,
+              iconColor: periodIndex == 1 ? scheme.onPrimary : scheme.primary,
+              onTap: () => onChanged(1),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PeriodTabButton extends StatelessWidget {
+  const _PeriodTabButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TondeRadius.pill),
+          child: AnimatedContainer(
+            duration: TondeMotion.fast,
+            curve: TondeMotion.enter,
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(TondeRadius.pill),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: scheme.primary.withValues(alpha: 0.24),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: iconColor),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -479,24 +959,17 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-/// Dimensions partagées des cartes de jour (évite tout littéral dispersé).
-abstract final class SlotDayPickerItemMetrics {
-  static const double width = 70;
-  static const double height = 96;
-}
-
-class _PeriodSection extends StatelessWidget {
-  const _PeriodSection({
-    required this.title,
-    required this.icon,
+/// Grille compacte des horaires de la période choisie (4 colonnes sur
+/// téléphone standard, 3 sur très petit écran, 5 sur largeur étendue).
+class _SlotGrid extends StatelessWidget {
+  const _SlotGrid({
+    super.key,
     required this.date,
     required this.slots,
     required this.selectedSlotId,
     required this.onSlotSelected,
   });
 
-  final String title;
-  final IconData icon;
   final DateTime date;
   final List<Slot> slots;
   final String? selectedSlotId;
@@ -504,68 +977,32 @@ class _PeriodSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
     final dateKey = '${date.year}-${date.month}-${date.day}';
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxW = constraints.maxWidth;
-        final crossAxis = maxW >= 560 ? 5 : (maxW >= 400 ? 4 : 3);
-        const spacing = 10.0;
+        final crossAxis = maxW >= 560 ? 5 : (maxW >= 330 ? 4 : 3);
+        const spacing = 8.0;
         final cardWidth = (maxW - spacing * (crossAxis - 1)) / crossAxis;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 17, color: scheme.primary),
-                const SizedBox(width: 7),
-                Text(
-                  title,
-                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(TondeRadius.pill),
-                  ),
-                  child: Text(
-                    '${slots.length}',
-                    style: text.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                    ),
+            for (var i = 0; i < slots.length; i++)
+              FadeSlideIn(
+                key: ValueKey('slot-$dateKey-${slots[i].id}'),
+                order: i,
+                child: SizedBox(
+                  width: cardWidth,
+                  child: _SlotChip(
+                    slot: slots[i],
+                    selected: slots[i].id == selectedSlotId,
+                    onTap: () => onSlotSelected(slots[i]),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                for (var i = 0; i < slots.length; i++)
-                  FadeSlideIn(
-                    key: ValueKey('slot-$dateKey-${slots[i].id}'),
-                    order: i,
-                    child: SizedBox(
-                      width: cardWidth,
-                      child: _SlotChip(
-                        slot: slots[i],
-                        selected: slots[i].id == selectedSlotId,
-                        onTap: () => onSlotSelected(slots[i]),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+              ),
           ],
         );
       },
@@ -602,7 +1039,7 @@ class _SlotChip extends StatelessWidget {
 
     final statusLabel = available
         ? (slot.remaining > 0
-              ? '${l10n.rdvSlotAvailable} · ${slot.remaining}'
+              ? l10n.rdvSlotPlaces(slot.remaining)
               : l10n.rdvSlotAvailable)
         : l10n.rdvSlotFull;
 
@@ -612,30 +1049,30 @@ class _SlotChip extends StatelessWidget {
       selected: selected,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(TondeRadius.lg),
+        borderRadius: BorderRadius.circular(TondeRadius.md),
         child: PressScale(
           child: InkWell(
             onTap: available ? onTap : null,
-            borderRadius: BorderRadius.circular(TondeRadius.lg),
+            borderRadius: BorderRadius.circular(TondeRadius.md),
             child: AnimatedContainer(
               duration: TondeMotion.fast,
               curve: TondeMotion.enter,
-              height: 66,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              height: 62,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               decoration: BoxDecoration(
                 color: selected
                     ? scheme.primary
                     : available
-                    ? scheme.surface
-                    : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(TondeRadius.lg),
+                    ? scheme.surfaceContainerLow
+                    : scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(TondeRadius.md),
                 border: Border.all(
                   color: selected
                       ? scheme.primary
                       : available
-                      ? scheme.primary.withValues(alpha: 0.32)
-                      : scheme.outlineVariant.withValues(alpha: 0.45),
-                  width: selected ? 1.6 : 1,
+                      ? scheme.outlineVariant.withValues(alpha: 0.55)
+                      : Colors.transparent,
+                  width: selected ? 1.4 : 1,
                 ),
                 boxShadow: selected
                     ? [
@@ -647,48 +1084,67 @@ class _SlotChip extends StatelessWidget {
                       ]
                     : null,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Text(
-                    timeLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      height: 1.15,
-                      decoration: !available
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                      decorationColor: scheme.onSurfaceVariant.withValues(
-                        alpha: 0.5,
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        timeLabel,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          height: 1.15,
+                          color: selected
+                              ? scheme.onPrimary
+                              : available
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                        ),
                       ),
-                      color: selected
-                          ? scheme.onPrimary
-                          : available
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant.withValues(alpha: 0.65),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        statusLabel,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? scheme.onPrimary.withValues(alpha: 0.94)
+                              : available
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    statusLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: selected
-                          ? scheme.onPrimary.withValues(alpha: 0.92)
-                          : available
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant.withValues(alpha: 0.65),
+                  if (selected)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          CupertinoIcons.checkmark_alt,
+                          size: 10,
+                          color: scheme.primary,
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -759,9 +1215,9 @@ class _EmptySlotsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: RdvIconChip(icon: icon, color: scheme.primary, size: 56),
+            child: RdvIconChip(icon: icon, color: scheme.primary, size: 48),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Text(
             title,
             textAlign: TextAlign.center,
@@ -778,7 +1234,7 @@ class _EmptySlotsCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: onAction,
             icon: Icon(actionIcon, size: 18),

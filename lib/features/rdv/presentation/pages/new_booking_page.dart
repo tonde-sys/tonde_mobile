@@ -699,14 +699,18 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
       ],
       if (agency != null || service != null)
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: RdvCard(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(TondeRadius.lg),
+            ),
             child: Row(
               children: [
                 const RdvIconChip(
                   icon: CupertinoIcons.location_solid,
-                  size: 36,
+                  size: 38,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -734,45 +738,40 @@ class _NewBookingPageState extends ConsumerState<NewBookingPage> {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l10n.changeService,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    setState(() {
-                      _step = 0;
-                      _stepError = null;
-                    });
-                  },
-                  icon: Icon(
-                    CupertinoIcons.pencil,
-                    size: 17,
-                    color: scheme.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      if (service?.requirements != null && service!.requirements!.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(TondeRadius.md),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(CupertinoIcons.doc_text, size: 16, color: scheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${l10n.rdvRequirementsLabel} : ${service.requirements}',
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurface,
-                      height: 1.35,
+                const SizedBox(width: 6),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const ValueKey('booking-edit-context'),
+                    onTap: () {
+                      setState(() {
+                        _step = 0;
+                        _stepError = null;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(TondeRadius.md),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.pencil,
+                            size: 15,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.rdvChange,
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

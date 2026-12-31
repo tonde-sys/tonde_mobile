@@ -542,6 +542,14 @@ void main() {
     await _shot(tester, 'new_booking_calendar');
   });
 
+  testWidgets('rdv calendrier de date onglet après-midi', (tester) async {
+    await _pumpApp(tester, const NewBookingPage());
+    await _driveFlow(tester, upToDateStep: true);
+    await tester.tap(find.byKey(const ValueKey('rdv-period-afternoon')));
+    await _settle(tester);
+    await _shot(tester, 'new_booking_calendar_afternoon');
+  });
+
   testWidgets('rdv calendrier de date sombre', (tester) async {
     await _pumpApp(tester, const NewBookingPage(), theme: ThemeMode.dark);
     await _driveFlow(tester, upToDateStep: true);

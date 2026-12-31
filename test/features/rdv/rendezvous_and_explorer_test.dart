@@ -415,8 +415,14 @@ void main() {
       expect(find.byKey(const ValueKey('visit-org-org-1')), findsOneWidget);
       expect(find.text('Banque Horizon'), findsOneWidget);
 
-      // Bascule sur le mode « Par service ».
+      // Bascule sur le mode « Par service » depuis la feuille de filtres.
+      await tester.tap(
+        find.byKey(const ValueKey('slots-explorer-filter-button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('view-mode-services')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('close-explorer-filters')));
       await tester.pumpAndSettle();
 
       expect(find.text('Créneaux ouverts'), findsWidgets);
@@ -451,14 +457,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(explorer.lastWindow, 'all');
 
-      // Secteur Banque / Santé / Université.
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('sector-university')),
+      // Secteur Banque / Santé / Université (dans la feuille de filtres).
+      await tester.tap(
+        find.byKey(const ValueKey('slots-explorer-filter-button')),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sector-university')));
       await tester.pumpAndSettle();
       expect(explorer.lastSector, 'university');
+      await tester.tap(find.byKey(const ValueKey('close-explorer-filters')));
+      await tester.pumpAndSettle();
 
       // Abonnement à une alerte sur la carte complète.
       await tester.ensureVisible(find.byKey(const ValueKey('alert-sv-2')));
@@ -490,21 +498,23 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('filter-proximity')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('filter-proximity')));
-      await tester.pumpAndSettle();
+
+      Future<void> tapProximity() async {
+        await tester.tap(
+          find.byKey(const ValueKey('slots-explorer-filter-button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('filter-proximity')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('close-explorer-filters')));
+        await tester.pumpAndSettle();
+      }
+
+      await tapProximity();
       expect(find.textContaining('0.0 km'), findsWidgets);
 
       // Repli gracieux quand le GPS ne renvoie rien.
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('filter-proximity')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('filter-proximity')));
-      await tester.pumpAndSettle();
+      await tapProximity();
 
       await tester.pumpWidget(
         ProviderScope(
@@ -521,8 +531,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('filter-proximity')),
+      await tester.tap(
+        find.byKey(const ValueKey('slots-explorer-filter-button')),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('filter-proximity')));
@@ -571,6 +581,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ServiceSlotSelectorPage), findsOneWidget);
       expect(find.text('Choisir un créneau'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'flèche retour visible : revient à l\'accueil ou dépile la page',
+    (tester) async {
+      await _pumpTab(tester);
+      final backButton = find.byKey(const ValueKey('rendezvous-back-button'));
+      expect(backButton, findsOneWidget);
+      final backSize = tester.getSize(backButton);
+      expect(backSize.height, greaterThanOrEqualTo(44));
+
+      // Contexte onglet principal (canPop == false) : sélectionne l'accueil.
+      await tester.tap(backButton);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RendezvousTab)),
+      );
+      expect(container.read(dashboardTabProvider), 0);
+    },
+  );
+
+  testWidgets(
+    'mode Créneaux : en-tête compact sur une ligne et cartes sans double marge',
+    (tester) async {
+      await _pumpTab(tester);
+      await tester.tap(find.text('Créneaux'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final cardFinder = find.byKey(const ValueKey('institution-card-org-1'));
+      expect(cardFinder, findsOneWidget);
+      final screenWidth = MediaQuery.sizeOf(
+        tester.element(find.byType(RendezvousTab)),
+      ).width;
+      final cardRect = tester.getRect(cardFinder);
+      // Marge unique de 16 px (et non 16 + 16 = 32 px comme avant).
+      expect(cardRect.left, closeTo(16, 0.5));
+      expect(cardRect.width, closeTo(screenWidth - 32, 0.5));
+
+      // Le commutateur compact est sur la même ligne que le titre.
+      final titleTop = tester.getTopLeft(find.text('Rendez-vous')).dy;
+      final switchTop = tester.getTopLeft(find.text('Mes RDV')).dy;
+      expect((titleTop - switchTop).abs(), lessThan(18));
+
+      // Petit téléphone : pas de débordement non plus.
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     },
   );
 }

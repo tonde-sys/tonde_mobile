@@ -8,6 +8,7 @@ import 'package:tonde/core/layout/text_scale.dart';
 import 'package:tonde/features/auth/data/auth_service_provider.dart';
 import 'package:tonde/features/auth/domain/user.dart';
 import 'package:tonde/features/dashboard/presentation/pages/dashboard_shell.dart';
+import 'package:tonde/features/dashboard/presentation/widgets/tonde_navigation_bar.dart';
 import 'package:tonde/features/organizations/data/repositories/mock_organization_repository.dart';
 import 'package:tonde/features/organizations/data/repositories/organization_repository_provider.dart';
 import 'package:tonde/features/tickets/data/ticket_service_provider.dart';
@@ -163,8 +164,14 @@ void main() {
 
       expect(find.byType(DashboardShell), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
-      // Le libellé le plus long doit rester entier, même à 360 dp.
-      expect(find.text('Appointments'), findsOneWidget);
+      // Barre basse en icônes seules : aucun texte de libellé sous les icônes.
+      expect(
+        find.descendant(
+          of: find.byType(TondeNavigationBar),
+          matching: find.text('Appointments'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('un rail latéral sur grand écran', (tester) async {

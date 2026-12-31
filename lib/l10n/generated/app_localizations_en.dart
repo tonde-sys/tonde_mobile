@@ -2317,4 +2317,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChooseSlotCta => 'Slots & booking';
+
+  @override
+  String get rdvCarouselHint => 'Swipe or tap to select a day';
+
+  @override
+  String get rdvSeeCalendar => 'View calendar';
+
+  @override
+  String get explorerFiltersTitle => 'Filters and view';
+
+  @override
+  String get explorerResetFilters => 'Reset';
+
+  @override
+  String get rdvSelectSlotTitle => 'Select a time slot';
+
+  @override
+  String rdvSlotPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots',
+      one: '1 spot',
+    );
+    return '$_temp0';
+  }
 }

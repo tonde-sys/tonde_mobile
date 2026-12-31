@@ -54,9 +54,13 @@ Future<void> _open(BuildContext context, Uri uri) async {
   }
 }
 
-Uri _tel(String digits) => Uri(scheme: 'tel', path: '+$digits');
+String _digitsOnly(String raw) => raw.replaceAll(RegExp(r'[^0-9]'), '');
 
-Uri _whatsApp(String digits) => Uri.parse('https://wa.me/$digits');
+String _displayPhone(String raw) => '+${_digitsOnly(raw)}';
+
+Uri _tel(String raw) => Uri(scheme: 'tel', path: '+${_digitsOnly(raw)}');
+
+Uri _whatsApp(String raw) => Uri.parse('https://wa.me/${_digitsOnly(raw)}');
 
 Uri _mail(String address) => Uri(scheme: 'mailto', path: address);
 
@@ -194,34 +198,40 @@ class _InstitutionContactSheetState
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: organizations.when(
-          loading: () => const _SheetLoading(),
-          error: (_, _) => _SheetError(
-            onRetry: () => ref.invalidate(organizationsProvider),
-          ),
-          data: (items) {
-            if (items.isEmpty) {
-              return _NoInstitution();
-            }
-            final selected = _selected ?? (items.length == 1 ? items.first : null);
-            if (selected == null) {
-              return _InstitutionPicker(
-                organizations: items,
-                onSelected: (organization) =>
-                    setState(() => _selected = organization),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: organizations.when(
+            loading: () => const _SheetLoading(),
+            error: (_, _) => _SheetError(
+              onRetry: () => ref.invalidate(organizationsProvider),
+            ),
+            data: (items) {
+              if (items.isEmpty) {
+                return _NoInstitution();
+              }
+              final selected =
+                  _selected ?? (items.length == 1 ? items.first : null);
+              if (selected == null) {
+                return _InstitutionPicker(
+                  organizations: items,
+                  onSelected: (organization) =>
+                      setState(() => _selected = organization),
+                );
+              }
+              return _InstitutionDetails(
+                organization: selected,
+                // Une seule institution : pas de retour vers une liste d'un
+                // élément, qui n'apprendrait rien au client.
+                onBack: items.length > 1
+                    ? () => setState(() => _selected = null)
+                    : null,
               );
-            }
-            return _InstitutionDetails(
-              organization: selected,
-              // Une seule institution : pas de retour vers une liste d'un
-              // élément, qui n'apprendrait rien au client.
-              onBack: items.length > 1
-                  ? () => setState(() => _selected = null)
-                  : null,
-            );
-          },
+            },
+          ),
         ),
       ),
     );
@@ -240,82 +250,85 @@ class _InstitutionDetails extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            if (onBack != null)
-              IconButton(
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (onBack != null)
+                IconButton(
+                  key: const ValueKey('institution-contact-back'),
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                ),
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: scheme.secondaryContainer,
+                child: Icon(
+                  Icons.apartment_rounded,
+                  color: scheme.onSecondaryContainer,
+                ),
               ),
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: scheme.secondaryContainer,
-              child: Icon(
-                Icons.apartment_rounded,
-                color: scheme.onSecondaryContainer,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    organization.name,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (organization.supportHours.isNotEmpty)
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      organization.supportHours,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                      organization.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                ],
+                    if (organization.supportHours.isNotEmpty)
+                      Text(
+                        organization.supportHours,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (!organization.hasSupportContact)
+            _NoChannel()
+          else ...[
+            if (organization.supportPhone.isNotEmpty)
+              _ContactTile(
+                icon: Icons.call_outlined,
+                title: l10n.supportCallInstitution,
+                subtitle: _displayPhone(organization.supportPhone),
+                onTap: () => _open(context, _tel(organization.supportPhone)),
+              ),
+            if (organization.supportWhatsapp.isNotEmpty)
+              _ContactTile(
+                icon: Icons.chat_bubble_outline_rounded,
+                title: l10n.contactWhatsApp,
+                subtitle: _displayPhone(organization.supportWhatsapp),
+                onTap: () =>
+                    _open(context, _whatsApp(organization.supportWhatsapp)),
+              ),
+            if (organization.supportEmail.isNotEmpty)
+              _ContactTile(
+                icon: Icons.mail_outline_rounded,
+                title: l10n.contactEmail,
+                subtitle: organization.supportEmail,
+                onTap: () => _open(context, _mail(organization.supportEmail)),
+              ),
           ],
-        ),
-        const SizedBox(height: 16),
-        if (!organization.hasSupportContact)
-          _NoChannel()
-        else ...[
-          if (organization.supportPhone.isNotEmpty)
-            _ContactTile(
-              icon: Icons.call_outlined,
-              title: l10n.supportCallInstitution,
-              subtitle: '+${organization.supportPhone}',
-              onTap: () => _open(context, _tel(organization.supportPhone)),
-            ),
-          if (organization.supportWhatsapp.isNotEmpty)
-            _ContactTile(
-              icon: Icons.chat_bubble_outline_rounded,
-              title: l10n.contactWhatsApp,
-              subtitle: '+${organization.supportWhatsapp}',
-              onTap: () =>
-                  _open(context, _whatsApp(organization.supportWhatsapp)),
-            ),
-          if (organization.supportEmail.isNotEmpty)
-            _ContactTile(
-              icon: Icons.mail_outline_rounded,
-              title: l10n.contactEmail,
-              subtitle: organization.supportEmail,
-              onTap: () => _open(context, _mail(organization.supportEmail)),
-            ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.supportClose),
+          ),
         ],
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.supportClose),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -345,14 +358,35 @@ class _InstitutionPicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final organization in organizations)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.apartment_rounded),
-            title: Text(organization.name),
-            trailing: const TondeChevron(),
-            onTap: () => onSelected(organization),
+        // Liste défilable bornée : avec plusieurs dizaines d'institutions sur
+        // un petit écran, le bas de la liste reste atteignable au doigt.
+        Flexible(
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: organizations.length,
+            itemBuilder: (context, index) {
+              final organization = organizations[index];
+              return ListTile(
+                key: ValueKey('institution-choice-${organization.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.apartment_rounded),
+                title: Text(organization.name),
+                subtitle: organization.city.isEmpty
+                    ? null
+                    : Text(organization.city),
+                trailing: const TondeChevron(),
+                onTap: () => onSelected(organization),
+              );
+            },
           ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.supportClose),
+          ),
+        ),
       ],
     );
   }
@@ -498,10 +532,7 @@ class _SheetError extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton.tonal(
-          onPressed: onRetry,
-          child: Text(l10n.retry),
-        ),
+        FilledButton.tonal(onPressed: onRetry, child: Text(l10n.retry)),
       ],
     );
   }
@@ -526,7 +557,9 @@ class _RoundAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final background = emphasized ? scheme.primary : scheme.primaryContainer;
-    final foreground = emphasized ? scheme.onPrimary : scheme.onPrimaryContainer;
+    final foreground = emphasized
+        ? scheme.onPrimary
+        : scheme.onPrimaryContainer;
 
     return Column(
       mainAxisSize: MainAxisSize.min,

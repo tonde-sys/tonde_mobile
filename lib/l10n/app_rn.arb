@@ -1474,5 +1474,18 @@
     }
   },
   "noOpenInstitutionsNow": "Nta shirahamwe rafunguye ubu",
-  "serviceChooseSlotCta": "Igihe & RDV"
+  "serviceChooseSlotCta": "Igihe & RDV",
+  "rdvCarouselHint": "Kurura canke hagarika umusi",
+  "rdvSeeCalendar": "Reba kalendarye",
+  "explorerFiltersTitle": "Filtre no kugaragaza",
+  "explorerResetFilters": "Subira",
+  "rdvSelectSlotTitle": "Hitamwo igihe",
+  "rdvSlotPlaces": "{count, plural, =1{1 umwanya} other{{count} imyanya}}",
+  "@rdvSlotPlaces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

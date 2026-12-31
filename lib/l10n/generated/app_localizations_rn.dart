@@ -2314,4 +2314,30 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get serviceChooseSlotCta => 'Igihe & RDV';
+
+  @override
+  String get rdvCarouselHint => 'Kurura canke hagarika umusi';
+
+  @override
+  String get rdvSeeCalendar => 'Reba kalendarye';
+
+  @override
+  String get explorerFiltersTitle => 'Filtre no kugaragaza';
+
+  @override
+  String get explorerResetFilters => 'Subira';
+
+  @override
+  String get rdvSelectSlotTitle => 'Hitamwo igihe';
+
+  @override
+  String rdvSlotPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imyanya',
+      one: '1 umwanya',
+    );
+    return '$_temp0';
+  }
 }

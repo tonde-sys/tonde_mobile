@@ -28,6 +28,8 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
 );
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
+  bool _chosen = false;
+
   @override
   ThemeMode build() {
     // La lecture disque est asynchrone : on part du thème système, puis on
@@ -39,7 +41,8 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   Future<void> _restore() async {
     final cache = ref.read(localCacheProvider);
     final raw = await cache.read(_themeKey);
-    if (!ref.mounted || raw is! String) {
+    // Un choix explicite fait pendant la lecture prime toujours sur le disque.
+    if (!ref.mounted || _chosen || raw is! String) {
       return;
     }
     for (final mode in ThemeMode.values) {
@@ -51,6 +54,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   }
 
   Future<void> select(ThemeMode mode) async {
+    _chosen = true;
     state = mode;
     await ref.read(localCacheProvider).write(_themeKey, mode.name);
   }
@@ -62,6 +66,8 @@ final localeProvider = NotifierProvider<LocaleNotifier, Locale?>(
 );
 
 class LocaleNotifier extends Notifier<Locale?> {
+  bool _chosen = false;
+
   @override
   Locale? build() {
     unawaited(_restore());
@@ -69,8 +75,9 @@ class LocaleNotifier extends Notifier<Locale?> {
   }
 
   Future<void> _restore() async {
-    final raw = await ref.read(localCacheProvider).read(_localeKey);
-    if (!ref.mounted || raw is! String) {
+    final cache = ref.read(localCacheProvider);
+    final raw = await cache.read(_localeKey);
+    if (!ref.mounted || _chosen || raw is! String) {
       return;
     }
     final locale = supportedAppLocales[raw];
@@ -80,6 +87,7 @@ class LocaleNotifier extends Notifier<Locale?> {
   }
 
   Future<void> select(Locale? locale) async {
+    _chosen = true;
     state = locale;
     await ref.read(localCacheProvider).write(_localeKey, locale?.languageCode);
   }

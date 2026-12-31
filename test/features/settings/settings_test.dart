@@ -107,7 +107,7 @@ Future<void> _openMoreTab(
   await tester.tap(
     find.descendant(
       of: find.byType(TondeNavigationBar),
-      matching: find.text('More'),
+      matching: find.byKey(const ValueKey('tonde-nav-tab-4')),
     ),
   );
   await tester.pumpAndSettle();
@@ -144,10 +144,7 @@ void main() {
       final bridge = _FakeHomeWidgetBridge(pinSupported: true, placed: true);
       await _openMoreTab(tester, homeWidget: bridge);
 
-      expect(
-        _inMore(find.text('Already on your home screen')),
-        findsOneWidget,
-      );
+      expect(_inMore(find.text('Already on your home screen')), findsOneWidget);
       expect(
         _inMore(find.text('Your ticket at a glance, without opening the app')),
         findsNothing,
@@ -356,17 +353,17 @@ void main() {
     ) async {
       final launched = <String>[];
       const channel = MethodChannel('plugins.flutter.io/url_launcher');
-      TestDefaultBinaryMessengerBinding
-          .instance.defaultBinaryMessenger
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'launch') {
-          launched.add(call.arguments['url'] as String);
-        }
-        return true;
-      });
-      addTearDown(() => TestDefaultBinaryMessengerBinding
-          .instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null));
+            if (call.method == 'launch') {
+              launched.add(call.arguments['url'] as String);
+            }
+            return true;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
 
       final config = AppConfig.parse(
         environmentName: 'prod',
@@ -388,15 +385,12 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      expect(
-        launched,
-        [
-          'https://backend.test/legal/privacy',
-          'https://backend.test/legal/terms',
-          'https://backend.test/legal/notice',
-          'https://backend.test/legal/licenses',
-        ],
-      );
+      expect(launched, [
+        'https://backend.test/legal/privacy',
+        'https://backend.test/legal/terms',
+        'https://backend.test/legal/notice',
+        'https://backend.test/legal/licenses',
+      ]);
     });
 
     testWidgets('la suppression envoie la confirmation et le secret', (

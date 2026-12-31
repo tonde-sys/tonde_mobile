@@ -18,10 +18,6 @@ const _user = User(
   email: 'jospin@example.com',
 );
 
-/// Monte l'application sur une largeur d'écran donnée, en français.
-///
-/// Le français est la langue la plus exigeante pour cette barre :
-/// « Rendez-vous » et « Assistance » y sont les libellés les plus longs.
 Future<void> _pumpAppAt(WidgetTester tester, Size size) async {
   tester.platformDispatcher.localesTestValue = const [Locale('fr')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -50,76 +46,77 @@ Future<void> _pumpAppAt(WidgetTester tester, Size size) async {
 }
 
 void main() {
-  // 320 dp est la largeur la plus étroite encore courante (téléphones
-  // d'entrée de gamme sous Android). C'est là que les libellés de la barre se
-  // coupaient au milieu d'un mot.
   const narrow = Size(320, 640);
 
-  testWidgets('les cinq libellés tiennent sur une seule ligne en 320 dp', (
+  testWidgets('barre basse en icônes seules, sans libellé sous les icônes', (
     tester,
   ) async {
     await _pumpAppAt(tester, narrow);
 
-    const labels = [
+    final bar = find.byType(TondeNavigationBar);
+    expect(bar, findsOneWidget);
+
+    for (final label in [
       'Accueil',
       'Tickets',
       'Rendez-vous',
       'Assistance',
       'Plus',
-    ];
-
-    // L'onglet Notifications n'existe plus dans la barre basse : l'onglet
-    // Rendez-vous l'y a remplacé (lot B), et la cloche de l'accueil y donne
-    // accès. La barre doit rester à cinq onglets.
-    expect(
-      find.descendant(
-        of: find.byType(TondeNavigationBar),
-        matching: find.text('Notifications'),
-      ),
-      findsNothing,
-    );
-
-    final barWidth = tester.getSize(find.byType(TondeNavigationBar)).width;
-    final slot = barWidth / labels.length;
-
-    for (final label in labels) {
-      final finder = find.descendant(
-        of: find.byType(TondeNavigationBar),
-        matching: find.text(label),
-      );
-      expect(finder, findsOneWidget, reason: '« $label » doit être affiché');
-
-      final textSize = tester.getSize(finder);
-      // Une ligne de labelMedium mesure une quinzaine de pixels ; deux lignes
-      // doubleraient cette hauteur. C'est le repli qu'on interdit ici.
+    ]) {
       expect(
-        textSize.height,
-        lessThan(24),
-        reason: '« $label » ne doit pas être renvoyé à la ligne',
-      );
-
-      // Le libellé est réduit pour tenir dans son onglet — jamais tronqué par
-      // une ellipse, jamais débordant sur le voisin.
-      final scaled = tester.getSize(
-        find.ancestor(of: finder, matching: find.byType(FittedBox)).first,
-      );
-      expect(
-        scaled.width,
-        lessThanOrEqualTo(slot),
-        reason: '« $label » doit tenir dans son onglet',
+        find.descendant(of: bar, matching: find.text(label)),
+        findsNothing,
+        reason: 'aucun texte sous l’icône pour « $label »',
       );
     }
+    expect(find.descendant(of: bar, matching: find.byType(Text)), findsNothing);
+
+    // Cinq icônes présentes, chacune dans une cible tactile d'au moins 44 px.
+    for (var i = 0; i < 5; i++) {
+      final item = find.byKey(ValueKey<String>('tonde-nav-tab-$i'));
+      expect(item, findsOneWidget);
+      final ink = find.descendant(of: item, matching: find.byType(InkWell));
+      expect(ink, findsOneWidget);
+      expect(tester.getSize(ink).height, greaterThanOrEqualTo(44));
+    }
+
+    expect(
+      find.descendant(of: bar, matching: find.text('Notifications')),
+      findsNothing,
+    );
   });
 
-  testWidgets('un onglet reste sélectionnable en 320 dp', (tester) async {
+  testWidgets('la barre est une carte arrondie flottante style Apple', (
+    tester,
+  ) async {
     await _pumpAppAt(tester, narrow);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(TondeNavigationBar),
-        matching: find.text('Rendez-vous'),
-      ),
+    final containers = find.descendant(
+      of: find.byType(TondeNavigationBar),
+      matching: find.byType(Container),
     );
+    final rounded = tester.widgetList<Container>(containers).where((w) {
+      final d = w.decoration;
+      return d is BoxDecoration && d.borderRadius == BorderRadius.circular(32);
+    }).toList();
+    expect(rounded, isNotEmpty, reason: 'pilule arrondie attendue');
+
+    // Décalée des bords : la carte arrondie est plus étroite que l'écran.
+    final cardFinder = find.ancestor(
+      of: find.byKey(const ValueKey<String>('tonde-nav-tab-0')),
+      matching: containers,
+    );
+    expect(cardFinder, findsWidgets);
+    final cardWidth = tester.getSize(cardFinder.first).width;
+    expect(cardWidth, lessThan(narrow.width));
+  });
+
+  testWidgets('un onglet reste sélectionnable au toucher en 320 dp', (
+    tester,
+  ) async {
+    await _pumpAppAt(tester, narrow);
+
+    await tester.tap(find.byKey(const ValueKey<String>('tonde-nav-tab-2')));
     await tester.pumpAndSettle();
 
     final bar = tester.widget<TondeNavigationBar>(
