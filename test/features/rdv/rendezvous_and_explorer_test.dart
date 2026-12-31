@@ -585,6 +585,25 @@ void main() {
   );
 
   testWidgets(
+    'flèche retour visible : revient à l\'accueil ou dépile la page',
+    (tester) async {
+      await _pumpTab(tester);
+      final backButton = find.byKey(const ValueKey('rendezvous-back-button'));
+      expect(backButton, findsOneWidget);
+      final backSize = tester.getSize(backButton);
+      expect(backSize.height, greaterThanOrEqualTo(44));
+
+      // Contexte onglet principal (canPop == false) : sélectionne l'accueil.
+      await tester.tap(backButton);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RendezvousTab)),
+      );
+      expect(container.read(dashboardTabProvider), 0);
+    },
+  );
+
+  testWidgets(
     'mode Créneaux : en-tête compact sur une ligne et cartes sans double marge',
     (tester) async {
       await _pumpTab(tester);

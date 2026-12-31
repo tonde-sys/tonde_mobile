@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:tonde/app/theme/tonde_motion.dart';
 import 'package:tonde/app/theme/tonde_radius.dart';
 import 'package:tonde/core/widgets/skeleton.dart';
+import 'package:tonde/features/dashboard/presentation/controllers/dashboard_tab_provider.dart';
 import 'package:tonde/features/rdv/domain/entities/booking.dart';
 import 'package:tonde/features/rdv/presentation/controllers/booking_controller.dart';
 import 'package:tonde/features/rdv/presentation/controllers/rdv_tab_mode_provider.dart';
@@ -32,6 +33,16 @@ enum _RdvSubTab { upcoming, history }
 class _RendezvousTabState extends ConsumerState<RendezvousTab> {
   _RdvSubTab _subTab = _RdvSubTab.upcoming;
 
+  void _goBack() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    // Onglet principal du tableau de bord : retour à l'onglet Accueil.
+    ref.read(dashboardTabProvider.notifier).select(DashboardTabNotifier.home);
+  }
+
   void _openNewBooking() {
     Navigator.of(
       context,
@@ -53,6 +64,21 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
           children: [
             Row(
               children: [
+                IconButton(
+                  key: const ValueKey('rendezvous-back-button'),
+                  onPressed: _goBack,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  iconSize: 23,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    maximumSize: const Size(44, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.zero,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     l10n.tabRendezvous,
@@ -60,14 +86,14 @@ class _RendezvousTabState extends ConsumerState<RendezvousTab> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
-                      fontSize: 21,
+                      fontSize: 20,
                       letterSpacing: -0.3,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 6),
                 SizedBox(
-                  width: 158,
+                  width: 146,
                   child: _TabSwitch(
                     labels: [l10n.rdvModeMine, l10n.rdvModeSlots],
                     index: isMine ? 0 : 1,
